@@ -16,7 +16,7 @@ import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import eyeClosed from "./assets/eye-closed.svg";
 import unlockGlow from "./assets/glow.svg";
-import unlockHero from "./assets/hero.png";
+import { UnlockMark } from "./UnlockMark";
 
 export type WalletUnlock = ReturnType<typeof usePasswordEntry>;
 
@@ -95,7 +95,7 @@ export function UnlockScreen({
 				</div>
 			</div>
 			<form className="relative flex flex-1 flex-col items-center" onSubmit={unlock.submit}>
-				<img alt="Jetty Wallet" className="h-[206px] w-[290.79px] object-cover" src={unlockHero} />
+				<UnlockMark />
 				<div className="mt-1 flex w-full flex-col gap-6">
 					<div className="flex flex-col items-center gap-2 text-center">
 						<h1 className="text-[28px] leading-normal font-medium">{title}</h1>
