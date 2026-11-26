@@ -70,6 +70,14 @@ export function formatUnits(amount: bigint | string, decimals: number) {
 	return fraction ? `${sign}${whole}.${fraction}` : `${sign}${whole}`;
 }
 
+/** Groups the whole part of a formatted amount with commas, for display only. */
+export function groupThousands(amount: string) {
+	const [whole, fraction] = amount.split(".");
+	const grouped = whole.replace(/\B(?=(\d{3})+$)/gu, ",");
+
+	return fraction === undefined ? grouped : `${grouped}.${fraction}`;
+}
+
 export function parseBaseUnits(value: string): bigint {
 	try {
 		return BigInt(value);

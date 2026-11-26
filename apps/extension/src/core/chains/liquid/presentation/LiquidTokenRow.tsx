@@ -1,5 +1,5 @@
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
-import { formatUnits } from "@/helpers/formatters";
+import { formatUnits, groupThousands } from "@/helpers/formatters";
 import { HIDDEN_AMOUNT, useHiddenAmounts } from "@/store/amounts";
 
 import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
@@ -22,8 +22,8 @@ export function LiquidTokenRow({ token }: { token: PortfolioViewAsset }) {
 					{metadata.verified || metadata.isNative ? token.name : `${token.name}, raw units`}
 				</p>
 			</div>
-			<p className="text-right text-lg leading-6 font-medium">
-				{hidden ? HIDDEN_AMOUNT : formatUnits(token.amount, token.decimals)}
+			<p className="shrink-0 text-right text-lg leading-6 font-medium whitespace-nowrap">
+				{hidden ? HIDDEN_AMOUNT : groupThousands(formatUnits(token.amount, token.decimals))}
 			</p>
 		</>
 	);

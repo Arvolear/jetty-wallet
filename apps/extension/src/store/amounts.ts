@@ -11,4 +11,4 @@ export const useHiddenAmounts = create(
 	),
 );
 
-export const HIDDEN_AMOUNT = "••••";
+export const HIDDEN_AMOUNT = "✦✦✦✦";
