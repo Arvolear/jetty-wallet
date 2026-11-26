@@ -28,7 +28,7 @@ export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 							key={token.id}
 							to="/app/asset/$assetId"
 							params={{ assetId: token.id }}
-							className="bg-background/50 hover:bg-accent relative flex items-center gap-3 rounded-2xl border py-3 pr-4 pl-3 transition-colors"
+							className="glass bg-jetty-ink/50 hover:bg-jetty-paper/5 flex items-center gap-3 rounded-2xl py-3 pr-4 pl-3 transition-colors"
 						>
 							{pendingAssetIds.has(token.id) ? (
 								<>

@@ -32,12 +32,13 @@ export function ChainSelector() {
 		<UiDropdownMenu>
 			<UiDropdownMenuTrigger
 				className={cn(
-					"bg-card hover:bg-secondary flex items-center gap-2 rounded-full px-4 py-3",
-					"text-sm font-medium uppercase transition-colors",
+					"bg-card hover:bg-secondary flex min-w-0 items-center gap-2 rounded-full px-4 py-3",
+					"text-sm font-medium whitespace-nowrap uppercase transition-colors",
+					"focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
 				)}
 			>
 				<span className="size-2 shrink-0 rounded-full bg-[#43d69b]" />
-				{chain.name}
+				<span className="truncate">{chain.name}</span>
 				<img alt="" className="size-3.5" src={chevronDown} />
 			</UiDropdownMenuTrigger>
 			<UiDropdownMenuContent align="start" className="min-w-44">

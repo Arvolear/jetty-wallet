@@ -18,7 +18,7 @@ export function LiquidBalanceHeadline({
 	const amount = hidden ? HIDDEN_AMOUNT : formatUnits(native.amount, native.decimals);
 
 	return (
-		<p className="flex items-baseline justify-center gap-2 leading-normal">
+		<p className="flex items-baseline justify-center gap-2 leading-[1.34]">
 			<span className={cn("font-bold", amountSize(amount))}>{amount}</span>
 			<span className="text-muted-foreground text-xl font-medium">{native.symbol}</span>
 		</p>

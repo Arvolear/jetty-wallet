@@ -26,7 +26,7 @@ export function PortfolioRefresh() {
 	}, []);
 
 	return (
-		<div className="text-muted-foreground flex items-center justify-center gap-1 text-sm opacity-70">
+		<div className="text-muted-foreground flex items-center justify-center gap-2 text-sm opacity-70">
 			{portfolio.syncedAt !== null ? (
 				<span>{busy ? "Syncing…" : `Updated ${formatTimeAgo(portfolio.syncedAt, now)}`}</span>
 			) : null}
@@ -34,6 +34,7 @@ export function PortfolioRefresh() {
 				type="button"
 				variant="ghost"
 				size="icon-xs"
+				className="size-4 rounded-full"
 				aria-label="Refresh balances"
 				disabled={busy}
 				onClick={() => {

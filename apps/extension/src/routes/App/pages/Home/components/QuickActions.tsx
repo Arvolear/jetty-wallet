@@ -5,24 +5,24 @@ import arrowUpRight from "../assets/arrow-up-right.svg";
 import clock from "../assets/clock.svg";
 
 const ACTION =
-	"bg-background hover:bg-accent relative flex flex-1 items-center justify-center gap-1 rounded-full border border-[#7f889c] px-1 py-3 text-base font-medium transition-colors";
+	"glass glass-strong bg-jetty-ink/35 flex flex-1 items-end justify-center gap-1 rounded-full px-1 pt-[11px] pb-[13px] text-[15px] leading-5 font-medium transition-[filter] hover:brightness-125";
 
 /** `waiting` adds the Activity action, badged with how many transactions are still pending. */
 export function QuickActions({ assetId, waiting }: { assetId?: string; waiting?: number }) {
 	return (
-		<div className="flex gap-1.5">
+		<div className="flex gap-1">
 			<Link to="/app/receive" className={ACTION}>
 				Receive
-				<img alt="" className="size-5" src={arrowDownLeft} />
+				<img alt="" className="size-[18px]" src={arrowDownLeft} />
 			</Link>
 			<Link to="/app/send" search={assetId ? { asset: assetId } : undefined} className={ACTION}>
 				Send
-				<img alt="" className="size-5" src={arrowUpRight} />
+				<img alt="" className="size-[18px]" src={arrowUpRight} />
 			</Link>
 			{waiting === undefined ? null : (
 				<Link to="/app/activity" className={ACTION}>
 					Activity
-					<img alt="" className="size-5" src={clock} />
+					<img alt="" className="size-[18px]" src={clock} />
 					{waiting > 0 ? (
 						<span
 							aria-label={`${waiting} pending`}

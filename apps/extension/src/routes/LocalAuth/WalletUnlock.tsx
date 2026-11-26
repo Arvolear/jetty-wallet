@@ -85,8 +85,8 @@ export function UnlockScreen({
 	secondary?: UnlockSecondaryAction;
 }) {
 	return (
-		<main className="dark bg-jetty-ink text-jetty-paper relative flex size-full flex-col overflow-hidden px-6 pt-[31px] pb-[38px]">
-			<div className="pointer-events-none absolute top-[-105px] left-[calc(20%+1px)] flex h-[424px] w-[431px] items-center justify-center">
+		<main className="dark bg-jetty-ink text-jetty-paper relative flex size-full flex-col overflow-hidden px-6 pt-[31px] pb-[25px]">
+			<div className="pointer-events-none absolute top-[-105px] left-[calc(20%+1.4px)] flex h-[424px] w-[431px] items-center justify-center">
 				<div className="relative h-[303px] w-[322px] rotate-[-149.89deg]">
 					<img
 						alt=""
@@ -96,11 +96,7 @@ export function UnlockScreen({
 				</div>
 			</div>
 			<form className="relative flex flex-1 flex-col items-center" onSubmit={unlock.submit}>
-				<img
-					alt="Jetty Wallet"
-					className="ml-[25px] h-[206px] w-[292px] object-cover"
-					src={unlockHero}
-				/>
+				<img alt="Jetty Wallet" className="h-[206px] w-[290.79px] object-cover" src={unlockHero} />
 				<div className="mt-1 flex w-full flex-col gap-6">
 					<div className="flex flex-col items-center gap-2 text-center">
 						<h1 className="text-[28px] leading-normal font-medium">{title}</h1>
@@ -112,7 +108,7 @@ export function UnlockScreen({
 							type="submit"
 							disabled={!unlock.isFilled || disabled}
 							className={cn(
-								"text-jetty-paper h-[54px] justify-between rounded-full bg-[linear-gradient(40deg,#eb4d00_20%,#f38a22_100%)] py-1 pr-1 pl-6 text-lg",
+								"text-jetty-paper h-[54px] justify-between rounded-full bg-[linear-gradient(43deg,#eb4d00_20%,#f38a22_100%)] py-1 pr-1 pl-6 text-lg",
 								unlock.error !== undefined && "motion-safe:animate-shake",
 							)}
 						>
@@ -153,7 +149,7 @@ function UnlockPasswordField({
 
 	return (
 		<UiField data-invalid={hasError}>
-			<div className="border-jetty-line has-aria-invalid:border-jetty-red relative flex h-[50px] items-center gap-2.5 rounded-full border pr-5 pl-6">
+			<div className="glass flex h-[50px] items-center gap-2.5 rounded-full pr-5 pl-6">
 				<input
 					ref={unlock.inputRef}
 					id="unlock-password"

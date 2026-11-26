@@ -80,9 +80,9 @@ const withQueryClient: Decorator = (Story) => {
 	);
 };
 
-// Reproduces the real browser-extension popup viewport (375 x 620).
+// Reproduces the real browser-extension popup viewport (375 x 600).
 const withPopupFrame: Decorator = (Story) => (
-	<div className="bg-background text-foreground flex h-[620px] w-[375px] flex-col overflow-hidden rounded-xl border shadow-xl">
+	<div className="bg-background text-foreground flex h-[600px] w-[375px] flex-col overflow-hidden rounded-xl border shadow-xl">
 		<Story />
 	</div>
 );

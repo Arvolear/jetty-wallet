@@ -17,12 +17,12 @@ export function LiquidTokenRow({ token }: { token: PortfolioViewAsset }) {
 				{token.symbol.charAt(0)}
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
-				<p className="text-base font-medium">{token.symbol}</p>
-				<p className="truncate text-[13px] opacity-40">
+				<p className="text-base leading-[22px] font-medium">{token.symbol}</p>
+				<p className="truncate text-[13px] leading-[18px] opacity-40">
 					{metadata.verified || metadata.isNative ? token.name : `${token.name}, raw units`}
 				</p>
 			</div>
-			<p className="text-right text-lg font-medium">
+			<p className="text-right text-lg leading-6 font-medium">
 				{hidden ? HIDDEN_AMOUNT : formatUnits(token.amount, token.decimals)}
 			</p>
 		</>
