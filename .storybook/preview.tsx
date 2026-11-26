@@ -8,9 +8,9 @@ import {
 	createRouter,
 	RouterProvider,
 } from "@tanstack/react-router";
-import { type ComponentType, useEffect, useState } from "react";
+import { type ComponentType, useState } from "react";
 
-import { ThemeProviderContext } from "@/contexts/ThemeProvider";
+import { ThemeProvider } from "@/contexts/ThemeProvider";
 
 import { configureVaultMock, resetVaultMock, type VaultMockConfig } from "./mocks/vault";
 
@@ -87,23 +87,11 @@ const withPopupFrame: Decorator = (Story) => (
 	</div>
 );
 
-const withTheme: Decorator = (Story, context) => {
-	const theme = context.globals.theme === "dark" ? "dark" : "light";
-
-	useEffect(() => {
-		const root = document.documentElement;
-
-		root.classList.remove("light", "dark");
-		root.classList.add(theme);
-		root.style.colorScheme = theme;
-	}, [theme]);
-
-	return (
-		<ThemeProviderContext value={{ theme, systemTheme: theme, setTheme: () => {} }}>
-			<Story />
-		</ThemeProviderContext>
-	);
-};
+const withTheme: Decorator = (Story) => (
+	<ThemeProvider>
+		<Story />
+	</ThemeProvider>
+);
 
 const withVault: Decorator = (Story, context) => {
 	resetVaultMock();
@@ -120,25 +108,45 @@ const withVault: Decorator = (Story, context) => {
 const preview: Preview = {
 	parameters: {
 		layout: "centered",
+		options: {
+			storySort: {
+				order: [
+					"Onboarding",
+					["Welcome", "Step 1 Recovery phrase", "Step 2 Password"],
+					"Unlock",
+					"Wallet",
+					["Home", "Home with bottom bar", "Asset", "Activity", "Receive", "Send"],
+					"Settings",
+					[
+						"Overview",
+						"Account",
+						"Add account",
+						"Recovery phrase",
+						"Networks",
+						"Connected dapps",
+						"Theme",
+					],
+					"Dapp requests",
+					[
+						"Connect",
+						"Switch network",
+						"Add network",
+						"Contract action",
+						"Sign PSET",
+						"Sign message",
+						"Sign identity",
+						"Unlock",
+						"Generic request",
+					],
+					"Components",
+					["Wallet", "Settings", "Confirmation", "Liquid", "UI"],
+				],
+			},
+		},
 		controls: {
 			matchers: {
 				color: /(background|color)$/i,
 				date: /Date$/i,
-			},
-		},
-	},
-	globalTypes: {
-		theme: {
-			description: "Color theme",
-			defaultValue: "light",
-			toolbar: {
-				title: "Theme",
-				icon: "circlehollow",
-				items: [
-					{ value: "light", title: "Light", icon: "sun" },
-					{ value: "dark", title: "Dark", icon: "moon" },
-				],
-				dynamicTitle: true,
 			},
 		},
 	},

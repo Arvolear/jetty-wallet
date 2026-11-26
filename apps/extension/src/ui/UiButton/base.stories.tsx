@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { UiButton } from "./base";
 
 const meta = {
-	title: "UI/UiButton",
+	title: "Components/UI/Button",
 	component: UiButton,
 	args: {
 		children: "Button",

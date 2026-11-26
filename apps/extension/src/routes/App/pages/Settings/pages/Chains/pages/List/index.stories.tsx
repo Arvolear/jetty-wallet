@@ -20,7 +20,7 @@ const LIQUID_CHAINS: ChainRecord[] = [
 ];
 
 const meta = {
-	title: "Pages/App/Settings/Chains/List",
+	title: "Settings/Networks/List",
 	component: ChainListView,
 	args: {
 		groups: [{ chains: LIQUID_CHAINS, id: "liquid", name: "Liquid" }],

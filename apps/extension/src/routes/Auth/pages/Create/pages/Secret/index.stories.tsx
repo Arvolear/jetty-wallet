@@ -5,7 +5,7 @@ import { AuthCreateProvider } from "../../index";
 import { AuthCreateSecretPage } from "./index";
 
 const meta = {
-	title: "Pages/Auth/Create/Step 1 Secret",
+	title: "Onboarding/Step 1 Recovery phrase",
 	component: AuthCreateSecretPage,
 	decorators: [
 		(Story) => (

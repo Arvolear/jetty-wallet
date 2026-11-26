@@ -40,7 +40,7 @@ function AssetStory() {
 }
 
 const meta = {
-	title: "Pages/App/Home/Asset",
+	title: "Wallet/Asset",
 	component: AssetPage,
 } satisfies Meta<typeof AssetPage>;
 

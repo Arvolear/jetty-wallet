@@ -47,7 +47,7 @@ function DetailSheetHarness({
 }
 
 const meta = {
-	title: "Chains/Liquid/LiquidTxDetailSheet",
+	title: "Components/Liquid/Transaction details",
 	component: LiquidTxDetailSheet,
 	render: ({ chain, item, token }) => (
 		<DetailSheetHarness chain={chain} item={item ?? confirmedSent} token={token} />

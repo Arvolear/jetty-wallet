@@ -1,6 +1,3 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import { useHome } from "@/routes/App/pages/Home/HomeContext";
 import { cn } from "@/theme/utils.ts";
 import {
@@ -10,6 +7,8 @@ import {
 	UiDropdownMenuRadioItem,
 	UiDropdownMenuTrigger,
 } from "@/ui/UiDropdownMenu";
+
+import chevronDown from "../../../../../assets/chevron-down.svg";
 
 function ChainDot({ chainId }: { chainId: string }) {
 	let hash = 0;
@@ -33,13 +32,13 @@ export function ChainSelector() {
 		<UiDropdownMenu>
 			<UiDropdownMenuTrigger
 				className={cn(
-					"hover:bg-accent flex items-center gap-1.5 rounded-full py-1 pr-1.5 pl-2",
-					"text-xs font-medium tracking-wide uppercase transition-colors",
+					"bg-card hover:bg-secondary flex items-center gap-2 rounded-full px-4 py-3",
+					"text-sm font-medium uppercase transition-colors",
 				)}
 			>
-				<ChainDot chainId={chain.id} />
+				<span className="size-2 shrink-0 rounded-full bg-[#43d69b]" />
 				{chain.name}
-				<HugeiconsIcon icon={ArrowDown01Icon} size={14} className="text-muted-foreground" />
+				<img alt="" className="size-3.5" src={chevronDown} />
 			</UiDropdownMenuTrigger>
 			<UiDropdownMenuContent align="start" className="min-w-44">
 				<UiDropdownMenuRadioGroup value={chain.id} onValueChange={selectChain}>

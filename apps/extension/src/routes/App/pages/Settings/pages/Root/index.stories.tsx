@@ -36,7 +36,7 @@ const ACCOUNTS: AccountGroupRecord[] = [
 ];
 
 const meta = {
-	title: "Pages/App/Settings/Root",
+	title: "Settings/Overview",
 	component: SettingsRootView,
 	args: {
 		accountGroups: ACCOUNTS,

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ReceiveView } from "./components/ReceiveView";
 
 const meta = {
-	title: "Pages/App/Home/Receive",
+	title: "Wallet/Receive",
 	component: ReceiveView,
 } satisfies Meta<typeof ReceiveView>;
 

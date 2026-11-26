@@ -1,5 +1,3 @@
-import { RefreshIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 
 import { formatTimeAgo } from "@/helpers/formatters";
@@ -7,6 +5,8 @@ import { useHome } from "@/routes/App/pages/Home/HomeContext";
 import { usePortfolioRefresh } from "@/routes/App/pages/Home/HomeContext/hooks/usePortfolioRefresh";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
+
+import refreshIcon from "../../../assets/refresh.svg";
 
 const FRESHNESS_TICK_MS = 30_000;
 
@@ -26,7 +26,7 @@ export function PortfolioRefresh() {
 	}, []);
 
 	return (
-		<div className="text-muted-foreground flex items-center justify-center gap-1.5 text-xs">
+		<div className="text-muted-foreground flex items-center justify-center gap-1 text-sm opacity-70">
 			{portfolio.syncedAt !== null ? (
 				<span>{busy ? "Syncing…" : `Updated ${formatTimeAgo(portfolio.syncedAt, now)}`}</span>
 			) : null}
@@ -40,7 +40,7 @@ export function PortfolioRefresh() {
 					if (!busy) refresh();
 				}}
 			>
-				<HugeiconsIcon icon={RefreshIcon} className={cn(busy && "animate-spin")} />
+				<img alt="" className={cn("size-4", busy && "animate-spin")} src={refreshIcon} />
 			</UiButton>
 		</div>
 	);

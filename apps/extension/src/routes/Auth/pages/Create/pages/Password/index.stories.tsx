@@ -15,7 +15,7 @@ async function fillPasswords(canvasElement: HTMLElement, password: string, confi
 }
 
 const meta = {
-	title: "Pages/Auth/Create/Step 2 Password",
+	title: "Onboarding/Step 2 Password",
 	component: AuthCreatePasswordPage,
 	decorators: [
 		(Story) => (

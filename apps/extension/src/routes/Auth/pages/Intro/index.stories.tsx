@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AuthIntroPage } from "./index";
 
 const meta = {
-	title: "Pages/Auth/Intro",
+	title: "Onboarding/Welcome",
 	component: AuthIntroPage,
 } satisfies Meta<typeof AuthIntroPage>;
 

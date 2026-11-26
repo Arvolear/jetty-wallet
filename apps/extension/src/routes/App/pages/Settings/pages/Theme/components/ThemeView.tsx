@@ -14,6 +14,7 @@ type ThemeOption = {
 	icon: Icon;
 	label: string;
 	value: Theme;
+	soon?: boolean;
 };
 
 const THEME_OPTIONS: ThemeOption[] = [
@@ -22,6 +23,7 @@ const THEME_OPTIONS: ThemeOption[] = [
 		icon: Sun03Icon,
 		label: "Light",
 		value: "light",
+		soon: true,
 	},
 	{
 		description: "Always use the dark appearance.",
@@ -34,16 +36,16 @@ const THEME_OPTIONS: ThemeOption[] = [
 		icon: ComputerIcon,
 		label: "System",
 		value: "system",
+		soon: true,
 	},
 ];
 
 type ThemeViewProps = {
 	onThemeChange: (theme: Theme) => void;
-	systemTheme: Exclude<Theme, "system">;
 	theme: Theme;
 };
 
-export function ThemeView({ onThemeChange, systemTheme, theme }: ThemeViewProps) {
+export function ThemeView({ onThemeChange, theme }: ThemeViewProps) {
 	return (
 		<Page back={{ label: "Back to settings", to: "/app/settings" }} title="Theme">
 			<div className="px-3 py-4">
@@ -54,12 +56,7 @@ export function ThemeView({ onThemeChange, systemTheme, theme }: ThemeViewProps)
 					value={theme}
 				>
 					{THEME_OPTIONS.map((option) => (
-						<ThemeOptionRow
-							key={option.value}
-							option={option}
-							selected={theme === option.value}
-							systemTheme={systemTheme}
-						/>
+						<ThemeOptionRow key={option.value} option={option} selected={theme === option.value} />
 					))}
 				</UiRadioGroup>
 			</div>
@@ -67,35 +64,32 @@ export function ThemeView({ onThemeChange, systemTheme, theme }: ThemeViewProps)
 	);
 }
 
-function ThemeOptionRow({
-	option,
-	selected,
-	systemTheme,
-}: {
-	option: ThemeOption;
-	selected: boolean;
-	systemTheme: Exclude<Theme, "system">;
-}) {
-	const description =
-		option.value === "system"
-			? `Follow this device (${systemTheme} mode right now).`
-			: option.description;
+function ThemeOptionRow({ option, selected }: { option: ThemeOption; selected: boolean }) {
 	const inputId = `settings-theme-${option.value}`;
 
 	return (
 		<label
 			htmlFor={inputId}
 			className={cn(
-				"hover:bg-accent flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2.5 transition-colors",
+				"flex items-center gap-3 rounded-lg px-2 py-2.5 transition-colors",
+				option.soon ? "cursor-default opacity-50" : "hover:bg-accent cursor-pointer",
 				selected && "bg-accent",
 			)}
 		>
 			<HugeiconsIcon className="text-muted-foreground shrink-0" icon={option.icon} size={18} />
 			<span className="min-w-0 flex-1">
 				<span className="block text-sm font-medium">{option.label}</span>
-				<span className="text-muted-foreground block truncate text-xs">{description}</span>
+				<span className="text-muted-foreground block truncate text-xs">{option.description}</span>
 			</span>
-			<UiRadioGroupItem aria-label={option.label} id={inputId} value={option.value} />
+			{option.soon ? (
+				<span className="text-muted-foreground rounded-full border px-2 py-0.5 text-xs">Soon</span>
+			) : null}
+			<UiRadioGroupItem
+				aria-label={option.label}
+				disabled={option.soon}
+				id={inputId}
+				value={option.value}
+			/>
 		</label>
 	);
 }

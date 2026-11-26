@@ -3,7 +3,7 @@ import { useTheme } from "@/contexts/ThemeProvider";
 import { ThemeView } from "./components/ThemeView";
 
 export function SettingsThemePage() {
-	const { setTheme, systemTheme, theme } = useTheme();
+	const { setTheme, theme } = useTheme();
 
-	return <ThemeView onThemeChange={setTheme} systemTheme={systemTheme} theme={theme} />;
+	return <ThemeView onThemeChange={setTheme} theme={theme} />;
 }

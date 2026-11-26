@@ -5,7 +5,7 @@ import { MockHomeProvider } from "@/routes/App/pages/Home/HomeContext/mock";
 import { BalanceSummary } from "./BalanceSummary";
 
 const meta = {
-	title: "Pages/App/Home/Overview/BalanceSummary",
+	title: "Components/Wallet/Balance summary",
 	component: BalanceSummary,
 	decorators: [
 		(Story) => (

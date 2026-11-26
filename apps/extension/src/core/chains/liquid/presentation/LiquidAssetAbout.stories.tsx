@@ -11,7 +11,7 @@ import {
 } from "./liquidStoryFixtures";
 
 const meta = {
-	title: "Chains/Liquid/LiquidAssetAbout",
+	title: "Components/Liquid/Asset about",
 	component: LiquidAssetAbout,
 	render: (args) => (
 		<div className="p-5">

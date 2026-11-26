@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LiquidTxStatusBadge } from "./LiquidTxStatus";
 
 const meta = {
-	title: "Chains/Liquid/LiquidTxStatusBadge",
+	title: "Components/Liquid/Transaction status badge",
 	component: LiquidTxStatusBadge,
 	render: (args) => (
 		<div className="flex size-full items-center justify-center p-5">

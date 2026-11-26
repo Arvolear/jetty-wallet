@@ -7,7 +7,7 @@ const LBTC = "144c654344aa716d6f3abcc1ca90e5641e4e2a7f633bc09fe3baf64585819a49";
 const TOKEN = `8c2d${"7e".repeat(28)}04ab`;
 
 const meta = {
-	title: "Dapp/SignPsetConfirmation",
+	title: "Dapp requests/Sign PSET",
 	component: SignPsetConfirmation,
 	args: {
 		data: {

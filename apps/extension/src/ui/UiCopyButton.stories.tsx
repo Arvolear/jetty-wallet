@@ -6,7 +6,7 @@ const TRIGGER_CLASS =
 	"inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors hover:bg-accent";
 
 const meta = {
-	title: "UI/UiCopyButton",
+	title: "Components/UI/Copy button",
 	component: UiCopyButton,
 	render: (args) => (
 		<div className="flex size-full items-center justify-center p-5">

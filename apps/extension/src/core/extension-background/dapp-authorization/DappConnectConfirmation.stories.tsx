@@ -16,7 +16,7 @@ const methods = [
 ];
 
 const meta = {
-	title: "Dapp/ConnectConfirmation",
+	title: "Dapp requests/Connect",
 	component: DappConnectConfirmation,
 	args: {
 		data: {

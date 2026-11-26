@@ -3,12 +3,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ThemeView } from "./components/ThemeView";
 
 const meta = {
-	title: "Pages/App/Settings/Theme",
+	title: "Settings/Theme",
 	component: ThemeView,
 	args: {
 		onThemeChange: () => {},
-		systemTheme: "dark",
-		theme: "system",
+		theme: "dark",
 	},
 } satisfies Meta<typeof ThemeView>;
 

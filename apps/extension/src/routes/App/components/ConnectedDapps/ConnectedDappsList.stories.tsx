@@ -38,7 +38,7 @@ const DAPPS: ConnectedDappView[] = [
 ];
 
 const meta = {
-	title: "Components/App/ConnectedDappsList",
+	title: "Components/Settings/Connected dapps list",
 	component: ConnectedDappsList,
 	args: {
 		dapps: DAPPS,

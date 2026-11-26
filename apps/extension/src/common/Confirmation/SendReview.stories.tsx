@@ -19,7 +19,7 @@ const CONFIDENTIAL =
 	"tlq1qqf8er278e6nyvuwtgf39e6ewvdcnjupn9a86rzpx655y5lhkt0walu3djf9cklkxd3ryld97hu8h3xepw7sh2rlu7q45dcew5h3k0vjw29m4x7c8a";
 
 const meta = {
-	title: "Confirmation/SendReview",
+	title: "Components/Confirmation/Send review",
 	component: SendReview,
 	args: {
 		account: "Account 0",

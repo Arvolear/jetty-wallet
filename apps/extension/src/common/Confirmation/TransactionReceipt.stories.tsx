@@ -8,7 +8,7 @@ const TOKEN = `3f9a${"5c".repeat(28)}c21e`;
 const TXID = "7e1c4f0a9b2d83e65c0f7a41d9b3e2c8a05f6d17e3b9c2a4d80f1e6b7c3a95d2";
 
 const meta = {
-	title: "Confirmation/TransactionReceipt",
+	title: "Components/Confirmation/Transaction receipt",
 	component: TransactionReceipt,
 	args: {
 		receipt: {

@@ -4,7 +4,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { DefaultConfirmation } from "./DefaultConfirmation";
 
 const meta = {
-	title: "Confirmation/DefaultConfirmation",
+	title: "Dapp requests/Generic request",
 	component: DefaultConfirmation,
 	args: {
 		request: {

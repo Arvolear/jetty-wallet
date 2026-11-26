@@ -1,26 +1,30 @@
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 import { formatUnits } from "@/helpers/formatters";
+import { HIDDEN_AMOUNT, useHiddenAmounts } from "@/store/amounts";
 
 import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
 
 export function LiquidTokenRow({ token }: { token: PortfolioViewAsset }) {
 	const metadata = token.metadata as LiquidAssetMetadata;
+	const hidden = useHiddenAmounts((state) => state.hidden);
 
 	return (
 		<>
 			<div
 				data-native={metadata.isNative}
-				className="bg-muted flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
+				className="bg-secondary flex size-10 shrink-0 items-center justify-center rounded-full text-lg font-medium"
 			>
 				{token.symbol.charAt(0)}
 			</div>
-			<div className="min-w-0 flex-1">
-				<p className="text-sm font-medium">{token.symbol}</p>
-				<p className="text-muted-foreground truncate text-xs">
+			<div className="flex min-w-0 flex-1 flex-col gap-1">
+				<p className="text-base font-medium">{token.symbol}</p>
+				<p className="truncate text-[13px] opacity-40">
 					{metadata.verified || metadata.isNative ? token.name : `${token.name}, raw units`}
 				</p>
 			</div>
-			<p className="text-right font-mono text-sm">{formatUnits(token.amount, token.decimals)}</p>
+			<p className="text-right text-lg font-medium">
+				{hidden ? HIDDEN_AMOUNT : formatUnits(token.amount, token.decimals)}
+			</p>
 		</>
 	);
 }

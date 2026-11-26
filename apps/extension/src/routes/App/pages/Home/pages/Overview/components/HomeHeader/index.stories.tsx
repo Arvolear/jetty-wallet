@@ -5,7 +5,7 @@ import { MockHomeProvider } from "@/routes/App/pages/Home/HomeContext/mock";
 import { HomeHeader } from "./index";
 
 const meta = {
-	title: "Pages/App/Home/Overview/Header",
+	title: "Components/Wallet/Home header",
 	component: HomeHeader,
 	decorators: [
 		(Story) => (

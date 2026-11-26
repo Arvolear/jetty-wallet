@@ -14,7 +14,7 @@ function AddChainStory() {
 }
 
 const meta = {
-	title: "Pages/App/Settings/Chains/Add",
+	title: "Settings/Networks/Add",
 	component: AddChainStory,
 } satisfies Meta<typeof AddChainStory>;
 

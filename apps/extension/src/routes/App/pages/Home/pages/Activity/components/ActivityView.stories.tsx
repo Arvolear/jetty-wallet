@@ -79,7 +79,7 @@ const activity: AccountActivity = {
 };
 
 const meta = {
-	title: "Pages/App/Home/Activity",
+	title: "Wallet/Activity",
 	component: ActivityView,
 	args: {
 		activity,

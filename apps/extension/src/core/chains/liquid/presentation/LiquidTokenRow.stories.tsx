@@ -12,7 +12,7 @@ const longNameToken: PortfolioViewAsset = {
 };
 
 const meta = {
-	title: "Chains/Liquid/LiquidTokenRow",
+	title: "Components/Liquid/Token row",
 	component: LiquidTokenRow,
 	render: (args) => (
 		<div className="p-5">

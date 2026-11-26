@@ -7,7 +7,7 @@ import { RecoveryPhraseGate } from "./components/RecoveryPhraseGate";
 import { RecoveryPhraseView } from "./components/RecoveryPhraseView";
 
 const meta = {
-	title: "Pages/App/Settings/RecoveryPhrase",
+	title: "Settings/Recovery phrase",
 	component: RecoveryPhraseView,
 	args: {
 		accountGroupId: "account-group:1",

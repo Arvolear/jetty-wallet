@@ -30,7 +30,7 @@ function AssetViewFrame({ children }: { children: ReactNode }) {
 }
 
 const meta = {
-	title: "Chains/Liquid/LiquidAssetView",
+	title: "Components/Liquid/Asset view",
 	component: LiquidAssetView,
 	render: (args) => (
 		<AssetViewFrame>

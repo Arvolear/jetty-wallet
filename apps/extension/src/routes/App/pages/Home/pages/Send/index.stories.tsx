@@ -23,7 +23,7 @@ const USDT: SendableAsset = {
 };
 
 const meta = {
-	title: "Pages/App/Home/Send",
+	title: "Wallet/Send",
 	component: SendForm,
 	args: {
 		amount: "",

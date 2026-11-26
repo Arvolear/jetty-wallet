@@ -8,7 +8,7 @@ import { LocalAuthPage } from "./index";
 const UNLOCK_ERROR = "Incorrect password. Please try again.";
 
 const meta = {
-	title: "Pages/LocalAuth",
+	title: "Unlock/Unlock screen",
 	component: LocalAuthPage,
 	args: { onReset: fn(), onUnlocked: fn() },
 	decorators: [

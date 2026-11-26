@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AccountDetailView } from "./components/AccountDetailView";
 
 const meta = {
-	title: "Pages/App/Settings/Account",
+	title: "Settings/Account",
 	component: AccountDetailView,
 	args: {
 		accountGroupId: "account-group:1",

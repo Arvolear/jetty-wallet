@@ -4,7 +4,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { SIGN_MESSAGE_CONFIRMATION_KIND, SignMessageConfirmation } from "./SignMessageConfirmation";
 
 const meta = {
-	title: "Dapp/SignMessageConfirmation",
+	title: "Dapp requests/Sign message",
 	component: SignMessageConfirmation,
 	args: {
 		data: {

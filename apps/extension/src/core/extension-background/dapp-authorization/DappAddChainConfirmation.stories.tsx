@@ -4,7 +4,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import { DappAddChainConfirmation } from "./DappAddChainConfirmation";
 
 const meta = {
-	title: "Dapp/AddChainConfirmation",
+	title: "Dapp requests/Add network",
 	component: DappAddChainConfirmation,
 	args: {
 		data: {

@@ -22,10 +22,10 @@ export function AccountSwitcher() {
 			<UiDropdownMenu>
 				<UiDropdownMenuTrigger
 					aria-label="Switch account"
-					className="hover:bg-accent focus-visible:ring-ring flex items-center gap-2 rounded-full py-1 pr-1 pl-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+					className="hover:bg-accent focus-visible:ring-ring flex items-center gap-2.5 rounded-full px-4 py-3 transition-colors focus-visible:ring-2 focus-visible:outline-none"
 				>
-					<span className="text-sm font-medium">{accountGroup.name}</span>
-					<AccountAvatar seed={accountGroup.id} />
+					<span className="text-base font-medium">{accountGroup.name}</span>
+					<AccountAvatar seed={accountGroup.id} className="size-6" />
 				</UiDropdownMenuTrigger>
 				<UiDropdownMenuContent align="end" className="min-w-48">
 					<UiDropdownMenuRadioGroup value={accountGroup.id} onValueChange={selectAccount}>

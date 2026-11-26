@@ -5,7 +5,7 @@ import { ProcessCtConfirmation, ProcessCtUnreadable } from "./ProcessCtConfirmat
 import { LENDING_OFFER, PAYEE_ADDRESS } from "./processCtFixtures";
 
 const meta = {
-	title: "Dapp/ContractActionConfirmation",
+	title: "Dapp requests/Contract action",
 	component: ProcessCtConfirmation,
 	args: {
 		data: LENDING_OFFER,

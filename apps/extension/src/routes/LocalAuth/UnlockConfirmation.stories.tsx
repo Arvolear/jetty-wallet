@@ -6,7 +6,7 @@ import { UnlockConfirmation } from "./unlockConfirmationRenderer";
 const WRONG_PASSWORD = "Wrong password. Try again.";
 
 const meta = {
-	title: "Dapp/UnlockConfirmation",
+	title: "Dapp requests/Unlock",
 	component: UnlockConfirmation,
 	args: { onReject: fn() },
 } satisfies Meta<typeof UnlockConfirmation>;

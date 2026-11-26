@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppFooter } from "./AppFooter";
 
 const meta = {
-	title: "Pages/App/Footer",
+	title: "Components/Wallet/Bottom bar",
 	component: AppFooter,
 	decorators: [
 		(Story) => (

@@ -11,7 +11,7 @@ import { accountActivityQueryKey, heldTransactionsQueryKey } from "../Activity/u
 import { OverviewPage } from "./index";
 
 const meta = {
-	title: "Pages/App/Home/Overview",
+	title: "Wallet/Home",
 	component: OverviewPage,
 	decorators: [
 		(Story) => (

@@ -1,18 +1,26 @@
 import { formatUnits } from "@/helpers/formatters";
+import { HIDDEN_AMOUNT, useHiddenAmounts } from "@/store/amounts";
+import { cn } from "@/theme/utils";
+
+function amountSize(amount: string) {
+	if (amount.length > 10) return "text-4xl";
+	if (amount.length > 6) return "text-5xl";
+
+	return "text-[64px]";
+}
 
 export function LiquidBalanceHeadline({
 	native,
 }: {
 	native: { amount: bigint; decimals: number; symbol: string };
 }) {
+	const hidden = useHiddenAmounts((state) => state.hidden);
+	const amount = hidden ? HIDDEN_AMOUNT : formatUnits(native.amount, native.decimals);
+
 	return (
-		<div className="flex flex-col items-center gap-3 py-2">
-			<div className="bg-muted flex size-14 items-center justify-center rounded-full text-lg font-semibold">
-				{native.symbol.charAt(0)}
-			</div>
-			<p className="font-mono text-2xl font-semibold tracking-tight">
-				{formatUnits(native.amount, native.decimals)} {native.symbol}
-			</p>
-		</div>
+		<p className="flex items-baseline justify-center gap-2 leading-normal">
+			<span className={cn("font-bold", amountSize(amount))}>{amount}</span>
+			<span className="text-muted-foreground text-xl font-medium">{native.symbol}</span>
+		</p>
 	);
 }

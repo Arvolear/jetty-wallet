@@ -38,7 +38,7 @@ const DAPPS: ConnectedDappView[] = [
 ];
 
 const meta = {
-	title: "Pages/App/Settings/ConnectedDapps/List",
+	title: "Settings/Connected dapps/List",
 	component: ConnectedDappsListView,
 	args: {
 		accountGroupId: "account-group:1",

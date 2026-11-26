@@ -5,7 +5,7 @@ import { OverviewPage } from "../pages/Home/pages/Overview";
 import { AppShell } from "./index";
 
 const meta = {
-	title: "Pages/App/Shell",
+	title: "Wallet/Home with bottom bar",
 	component: AppShell,
 } satisfies Meta<typeof AppShell>;
 

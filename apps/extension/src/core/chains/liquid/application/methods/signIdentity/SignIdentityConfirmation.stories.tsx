@@ -7,7 +7,7 @@ import {
 } from "./SignIdentityConfirmation";
 
 const meta = {
-	title: "Dapp/SignIdentityConfirmation",
+	title: "Dapp requests/Sign identity",
 	component: SignIdentityConfirmation,
 	args: {
 		data: {

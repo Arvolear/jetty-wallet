@@ -29,7 +29,7 @@ function ConnectedDappItemStory({ initial }: { initial: ConnectedDappView }) {
 }
 
 const meta = {
-	title: "Pages/App/Settings/ConnectedDapps/Item",
+	title: "Settings/Connected dapps/Details",
 	component: ConnectedDappItemStory,
 } satisfies Meta<typeof ConnectedDappItemStory>;
 

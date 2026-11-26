@@ -24,7 +24,7 @@ function LiquidChainStory({ initial }: { initial: LiquidChainRecord }) {
 }
 
 const meta = {
-	title: "Pages/App/Settings/Chains/Item",
+	title: "Settings/Networks/Details",
 	component: LiquidChainStory,
 } satisfies Meta<typeof LiquidChainStory>;
 

@@ -10,7 +10,7 @@ import {
 import { AssetHeader } from "./AssetHeader";
 
 const meta = {
-	title: "Pages/App/Home/Asset/AssetHeader",
+	title: "Components/Wallet/Asset header",
 	component: AssetHeader,
 	args: { chain: mockLiquidChain, token: nativeToken },
 } satisfies Meta<typeof AssetHeader>;

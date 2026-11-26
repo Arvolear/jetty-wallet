@@ -4,7 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { AddAccountView } from "./components/AddAccountView";
 
 const meta = {
-	title: "Pages/App/Settings/AddAccount",
+	title: "Settings/Add account",
 	component: AddAccountView,
 	args: {
 		accountTypeLabel: "Liquid",

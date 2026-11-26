@@ -4,7 +4,7 @@ import { expect, within } from "storybook/test";
 import { PreparingConfirmation } from "./PreparingConfirmation";
 
 const meta = {
-	title: "Confirmation/PreparingConfirmation",
+	title: "Components/Confirmation/Preparing",
 	component: PreparingConfirmation,
 } satisfies Meta<typeof PreparingConfirmation>;
 
