@@ -1,0 +1,56 @@
+import { Button } from "@/components/ui/button";
+import { useJettyContext } from "@/contexts/Web3Provider/JettyProvider";
+
+import { HeroCard } from "./components/HeroCard";
+import { HomeActions } from "./components/HomeActions";
+
+export default function Home({
+	onOpenDeveloper,
+	onOpenFormatSupport,
+	onOpenManifestRunner,
+}: {
+	onOpenDeveloper: () => void;
+	onOpenFormatSupport: () => void;
+	onOpenManifestRunner: () => void;
+}) {
+	const { hasProvider, isConnected } = useJettyContext();
+
+	return (
+		<div className="mx-auto flex min-h-svh w-full max-w-md flex-col gap-6 px-4 py-10 sm:py-16">
+			<header className="flex items-center gap-2 px-1">
+				<span className="text-sm font-semibold tracking-tight">Jetty Wallet</span>
+				<span className="text-muted-foreground text-sm">Liquid Wallet</span>
+			</header>
+
+			<HeroCard />
+			{hasProvider && isConnected ? <HomeActions /> : null}
+
+			<div className="mt-auto flex flex-wrap justify-center gap-1 pt-6">
+				<Button
+					variant="ghost"
+					size="sm"
+					className="text-muted-foreground text-xs"
+					onClick={onOpenDeveloper}
+				>
+					Developer
+				</Button>
+				<Button
+					variant="ghost"
+					size="sm"
+					className="text-muted-foreground text-xs"
+					onClick={onOpenManifestRunner}
+				>
+					Process transaction
+				</Button>
+				<Button
+					variant="ghost"
+					size="sm"
+					className="text-muted-foreground text-xs"
+					onClick={onOpenFormatSupport}
+				>
+					Format support
+				</Button>
+			</div>
+		</div>
+	);
+}

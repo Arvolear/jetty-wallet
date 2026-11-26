@@ -1,0 +1,48 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"categories": {
+		"correctness": "error",
+		"suspicious": "warn",
+		"perf": "warn"
+	},
+	"plugins": ["react", "jsx-a11y", "typescript", "unicorn", "oxc", "import"],
+	"rules": {
+		"react/react-in-jsx-scope": "off",
+		"eslint/no-console": ["warn", { "allow": ["warn", "error"] }]
+	},
+	"overrides": [
+		{
+			"files": [
+				"apps/extension/src/ui/**",
+				"apps/extension/src/routes/App/components/**",
+				"apps/web/src/components/**"
+			],
+			"rules": {
+				"jsx-a11y/prefer-tag-over-role": "warn",
+				"jsx-a11y/no-redundant-roles": "warn",
+				"jsx-a11y/no-noninteractive-element-interactions": "warn",
+				"jsx-a11y/label-has-associated-control": "warn",
+				"jsx-a11y/heading-has-content": "warn",
+				"jsx-a11y/click-events-have-key-events": "warn",
+				"jsx-a11y/anchor-has-content": "warn",
+				"jsx-a11y/anchor-is-valid": "warn",
+				"jsx-a11y/control-has-associated-label": "warn"
+			}
+		}
+	],
+	"settings": {
+		"react": {
+			"version": "19.2.7"
+		}
+	},
+	"ignorePatterns": [
+		"lwk/**",
+		"smplx/**",
+		"dist/**",
+		"build/**",
+		"node_modules/**",
+		"apps/extension/public/**",
+		"apps/extension/src/api/modules/**/types.ts",
+		"apps/extension/src/assets/**"
+	]
+}

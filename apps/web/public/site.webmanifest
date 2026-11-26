@@ -1,0 +1,11 @@
+{
+	"name": "Jetty Wallet",
+	"short_name": "Jetty Wallet",
+	"icons": [
+		{ "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+		{ "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+	],
+	"theme_color": "#22262D",
+	"background_color": "#22262D",
+	"display": "standalone"
+}

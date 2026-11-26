@@ -1,0 +1,7 @@
+[submodule "lwk"]
+	path = lwk
+	url = https://github.com/Blockstream/lwk.git
+[submodule "smplx"]
+	path = smplx
+	url = https://github.com/BlockstreamResearch/smplx.git
+	branch = dev

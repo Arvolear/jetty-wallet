@@ -1,0 +1,22 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+
+import { LiquidBalanceHeadline } from "./LiquidBalanceHeadline";
+
+const meta = {
+	title: "Chains/Liquid/LiquidBalanceHeadline",
+	component: LiquidBalanceHeadline,
+	render: (args) => (
+		<div className="flex size-full items-center justify-center p-5">
+			<LiquidBalanceHeadline {...args} />
+		</div>
+	),
+	args: {
+		native: { amount: 245_000_000n, decimals: 8, symbol: "L-BTC" },
+	},
+} satisfies Meta<typeof LiquidBalanceHeadline>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Amount: Story = {};

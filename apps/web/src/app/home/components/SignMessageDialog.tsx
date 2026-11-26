@@ -1,0 +1,94 @@
+import type { LiquidSignMessageResult } from "@jetty/appkit-injected-adapter";
+import { Loader2Icon, PenLineIcon } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
+import { useJettyContext } from "@/contexts/Web3Provider/JettyProvider";
+
+import { ResultField, TextAreaField, TextField } from "./fields";
+import { useAsyncAction } from "./useAsyncAction";
+
+type OverlayProps = { open: boolean; onOpenChange: (open: boolean) => void };
+
+export function SignMessageDialog({ open, onOpenChange }: OverlayProps) {
+	const { wallet } = useJettyContext();
+	const [message, setMessage] = useState("");
+	const [signer, setSigner] = useState("");
+	const action = useAsyncAction<LiquidSignMessageResult>();
+
+	const address = signer.trim();
+	const canSign = message.trim().length > 0 && address.length > 0;
+	const pending = action.status === "pending";
+
+	const handleOpenChange = (next: boolean) => {
+		onOpenChange(next);
+		if (!next) {
+			window.setTimeout(() => {
+				setMessage("");
+				setSigner("");
+				action.reset();
+			}, 250);
+		}
+	};
+
+	const sign = async () => {
+		const result = await action.run(() => wallet.signMessage({ address, message }));
+		if (result.ok) toast.success("Message signed");
+		else toast.error("Signing failed", { description: result.error });
+	};
+
+	return (
+		<Dialog open={open} onOpenChange={handleOpenChange}>
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>Sign message</DialogTitle>
+					<DialogDescription>Signs with the spend key of a wallet-owned address.</DialogDescription>
+				</DialogHeader>
+
+				<div className="flex flex-col gap-4">
+					<TextAreaField
+						label="Message"
+						value={message}
+						onChange={setMessage}
+						placeholder="Message to sign"
+					/>
+					<TextField
+						label="Signing address"
+						value={signer}
+						onChange={setSigner}
+						placeholder="Wallet-owned address"
+						hint="An address getAddress or getUTXOs returned."
+					/>
+					{action.status === "success" && action.data ? (
+						<ResultField label="Signature" value={action.data.signature} />
+					) : null}
+				</div>
+
+				<DialogFooter>
+					<Button disabled={!canSign || pending} onClick={sign}>
+						{pending ? (
+							<>
+								<Loader2Icon className="animate-spin motion-reduce:animate-none" />
+								Signing…
+							</>
+						) : (
+							<>
+								<PenLineIcon />
+								Sign message
+							</>
+						)}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}

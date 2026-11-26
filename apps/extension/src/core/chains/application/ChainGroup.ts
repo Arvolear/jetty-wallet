@@ -1,0 +1,15 @@
+import type { WalletMethodRegistry } from "@/core/wallet-methods/createWalletMethodRegistry";
+import type { WalletRpcBaseContext } from "@/core/wallet-rpc/types";
+import type { WalletConnectNamespaceAdapter } from "@/core/walletconnect/types";
+
+import type { ChainGroupId, ChainRecord } from "./ChainRecord";
+
+export type ChainGroup<
+	TContext extends WalletRpcBaseContext = WalletRpcBaseContext,
+	TChain extends ChainRecord = ChainRecord,
+> = {
+	chains: readonly TChain[];
+	id: ChainGroupId;
+	walletConnectAdapter: WalletConnectNamespaceAdapter;
+	walletRpcDispatcher: WalletMethodRegistry<TContext>;
+};

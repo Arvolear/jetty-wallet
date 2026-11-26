@@ -1,0 +1,11 @@
+{
+	"name": "Jetty Wallet",
+	"version": "1.0.0",
+	"private": true,
+	"description": "The go-to Simplicity wallet for Liquid and Bitcoin.",
+	"type": "module",
+	"dependencies": {
+		"@tanstack/pacer": "0.23.0",
+		"@tanstack/react-virtual": "^3.14.5"
+	}
+}
