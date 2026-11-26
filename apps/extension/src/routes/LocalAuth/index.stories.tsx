@@ -31,7 +31,7 @@ export const Filled: Story = {
 		const canvas = within(canvasElement);
 
 		await userEvent.type(canvas.getByPlaceholderText("Enter password"), "super-secret-pass");
-		await expect(canvas.getByRole("button", { name: /^unlock$/i })).toBeEnabled();
+		await expect(canvas.getByRole("button", { name: /^unlock wallet$/i })).toBeEnabled();
 	},
 };
 
@@ -41,7 +41,7 @@ export const Unlocking: Story = {
 		const canvas = within(canvasElement);
 
 		await userEvent.type(canvas.getByPlaceholderText("Enter password"), "super-secret-pass");
-		await userEvent.click(canvas.getByRole("button", { name: /^unlock$/i }));
+		await userEvent.click(canvas.getByRole("button", { name: /^unlock wallet$/i }));
 		await expect(await canvas.findByRole("button", { name: /unlocking/i })).toBeDisabled();
 	},
 };
@@ -52,7 +52,7 @@ export const UnlockError: Story = {
 		const canvas = within(canvasElement);
 
 		await userEvent.type(canvas.getByPlaceholderText("Enter password"), "wrong-pass");
-		await userEvent.click(canvas.getByRole("button", { name: /^unlock$/i }));
+		await userEvent.click(canvas.getByRole("button", { name: /^unlock wallet$/i }));
 		await waitFor(() => expect(canvas.getByText(UNLOCK_ERROR)).toBeInTheDocument());
 		const password = canvas.getByLabelText<HTMLInputElement>("Password");
 		await waitFor(() => expect(password).toHaveFocus());
@@ -70,11 +70,11 @@ export const StillLocked: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.type(canvas.getByLabelText("Password"), "password");
-		await userEvent.click(canvas.getByRole("button", { name: /^unlock$/i }));
+		await userEvent.click(canvas.getByRole("button", { name: /^unlock wallet$/i }));
 		await expect(await canvas.findByRole("alert")).toHaveTextContent(
 			"Could not unlock the wallet.",
 		);
-		await expect(canvas.getByRole("heading", { name: "Unlock Jetty Wallet" })).toBeInTheDocument();
+		await expect(canvas.getByRole("heading", { name: "Unlock Jetty" })).toBeInTheDocument();
 	},
 };
 

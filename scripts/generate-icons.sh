@@ -19,11 +19,10 @@ done
 
 BRAND=assets/brand
 ICON=$BRAND/jetty-icon.svg
-ICON_SMALL=$BRAND/jetty-icon-small.svg
 EXT=apps/extension/public/icon
 WEB=apps/web/public
-# Tile colour, kept in sync with the <rect> fill in the masters.
-BG='#22262D'
+# Tile colour, kept in sync with the tile fill in the master.
+BG='#FF5400'
 
 png() { # png <svg> <size> <out>
 	rsvg-convert -w "$2" -h "$2" -a "$1" -o "$3"
@@ -31,10 +30,7 @@ png() { # png <svg> <size> <out>
 
 mkdir -p "$EXT" "$WEB"
 
-# Extension: 16/32 come from the optical variant, the rest from the full icon.
-png "$ICON_SMALL" 16 "$EXT/16.png"
-png "$ICON_SMALL" 32 "$EXT/32.png"
-for size in 48 96 128; do
+for size in 16 32 48 96 128; do
 	png "$ICON" "$size" "$EXT/$size.png"
 done
 
@@ -42,8 +38,8 @@ done
 cp "$ICON" "$WEB/favicon.svg"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-png "$ICON_SMALL" 16 "$tmp/16.png"
-png "$ICON_SMALL" 32 "$tmp/32.png"
+png "$ICON" 16 "$tmp/16.png"
+png "$ICON" 32 "$tmp/32.png"
 png "$ICON" 48 "$tmp/48.png"
 magick "$tmp/16.png" "$tmp/32.png" "$tmp/48.png" "$WEB/favicon.ico"
 

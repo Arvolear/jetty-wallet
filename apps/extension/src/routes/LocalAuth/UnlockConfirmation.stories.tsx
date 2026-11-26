@@ -25,7 +25,7 @@ export const RevealsPassword: Story = {
 		await userEvent.type(password, "super-secret-pass");
 		await userEvent.click(canvas.getByRole("button", { name: /show password/i }));
 		await expect(password.type).toBe("text");
-		await expect(canvas.getByRole("button", { name: /^unlock$/i })).toBeEnabled();
+		await expect(canvas.getByRole("button", { name: /^unlock wallet$/i })).toBeEnabled();
 	},
 };
 

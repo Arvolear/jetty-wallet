@@ -1,6 +1,5 @@
 import type { ConfirmationRenderer } from "@/common/Confirmation";
 import { UNLOCK_CONFIRMATION_KIND } from "@/core/secure-vault/application/wallet-vault/unlockConfirmation";
-import { UiButton } from "@/ui/UiButton/base";
 
 import { UnlockScreen, useWalletUnlock } from "./WalletUnlock";
 
@@ -13,11 +12,7 @@ export function UnlockConfirmation({ onReject }: { onReject: () => void }) {
 			title="Unlock to continue"
 			statement="The wallet is locked. Unlock the wallet to review the dapp's request."
 			disabled={unlock.isPending}
-			secondary={
-				<UiButton type="button" variant="outline" onClick={onReject}>
-					Reject
-				</UiButton>
-			}
+			secondary={{ label: "Reject", onClick: onReject }}
 		/>
 	);
 }

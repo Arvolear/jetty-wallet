@@ -4,7 +4,6 @@ import { useState } from "react";
 
 import { useConfirm } from "@/common/Confirmation";
 import { walletVaultClient } from "@/core/secure-vault/application/wallet-vault/client";
-import { UiButton } from "@/ui/UiButton/base";
 import { UiFieldError } from "@/ui/UiField";
 
 import { UnlockScreen, useWalletUnlock } from "./WalletUnlock";
@@ -70,22 +69,28 @@ export function LocalAuthPage({ onReset, onUnlocked }: LocalAuthPageProps) {
 	return (
 		<UnlockScreen
 			unlock={unlock}
-			title="Unlock Jetty Wallet"
-			statement="Enter the password to open the wallet."
+			title={
+				<>
+					Unlock <span className="font-light italic">Jetty</span>
+				</>
+			}
+			statement="Enter the password to open the wallet"
 			disabled={isMutating}
 			onEdit={clearResetFeedback}
 			notices={
 				<>
-					<UiFieldError>{resetVaultMutation.error?.message}</UiFieldError>
-					{resetNotice && <p className="text-muted-foreground text-sm leading-5">{resetNotice}</p>}
+					<UiFieldError className="text-jetty-red">
+						{resetVaultMutation.error?.message}
+					</UiFieldError>
+					{resetNotice && <p className="text-jetty-paper/50">{resetNotice}</p>}
 				</>
 			}
 			secondary={
-				onReset && (
-					<UiButton type="button" variant="outline" disabled={isMutating} onClick={handleReset}>
-						{resetVaultMutation.isPending ? "Resetting…" : "Reset wallet"}
-					</UiButton>
-				)
+				onReset && {
+					label: resetVaultMutation.isPending ? "Resetting…" : "Reset wallet",
+					onClick: handleReset,
+					disabled: isMutating,
+				}
 			}
 		/>
 	);
