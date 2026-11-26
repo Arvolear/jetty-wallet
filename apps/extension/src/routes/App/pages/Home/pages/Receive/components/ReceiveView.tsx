@@ -19,9 +19,7 @@ const EXPLICIT_TAB = "explicit";
 function LabelWithHint({ hint, label }: { hint: string; label: string }) {
 	return (
 		<div className="flex items-center justify-center gap-1.5">
-			<span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-				{label}
-			</span>
+			<span className="text-[13px] uppercase opacity-50">{label}</span>
 			<UiTooltip>
 				<UiTooltipTrigger
 					aria-label={`What ${label.toLowerCase()} is for`}
@@ -40,14 +38,19 @@ function AddressPanel({ address, hint, label }: { address: string; hint: string;
 		<div className="flex flex-col items-center gap-4">
 			<LabelWithHint hint={hint} label={label} />
 
-			<div className="rounded-xl border bg-white p-3">
+			<div className="rounded-2xl bg-white p-3">
 				<QRCode value={address} size={176} bgColor="#ffffff" fgColor="#000000" />
 			</div>
 
-			<p className="text-muted-foreground max-w-full font-mono text-xs break-all">{address}</p>
+			<p className="text-muted-foreground max-w-full px-2 font-mono text-xs leading-5 break-all">
+				{address}
+			</p>
 
 			<UiCopyButton
-				className={cn(UiButtonVariants({ variant: "outline", size: "lg" }), "w-full")}
+				className={cn(
+					UiButtonVariants({ variant: "outline" }),
+					"glass-strong h-11 w-full gap-1.5 text-[15px]",
+				)}
 				value={address}
 			>
 				{(copied) => (
@@ -75,13 +78,13 @@ export function ReceiveView({
 	return (
 		<UiTooltipProvider>
 			<Page back={{ label: "Back", to: "/app" }} title="Receive">
-				<div className="flex flex-col items-center gap-5 px-5 py-6 text-center">
+				<div className="flex flex-col items-center gap-5 px-6 pt-1 pb-6 text-center">
 					<p className="text-muted-foreground text-sm">
 						{accountName} · {chainName}
 					</p>
 
 					<UiTabs defaultValue={CONFIDENTIAL_TAB} className="w-full">
-						<UiTabsList className="w-full">
+						<UiTabsList className="h-11 w-full">
 							<UiTabsTrigger value={CONFIDENTIAL_TAB}>Confidential</UiTabsTrigger>
 							<UiTabsTrigger value={EXPLICIT_TAB}>Explicit</UiTabsTrigger>
 						</UiTabsList>

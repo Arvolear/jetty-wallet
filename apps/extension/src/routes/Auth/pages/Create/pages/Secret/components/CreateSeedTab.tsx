@@ -13,6 +13,7 @@ import { keyManagerSecretMaterial } from "@/core/key-manager/secret-material";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
 import { UiInput } from "@/ui/UiInput/base";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { useAuthCreateContext } from "../../../index";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
@@ -91,7 +92,7 @@ function RevealStep({
 
 	return (
 		<>
-			<p className="text-muted-foreground text-center text-sm leading-6">
+			<p className="text-muted-foreground text-center text-sm">
 				Keep this recovery phrase safe, offline if possible. Anyone with the phrase controls the
 				funds.
 			</p>
@@ -118,9 +119,9 @@ function RevealStep({
 				</UiButton>
 			</div>
 
-			<UiButton type="button" size="lg" onClick={onNext}>
+			<UiPrimaryButton type="button" onClick={onNext}>
 				I saved the phrase
-			</UiButton>
+			</UiPrimaryButton>
 		</>
 	);
 }
@@ -162,7 +163,7 @@ function VerifyStep({
 								autoCapitalize="off"
 								autoComplete="off"
 								autoCorrect="off"
-								className="h-8 border-0 bg-transparent px-2 py-1 font-mono focus-visible:ring-0 dark:bg-transparent"
+								className="h-8 border-0 bg-transparent px-2 py-1 font-mono [background:none] focus-visible:ring-0 dark:bg-transparent"
 								spellCheck={false}
 								onChange={(event) =>
 									setAnswers((current) => ({ ...current, [position]: event.target.value }))
@@ -180,9 +181,9 @@ function VerifyStep({
 			</div>
 
 			<div className="flex flex-col gap-2">
-				<UiButton type="button" size="lg" disabled={!allMatched} onClick={onComplete}>
+				<UiPrimaryButton type="button" disabled={!allMatched} onClick={onComplete}>
 					Continue
-				</UiButton>
+				</UiPrimaryButton>
 				<UiButton type="button" variant="ghost" onClick={onBack}>
 					Back
 				</UiButton>

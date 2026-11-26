@@ -9,6 +9,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
 import { UiCopyButton } from "@/ui/UiCopyButton";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { ConfirmationLayout, hostOf } from "./ConfirmationLayout";
 import { AmountRow, ConfirmationSection } from "./ConfirmationParts";
@@ -141,10 +142,10 @@ export function TransactionReceipt({
 					</section>
 				)}
 			</main>
-			<footer className="border-border flex flex-col border-t px-4 pt-3 pb-4">
-				<UiButton type="button" className="h-11" onClick={onDone}>
+			<footer className="flex flex-col px-6 pt-3 pb-6">
+				<UiPrimaryButton type="button" onClick={onDone}>
 					Done
-				</UiButton>
+				</UiPrimaryButton>
 			</footer>
 		</div>
 	);

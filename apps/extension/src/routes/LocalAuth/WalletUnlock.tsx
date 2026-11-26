@@ -5,7 +5,6 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "rea
 
 import { walletVaultClient } from "@/core/secure-vault/application/wallet-vault/client";
 import { cn } from "@/theme/utils";
-import { UiButton } from "@/ui/UiButton/base";
 import { UiField, UiFieldError, UiFieldLabel } from "@/ui/UiField";
 import {
 	UiInputGroup,
@@ -13,8 +12,8 @@ import {
 	UiInputGroupButton,
 	UiInputGroupInput,
 } from "@/ui/UiInputGroup";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
-import arrowUpRight from "./assets/arrow-up-right.svg";
 import eyeClosed from "./assets/eye-closed.svg";
 import unlockGlow from "./assets/glow.svg";
 import unlockHero from "./assets/hero.png";
@@ -104,19 +103,13 @@ export function UnlockScreen({
 					</div>
 					<div className="flex flex-col gap-3">
 						<UnlockPasswordField unlock={unlock} disabled={disabled} onEdit={onEdit} />
-						<UiButton
+						<UiPrimaryButton
 							type="submit"
 							disabled={!unlock.isFilled || disabled}
-							className={cn(
-								"text-jetty-paper h-[54px] justify-between rounded-full bg-[linear-gradient(43deg,#eb4d00_20%,#f38a22_100%)] py-1 pr-1 pl-6 text-lg",
-								unlock.error !== undefined && "motion-safe:animate-shake",
-							)}
+							className={cn(unlock.error !== undefined && "motion-safe:animate-shake")}
 						>
 							{unlock.isPending ? "Unlocking…" : "Unlock wallet"}
-							<span className="bg-jetty-paper flex size-[46px] items-center justify-center rounded-full">
-								<img alt="" className="size-6" src={arrowUpRight} />
-							</span>
-						</UiButton>
+						</UiPrimaryButton>
 					</div>
 				</div>
 			</form>
@@ -208,7 +201,7 @@ export function PasswordField({
 	return (
 		<UiField data-invalid={hasError}>
 			<UiFieldLabel htmlFor="unlock-password">Password</UiFieldLabel>
-			<UiInputGroup className="h-11">
+			<UiInputGroup>
 				<UiInputGroupInput
 					ref={unlock.inputRef}
 					id="unlock-password"

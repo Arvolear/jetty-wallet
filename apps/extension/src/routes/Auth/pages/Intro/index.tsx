@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
 
 import { IN_TAB, openInTab } from "@/helpers/surface";
+import { cn } from "@/theme/utils";
 import { UiButtonVariants } from "@/ui/UiButton/base";
+import { PRIMARY_LAYOUT, PrimaryArrow } from "@/ui/UiPrimaryButton";
 
 import jettyIcon from "../../../../../../../assets/brand/jetty-icon.svg";
 
@@ -19,7 +21,7 @@ export function AuthIntroPage() {
 			</div>
 
 			<Link
-				className={UiButtonVariants({ size: "lg" })}
+				className={cn(UiButtonVariants({ size: "cta" }), PRIMARY_LAYOUT)}
 				to="/auth/create"
 				onClick={(event) => {
 					if (IN_TAB) return;
@@ -29,6 +31,7 @@ export function AuthIntroPage() {
 				}}
 			>
 				Create wallet
+				<PrimaryArrow />
 			</Link>
 		</main>
 	);

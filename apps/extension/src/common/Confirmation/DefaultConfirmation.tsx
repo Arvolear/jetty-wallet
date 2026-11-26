@@ -44,7 +44,6 @@ export function DefaultConfirmation({ busy, onConfirm, onDecline, request }: Pro
 					</UiFieldLabel>
 					<UiInput
 						autoComplete="off"
-						className="h-11"
 						id="confirm-phrase"
 						spellCheck={false}
 						value={typed}

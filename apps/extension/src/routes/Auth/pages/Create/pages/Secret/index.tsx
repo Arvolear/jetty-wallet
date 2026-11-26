@@ -39,7 +39,7 @@ export function AuthCreateSecretPage() {
 				</UiTabsList>
 
 				{SEED_TABS.map(({ Content, value }) => (
-					<UiTabsContent key={value} value={value} keepMounted className="mt-4">
+					<UiTabsContent key={value} value={value} keepMounted className="mt-3">
 						<Content onComplete={handleComplete} />
 					</UiTabsContent>
 				))}

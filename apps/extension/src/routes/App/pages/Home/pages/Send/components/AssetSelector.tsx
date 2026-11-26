@@ -14,7 +14,7 @@ import type { SendableAsset } from "../model";
 
 function AssetGlyph({ symbol }: { symbol: string }) {
 	return (
-		<span className="bg-muted flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+		<span className="bg-secondary flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium">
 			{symbol.charAt(0)}
 		</span>
 	);
@@ -31,12 +31,10 @@ export function AssetSelector({
 }) {
 	if (assets.length <= 1) {
 		return (
-			<div className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+			<div className="glass flex h-[50px] items-center gap-3 rounded-full pr-6 pl-2 text-base">
 				<AssetGlyph symbol={selected?.symbol ?? "?"} />
 				<span className="font-medium">{selected?.symbol ?? "—"}</span>
-				{selected ? (
-					<span className="text-muted-foreground truncate text-xs">{selected.name}</span>
-				) : null}
+				{selected ? <span className="truncate text-[13px] opacity-40">{selected.name}</span> : null}
 			</div>
 		);
 	}
@@ -45,11 +43,11 @@ export function AssetSelector({
 		<UiDropdownMenu>
 			<UiDropdownMenuTrigger
 				className={cn(
-					"flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
+					"glass flex h-[50px] items-center justify-between gap-2 rounded-full pr-5 pl-2 text-base transition-colors",
 					"hover:bg-accent aria-expanded:bg-accent",
 				)}
 			>
-				<span className="flex min-w-0 items-center gap-2">
+				<span className="flex min-w-0 items-center gap-3">
 					<AssetGlyph symbol={selected?.symbol ?? "?"} />
 					<span className="font-medium">{selected?.symbol ?? "Select asset"}</span>
 				</span>

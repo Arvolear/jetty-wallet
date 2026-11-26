@@ -17,10 +17,10 @@ export function AssetHeader({ chain, token }: { chain: ChainRecord; token: Portf
 			back={{ label: "Back", to: "/app" }}
 			title={
 				<>
-					<div className="bg-muted flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold">
+					<div className="bg-secondary flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium">
 						{token.symbol.charAt(0)}
 					</div>
-					<h1 className="truncate text-base font-semibold">{token.name}</h1>
+					<h1 className="truncate text-lg font-medium">{token.name}</h1>
 				</>
 			}
 			aside={
@@ -28,7 +28,7 @@ export function AssetHeader({ chain, token }: { chain: ChainRecord; token: Portf
 					<>
 						<button
 							aria-label="Asset details"
-							className="text-muted-foreground hover:bg-accent hover:text-foreground -mr-1.5 rounded-md p-1.5 transition-colors"
+							className="bg-card hover:bg-secondary flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
 							onClick={() => setAboutOpen(true)}
 							type="button"
 						>

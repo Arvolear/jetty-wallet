@@ -1,7 +1,7 @@
 import { Page } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
 import { PasswordField, type WalletUnlock } from "@/routes/LocalAuth/WalletUnlock";
-import { UiButton } from "@/ui/UiButton/base";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 const FORM_ID = "reveal-recovery-phrase";
 
@@ -21,15 +21,9 @@ export function RecoveryPhraseGate({
 			}}
 			title="Recovery phrase"
 			footer={
-				<UiButton
-					className="w-full"
-					disabled={!entry.isFilled || entry.isPending}
-					form={FORM_ID}
-					size="lg"
-					type="submit"
-				>
+				<UiPrimaryButton disabled={!entry.isFilled || entry.isPending} form={FORM_ID} type="submit">
 					{entry.isPending ? "Checking…" : "Show recovery phrase"}
-				</UiButton>
+				</UiPrimaryButton>
 			}
 		>
 			<form className="flex flex-col gap-4 px-5 py-4" id={FORM_ID} onSubmit={entry.submit}>

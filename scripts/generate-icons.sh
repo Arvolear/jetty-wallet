@@ -21,8 +21,8 @@ BRAND=assets/brand
 ICON=$BRAND/jetty-icon.svg
 EXT=apps/extension/public/icon
 WEB=apps/web/public
-# Tile colour, kept in sync with the tile fill in the master.
-BG='#FF5400'
+# Background for the iOS home-screen icon, which cannot be transparent.
+BG='#030303'
 
 png() { # png <svg> <size> <out>
 	rsvg-convert -w "$2" -h "$2" -a "$1" -o "$3"
@@ -46,10 +46,10 @@ magick "$tmp/16.png" "$tmp/32.png" "$tmp/48.png" "$WEB/favicon.ico"
 png "$ICON" 192 "$WEB/icon-192.png"
 png "$ICON" 512 "$WEB/icon-512.png"
 
-# iOS re-masks apple-touch-icon itself and paints anything transparent black, so flatten the rounded
-# corners onto the tile colour and hand it a full-bleed square.
-png "$ICON" 180 "$tmp/180.png"
-magick "$tmp/180.png" -background "$BG" -flatten -alpha off "$WEB/apple-touch-icon.png"
+# iOS rounds the corners of apple-touch-icon itself and paints anything transparent black, so the mark
+# sits on the background with room for those corners.
+png "$ICON" 140 "$tmp/140.png"
+magick "$tmp/140.png" -background "$BG" -gravity center -extent 180x180 -flatten -alpha off "$WEB/apple-touch-icon.png"
 
 echo "generated:"
 find "$EXT" "$WEB" -name '*.png' -o -name 'favicon.*' | sort | sed 's/^/  /'

@@ -1,20 +1,29 @@
 import { formatUnits, groupThousands } from "@/helpers/formatters";
 import { HIDDEN_AMOUNT, useHiddenAmounts } from "@/store/amounts";
 
-/** Width left for the number beside the symbol, and Satoshi Bold's average glyph width in em. */
-const AMOUNT_WIDTH_PX = 263;
-const GLYPH_EM = 0.6;
+/** The popup's content width, and Satoshi's average glyph width in em for the number and symbol. */
+const CONTENT_WIDTH_PX = 327;
+const AMOUNT_GLYPH_EM = 0.6;
+const SYMBOL_GLYPH_EM = 0.55;
+const SYMBOL_SIZE_PX = 20;
+const GAP_PX = 8;
 
 export function LiquidBalanceHeadline({
+	maxSize = 64,
 	native,
 }: {
+	maxSize?: number;
 	native: { amount: bigint; decimals: number; symbol: string };
 }) {
 	const hidden = useHiddenAmounts((state) => state.hidden);
 	const amount = hidden
 		? HIDDEN_AMOUNT
 		: groupThousands(formatUnits(native.amount, native.decimals));
-	const fontSize = Math.min(64, Math.floor(AMOUNT_WIDTH_PX / (GLYPH_EM * amount.length)));
+	const symbolWidth = native.symbol.length * SYMBOL_SIZE_PX * SYMBOL_GLYPH_EM;
+	const fontSize = Math.min(
+		maxSize,
+		Math.floor((CONTENT_WIDTH_PX - GAP_PX - symbolWidth) / (AMOUNT_GLYPH_EM * amount.length)),
+	);
 
 	return (
 		<p className="flex items-baseline justify-center gap-2 leading-[1.34] whitespace-nowrap">

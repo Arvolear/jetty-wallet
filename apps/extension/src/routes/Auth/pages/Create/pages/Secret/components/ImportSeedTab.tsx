@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { logger } from "@/core/logger";
 import { UiButton } from "@/ui/UiButton/base";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { useAuthCreateContext } from "../../../index";
 import { useMnemonicImport } from "../hooks/useMnemonicImport";
@@ -43,7 +44,7 @@ export function ImportSeedTab({ onComplete }: { onComplete: (mnemonic: string) =
 
 	return (
 		<div className="flex flex-col gap-4">
-			<p className="text-muted-foreground text-center text-sm leading-6">
+			<p className="text-muted-foreground text-center text-sm">
 				Enter or paste the 12-word recovery phrase.
 			</p>
 
@@ -66,9 +67,9 @@ export function ImportSeedTab({ onComplete }: { onComplete: (mnemonic: string) =
 				<p className="text-destructive text-center text-sm">This recovery phrase is invalid.</p>
 			)}
 
-			<UiButton type="button" size="lg" disabled={!isValid} onClick={() => onComplete(mnemonic)}>
+			<UiPrimaryButton type="button" disabled={!isValid} onClick={() => onComplete(mnemonic)}>
 				Continue
-			</UiButton>
+			</UiPrimaryButton>
 		</div>
 	);
 }

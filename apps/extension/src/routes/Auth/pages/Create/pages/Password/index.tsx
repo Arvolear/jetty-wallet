@@ -15,6 +15,7 @@ import {
 	UiFieldLabel,
 } from "@/ui/UiField";
 import { UiInput } from "@/ui/UiInput/base";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { useAuthCreateContext } from "../../index";
 
@@ -168,9 +169,9 @@ export function AuthCreatePasswordPage() {
 				</UiFieldError>
 
 				<div className="mt-auto flex flex-col gap-2">
-					<UiButton type="submit" size="lg" disabled={!canSubmit}>
+					<UiPrimaryButton type="submit" disabled={!canSubmit}>
 						{createVaultMutation.isPending ? "Creating..." : "Create wallet"}
-					</UiButton>
+					</UiPrimaryButton>
 					<UiButton
 						type="button"
 						variant="ghost"

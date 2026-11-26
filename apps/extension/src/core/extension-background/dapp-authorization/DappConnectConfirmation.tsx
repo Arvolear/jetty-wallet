@@ -114,7 +114,7 @@ export function DappConnectConfirmation({ data, onConfirm, onDecline }: Props) {
 				))}
 			</ConfirmationSection>
 			{preApprovable.length > 0 && (
-				<ConfirmationSection title="Allow without asking">
+				<ConfirmationSection title="Allow without approval">
 					{preApprovable.map((method) => (
 						<CheckRow
 							key={method.id}

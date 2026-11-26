@@ -76,7 +76,7 @@ export function SettingsRootView({
 							value={autoLockMinutes}
 							onValueChange={(minutes) => onAutoLockChange(minutes as number)}
 						>
-							<UiSelectTrigger id="settings-auto-lock">
+							<UiSelectTrigger id="settings-auto-lock" size="sm">
 								<UiSelectValue />
 							</UiSelectTrigger>
 							<UiSelectContent align="end" alignItemWithTrigger={false} className="w-auto">

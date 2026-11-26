@@ -2,8 +2,8 @@ import { type FormEvent, useState } from "react";
 
 import { Page } from "@/common/Page";
 import { cn } from "@/theme/utils.ts";
-import { UiButton } from "@/ui/UiButton/base";
 import { UiInput } from "@/ui/UiInput/base";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 import { UiTextarea } from "@/ui/UiTextarea/base";
 
 type Mode = "create" | "import";
@@ -100,13 +100,12 @@ export function AddAccountView({
 
 				{errors[mode] ? <p className="text-destructive text-sm">{errors[mode]}</p> : null}
 
-				<UiButton
+				<UiPrimaryButton
 					disabled={isSubmitting || (mode === "import" && !trimmedMnemonic)}
-					size="lg"
 					type="submit"
 				>
 					{isSubmitting ? "Working…" : mode === "create" ? "Create account" : "Import account"}
-				</UiButton>
+				</UiPrimaryButton>
 			</form>
 		</Page>
 	);

@@ -1,6 +1,5 @@
 import {
 	ArrowDownLeft01Icon,
-	ArrowRight01Icon,
 	ArrowUpRight01Icon,
 	CheckmarkCircle02Icon,
 	Copy01Icon,
@@ -24,11 +23,21 @@ import type {
 	PortfolioViewActivityFeed,
 	PortfolioViewAsset,
 } from "@/core/chains/application/PortfolioView";
-import { formatUnits, handleTimestamp } from "@/helpers/formatters";
+import { formatUnits, groupThousands, handleTimestamp } from "@/helpers/formatters";
+import {
+	LIST_AMOUNT,
+	LIST_CARD,
+	LIST_GLYPH,
+	LIST_SUBTITLE,
+	LIST_TITLE,
+	SECTION_LABEL,
+} from "@/theme/surfaces";
+import { cn } from "@/theme/utils";
 import { UiCopyButton } from "@/ui/UiCopyButton";
 import { UiSpinner } from "@/ui/UiSpinner";
 
 import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
+import { LiquidBalanceHeadline } from "./LiquidBalanceHeadline";
 import { LiquidTxDetailSheet, UNLISTED_ASSET_NOTE } from "./LiquidTxDetailSheet";
 import { LiquidTxStatusBadge } from "./LiquidTxStatus";
 
@@ -45,12 +54,10 @@ export function LiquidAssetView({
 }) {
 	return (
 		<>
-			<div className="flex flex-col items-center gap-2 py-2">
-				<p className="font-mono text-2xl font-semibold tracking-tight">
-					{formatUnits(token.amount, token.decimals)} {token.symbol}
-				</p>
+			<div className="flex flex-col items-center gap-3">
+				<LiquidBalanceHeadline maxSize={48} native={token} />
 				<UiCopyButton
-					className="text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-[0.7rem] leading-snug transition-colors"
+					className="glass text-muted-foreground hover:text-foreground flex items-center gap-2 rounded-2xl px-4 py-2 font-mono text-[11px] leading-4 transition-colors"
 					value={token.id}
 				>
 					{(copied) => (
@@ -68,7 +75,7 @@ export function LiquidAssetView({
 					)}
 				</UiCopyButton>
 				{(token.metadata as LiquidAssetMetadata).verified ? null : (
-					<p className="text-muted-foreground text-xs">{UNLISTED_ASSET_NOTE}</p>
+					<p className="text-muted-foreground text-center text-[13px]">{UNLISTED_ASSET_NOTE}</p>
 				)}
 			</div>
 			{actions}
@@ -87,16 +94,14 @@ function LiquidActivityList({
 	token: PortfolioViewAsset;
 }) {
 	return (
-		<div className="flex flex-col gap-1">
-			<p className="text-muted-foreground px-1 text-xs font-medium tracking-wide uppercase">
-				Activity
-			</p>
+		<div className="flex flex-col gap-2">
+			<p className={SECTION_LABEL}>Activity</p>
 			<LiquidActivityBody chain={chain} feed={feed} token={token} />
 		</div>
 	);
 }
 
-const ESTIMATED_ROW_HEIGHT = 64;
+const ESTIMATED_ROW_HEIGHT = 72;
 const ACTIVITY_SCROLL_SELECTOR = '[data-slot="scroll-area-viewport"]';
 
 type ActivityRow =
@@ -138,11 +143,7 @@ function buildActivityRows(items: PortfolioViewActivity[]): ActivityRow[] {
 }
 
 function ActivitySectionHeader({ label }: { label: string }) {
-	return (
-		<p className="text-muted-foreground px-1 pt-3 pb-1 text-[0.7rem] font-medium tracking-wide uppercase">
-			{label}
-		</p>
-	);
+	return <p className={cn(SECTION_LABEL, "pt-4 pb-2")}>{label}</p>;
 }
 
 function LiquidActivityBody({
@@ -253,7 +254,7 @@ function LiquidActivityBody({
 							key={virtualItem.key}
 							ref={virtualizer.measureElement}
 							data-index={virtualItem.index}
-							className="absolute top-0 left-0 w-full"
+							className="absolute top-0 left-0 w-full pb-1"
 							style={{ transform: `translateY(${virtualItem.start - scrollMargin}px)` }}
 						>
 							{row.kind === "header" ? (
@@ -302,33 +303,23 @@ function LiquidActivityRow({
 	const isPending = item.status === "pending";
 
 	return (
-		<button
-			className="hover:bg-accent flex w-full items-center gap-3 rounded-lg px-1 py-2.5 text-left transition-colors"
-			onClick={onOpen}
-			type="button"
-		>
-			<div className="bg-muted text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-full">
-				<HugeiconsIcon icon={isSent ? ArrowUpRight01Icon : ArrowDownLeft01Icon} size={16} />
+		<button className={LIST_CARD} onClick={onOpen} type="button">
+			<div className={LIST_GLYPH}>
+				<HugeiconsIcon icon={isSent ? ArrowUpRight01Icon : ArrowDownLeft01Icon} size={18} />
 			</div>
-			<div className="min-w-0 flex-1">
+			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<div className="flex items-center gap-2">
-					<p className="text-sm font-medium capitalize">{item.direction}</p>
+					<p className={cn(LIST_TITLE, "capitalize")}>{item.direction}</p>
 					{isPending ? <LiquidTxStatusBadge status="pending" /> : null}
 				</div>
-				<p className="text-muted-foreground truncate text-xs">
+				<p className={LIST_SUBTITLE}>
 					{isSent ? "To" : "From"}: {item.counterparty}
 				</p>
 			</div>
-			<p className="text-right font-mono text-sm">
+			<p className={cn(LIST_AMOUNT, "text-base")}>
 				{isSent ? "−" : "+"}
-				{formatUnits(item.amount, decimals)} {symbol}
+				{groupThousands(formatUnits(item.amount, decimals))} {symbol}
 			</p>
-			<HugeiconsIcon
-				aria-hidden
-				className="text-muted-foreground/50 shrink-0"
-				icon={ArrowRight01Icon}
-				size={16}
-			/>
 		</button>
 	);
 }

@@ -5,6 +5,7 @@ import { usePendingTransfers } from "@/core/accounts/application/pending-transfe
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
 import { useHome } from "@/routes/App/pages/Home/HomeContext";
+import { LIST_CARD, SECTION_LABEL } from "@/theme/surfaces";
 
 export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 	const { accountGroup, chain } = useHome();
@@ -18,7 +19,7 @@ export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 
 	return (
 		<div className="flex flex-col gap-2">
-			<p className="px-4 py-0.5 text-[13px] uppercase opacity-50">Tokens</p>
+			<p className={SECTION_LABEL}>Tokens</p>
 			{tokens.length === 0 || !TokenRow ? (
 				<p className="text-muted-foreground px-1 py-6 text-center text-sm">No tokens yet.</p>
 			) : (
@@ -28,7 +29,7 @@ export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 							key={token.id}
 							to="/app/asset/$assetId"
 							params={{ assetId: token.id }}
-							className="glass bg-jetty-ink/50 hover:bg-jetty-paper/5 flex items-center gap-3 rounded-2xl py-3 pr-4 pl-3 transition-colors"
+							className={LIST_CARD}
 						>
 							{pendingAssetIds.has(token.id) ? (
 								<>

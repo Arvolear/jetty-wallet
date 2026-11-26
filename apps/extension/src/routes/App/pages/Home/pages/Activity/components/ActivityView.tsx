@@ -1,7 +1,6 @@
 import {
 	ArrowDataTransferHorizontalIcon,
 	ArrowDownLeft01Icon,
-	ArrowRight01Icon,
 	ArrowUpRight01Icon,
 	SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
@@ -23,7 +22,21 @@ import {
 	TransactionSheet,
 	type TransactionSheetContent,
 } from "@/core/chains/liquid/presentation/TransactionSheet";
-import { formatTimeAgo, formatUnits, handleTimestamp, truncateMiddle } from "@/helpers/formatters";
+import {
+	formatTimeAgo,
+	formatUnits,
+	groupThousands,
+	handleTimestamp,
+	truncateMiddle,
+} from "@/helpers/formatters";
+import {
+	LIST_AMOUNT,
+	LIST_CARD,
+	LIST_GLYPH,
+	LIST_SUBTITLE,
+	LIST_TITLE,
+	SECTION_LABEL,
+} from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
 import { UiBadge } from "@/ui/UiBadge";
 import { UiButton } from "@/ui/UiButton/base";
@@ -60,7 +73,7 @@ export function ActivityView({
 
 	return (
 		<Page back={{ label: "Back", to: "/app" }} title="Activity">
-			<div className="flex flex-col px-4 py-3">
+			<div className="flex flex-col gap-6 px-6 pt-1 pb-6">
 				{waiting > 0 ? (
 					<Section label="Pending">
 						{activity.held.map((transaction) => (
@@ -136,11 +149,9 @@ function Empty({ activity }: { activity: AccountActivity }) {
 
 function Section({ children, label }: { children: ReactNode; label: string }) {
 	return (
-		<section className="flex flex-col">
-			<p className="text-muted-foreground px-1 pt-3 pb-1 text-[0.7rem] font-medium tracking-wide uppercase">
-				{label}
-			</p>
-			{children}
+		<section className="flex flex-col gap-2">
+			<p className={SECTION_LABEL}>{label}</p>
+			<div className="flex flex-col gap-1">{children}</div>
 		</section>
 	);
 }
@@ -210,42 +221,17 @@ function Row({
 	title: string;
 }) {
 	return (
-		<button
-			className={cn(
-				"flex w-full items-center gap-3 rounded-lg px-1 py-2 text-left transition-colors",
-				held
-					? "bg-info text-info-foreground ring-info-accent/40 my-1 px-2 ring-1 hover:brightness-95"
-					: "hover:bg-accent",
-			)}
-			onClick={onOpen}
-			type="button"
-		>
-			<span
-				className={cn(
-					"flex size-8 shrink-0 items-center justify-center rounded-full",
-					held ? "bg-background text-info-accent" : "bg-muted text-muted-foreground",
-				)}
-			>
-				<HugeiconsIcon icon={icon} size={15} />
+		<button className={cn(LIST_CARD, held && "glass-strong")} onClick={onOpen} type="button">
+			<span className={cn(LIST_GLYPH, held && "bg-jetty-orange/15 text-jetty-orange")}>
+				<HugeiconsIcon icon={icon} size={18} />
 			</span>
-			<span className="min-w-0 flex-1">
-				<span className="block truncate text-sm font-medium">{title}</span>
-				<span
-					className={cn(
-						"block truncate text-xs",
-						held ? "text-info-accent" : "text-muted-foreground",
-					)}
-				>
+			<span className="flex min-w-0 flex-1 flex-col gap-1">
+				<span className={LIST_TITLE}>{title}</span>
+				<span className={cn(LIST_SUBTITLE, held && "text-jetty-orange opacity-100")}>
 					{subtitle}
 				</span>
 			</span>
-			{amount ? <span className="font-mono text-sm">{amount}</span> : null}
-			<HugeiconsIcon
-				aria-hidden
-				className={cn("shrink-0", held ? "text-info-accent" : "text-muted-foreground/50")}
-				icon={ArrowRight01Icon}
-				size={16}
-			/>
+			{amount ? <span className={cn(LIST_AMOUNT, "text-base")}>{amount}</span> : null}
 		</button>
 	);
 }
@@ -375,7 +361,7 @@ class AssetNames {
 		const units = change.amountSats.replace(/^-/u, "");
 
 		return token
-			? `${signOf(change, signed)}${formatUnits(units, token.decimals)} ${token.symbol}`
+			? `${signOf(change, signed)}${groupThousands(formatUnits(units, token.decimals))} ${token.symbol}`
 			: `${signOf(change, signed)}${units} ${truncateMiddle(change.rawAssetId, 4, 4)}`;
 	}
 

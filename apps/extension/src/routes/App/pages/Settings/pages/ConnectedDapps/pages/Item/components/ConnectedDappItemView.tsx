@@ -94,10 +94,11 @@ function MethodPolicy({
 				<section className="flex flex-col gap-3">
 					<div className="flex flex-col gap-0.5">
 						<h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-							Runs without asking
+							Allowed without approval
 						</h3>
 						<p className="text-muted-foreground/80 text-xs">
-							These reads run without a prompt. Turn one off to approve each call.
+							The dapp reads these without opening a confirmation. Switch one off to approve each
+							request.
 						</p>
 					</div>
 					<ul className="flex flex-col gap-3.5">
@@ -108,7 +109,7 @@ function MethodPolicy({
 									<span className="text-muted-foreground text-xs">{method.description}</span>
 								</div>
 								<UiSwitch
-									aria-label={`Run ${method.label} without asking`}
+									aria-label={`Allow ${method.label} without approval`}
 									checked={dapp.methodPolicy[method.id] === true}
 									className="mt-0.5 shrink-0"
 									disabled={settingMethod === method.id}
@@ -124,10 +125,10 @@ function MethodPolicy({
 				<section className="flex flex-col gap-3">
 					<div className="flex flex-col gap-0.5">
 						<h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-							Always asks
+							Needs approval
 						</h3>
 						<p className="text-muted-foreground/80 text-xs">
-							These need approval on every call and can’t be pre-approved.
+							Every request opens a confirmation. These can never be allowed in advance.
 						</p>
 					</div>
 					<ul className="flex flex-col gap-3.5">
@@ -145,7 +146,7 @@ function MethodPolicy({
 									</div>
 								</div>
 								<UiBadge className="mt-0.5 shrink-0" variant="secondary">
-									Always asks
+									Each time
 								</UiBadge>
 							</li>
 						))}
@@ -160,7 +161,7 @@ function WalletConnectPolicyNote() {
 	return (
 		<div className="border-border/60 bg-muted/30 rounded-lg border p-3">
 			<p className="text-muted-foreground text-xs">
-				WalletConnect confirms every call; per-method permissions aren’t configurable here.
+				Connected through WalletConnect, so every request opens a confirmation.
 			</p>
 		</div>
 	);

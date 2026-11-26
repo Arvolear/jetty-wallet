@@ -8,9 +8,10 @@ const buttonVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
+				default:
+					"text-jetty-paper rounded-full bg-[linear-gradient(43deg,#eb4d00_20%,#f38a22_100%)] hover:brightness-110",
 				outline:
-					"glass border-0 bg-background/35 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
+					"glass border-0 rounded-full bg-background/35 hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
 				secondary:
 					"bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
 				ghost:
@@ -31,6 +32,7 @@ const buttonVariants = cva(
 				"icon-sm":
 					"size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
 				"icon-lg": "size-9",
+				cta: "h-[54px] gap-2 px-6 text-lg",
 			},
 		},
 		defaultVariants: {

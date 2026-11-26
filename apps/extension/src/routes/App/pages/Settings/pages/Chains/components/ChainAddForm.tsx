@@ -3,8 +3,8 @@ import { useState } from "react";
 import { Page } from "@/common/Page";
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type { ChainGroupUi } from "@/routes/App/chainGroupUis";
-import { UiButton } from "@/ui/UiButton/base";
 import { UiInput } from "@/ui/UiInput/base";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 type ChainAddFormProps = {
 	error: string | null;
@@ -22,15 +22,13 @@ export function ChainAddForm({ error, groupUi, isSubmitting, onSubmit }: ChainAd
 			back={{ label: "Back to networks", to: "/app/settings/chains" }}
 			title="Add network"
 			footer={
-				<UiButton
-					className="w-full"
+				<UiPrimaryButton
 					disabled={isSubmitting || draft.name.trim().length === 0}
 					onClick={() => onSubmit(draft)}
-					size="lg"
 					type="button"
 				>
 					{isSubmitting ? "Adding…" : "Add network"}
-				</UiButton>
+				</UiPrimaryButton>
 			}
 		>
 			<div className="flex flex-col gap-4 px-5 py-4">

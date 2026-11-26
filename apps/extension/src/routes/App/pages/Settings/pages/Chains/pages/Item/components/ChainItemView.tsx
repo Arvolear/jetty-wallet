@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { Page } from "@/common/Page";
 import { UiButton } from "@/ui/UiButton/base";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 type ChainItemViewProps = {
 	children: ReactNode;
@@ -25,9 +26,9 @@ export function ChainItemView({
 			back={{ label: "Back to networks", to: "/app/settings/chains" }}
 			title={chainName}
 			footer={
-				<UiButton className="w-full" disabled={isSaving} onClick={onSave} size="lg" type="button">
+				<UiPrimaryButton disabled={isSaving} onClick={onSave} type="button">
 					{isSaving ? "Saving…" : "Save"}
-				</UiButton>
+				</UiPrimaryButton>
 			}
 		>
 			<div className="flex flex-col gap-6 px-5 py-4">

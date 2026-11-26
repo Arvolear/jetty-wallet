@@ -68,9 +68,7 @@ export function ConfirmationLayout({
 			<main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-1 pb-4">
 				{children}
 			</main>
-			<footer className="border-border flex flex-col gap-2.5 border-t px-4 pt-3 pb-4">
-				{footer}
-			</footer>
+			<footer className="flex flex-col gap-2 px-6 pt-3 pb-5">{footer}</footer>
 		</div>
 	);
 }
@@ -101,13 +99,18 @@ export function ConfirmationActions({
 				<UiButton
 					type="button"
 					variant="outline"
-					className="h-11"
+					className="glass-strong h-11 text-base"
 					disabled={busy}
 					onClick={onReject}
 				>
 					{rejectLabel}
 				</UiButton>
-				<UiButton type="button" className="h-11" disabled={busy || !canConfirm} onClick={onConfirm}>
+				<UiButton
+					type="button"
+					className="h-11 text-base"
+					disabled={busy || !canConfirm}
+					onClick={onConfirm}
+				>
 					{confirmLabel}
 				</UiButton>
 			</div>
