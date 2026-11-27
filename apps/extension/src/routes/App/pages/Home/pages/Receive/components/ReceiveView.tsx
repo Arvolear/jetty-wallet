@@ -7,6 +7,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import QRCode from "react-qr-code";
 
 import { Page } from "@/common/Page";
+import { SEGMENTED_LIST, SEGMENTED_TAB } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 import { UiButtonVariants } from "@/ui/UiButton/base";
 import { UiCopyButton } from "@/ui/UiCopyButton";
@@ -84,9 +85,13 @@ export function ReceiveView({
 					</p>
 
 					<UiTabs defaultValue={CONFIDENTIAL_TAB} className="w-full">
-						<UiTabsList className="h-11 w-full">
-							<UiTabsTrigger value={CONFIDENTIAL_TAB}>Confidential</UiTabsTrigger>
-							<UiTabsTrigger value={EXPLICIT_TAB}>Explicit</UiTabsTrigger>
+						<UiTabsList className={SEGMENTED_LIST}>
+							<UiTabsTrigger className={SEGMENTED_TAB} value={CONFIDENTIAL_TAB}>
+								Confidential
+							</UiTabsTrigger>
+							<UiTabsTrigger className={SEGMENTED_TAB} value={EXPLICIT_TAB}>
+								Explicit
+							</UiTabsTrigger>
 						</UiTabsList>
 
 						<UiTabsContent value={CONFIDENTIAL_TAB} className="mt-5">
