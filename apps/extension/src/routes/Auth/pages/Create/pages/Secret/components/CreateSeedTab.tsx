@@ -9,19 +9,15 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useMemo, useState } from "react";
 
+import { MnemonicDisplayGrid } from "@/common/MnemonicGrid";
 import { keyManagerSecretMaterial } from "@/core/key-manager/secret-material";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
-import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
+import { UiPrimaryButton, OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
-import {
-	OnboardingBack,
-	OnboardingFooter,
-	OUTLINE_PILL,
-} from "../../../../../components/Onboarding";
+import { OnboardingBack, OnboardingFooter } from "../../../../../components/Onboarding";
 import { useAuthCreateContext } from "../../../index";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
-import { MnemonicDisplayGrid } from "./MnemonicGrid";
 
 const CREATE_STEPS = ["reveal", "verify"] as const;
 type CreateStep = (typeof CREATE_STEPS)[number];

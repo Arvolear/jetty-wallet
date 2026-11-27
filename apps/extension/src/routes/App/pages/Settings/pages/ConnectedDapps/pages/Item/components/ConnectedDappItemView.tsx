@@ -1,14 +1,15 @@
-import { SquareLock01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
+import type { ReactNode } from "react";
 
 import { Page } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
 import type { ConnectedDappView } from "@/core/dapp-sessions/model";
 import { WALLET_METHOD_PRESENTATION } from "@/core/extension-background/dapp-authorization/methodPolicyPresentation";
-import { AccountAvatar } from "@/routes/App/components/AccountAvatar";
-import { DappIdentity } from "@/routes/App/components/ConnectedDapps";
-import { UiBadge } from "@/ui/UiBadge";
+import { DappAvatar } from "@/routes/App/components/ConnectedDapps/DappAvatar";
+import { SETTINGS_CARD, SETTINGS_CHIP } from "@/routes/App/pages/Settings/components/SettingsRow";
+import { LIST_SUBTITLE, SECTION_LABEL } from "@/theme/surfaces";
+import { cn } from "@/theme/utils";
 import { UiButton } from "@/ui/UiButton/base";
+import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 import { UiSwitch } from "@/ui/UiSwitch";
 
 type ConnectedDappItemViewProps = {
@@ -37,37 +38,69 @@ export function ConnectedDappItemView({
 				params: { accountGroupId },
 				to: "/app/settings/account/$accountGroupId/connected-dapps",
 			}}
-			title={
-				<>
-					<AccountAvatar className="size-5 shrink-0" seed={accountGroupId} />
-					<span className="max-w-24 shrink-0 truncate text-sm font-semibold">{accountName}</span>
-					<span className="text-muted-foreground/50 shrink-0 text-sm">/</span>
-					<span className="text-muted-foreground min-w-0 truncate text-sm">{dapp.label}</span>
-				</>
+			title="Connected dapp"
+			footer={
+				<UiButton
+					aria-label={`Disconnect ${dapp.label}`}
+					className={cn(OUTLINE_PILL, "text-jetty-red w-full")}
+					disabled={isRevoking}
+					onClick={onRevoke}
+					type="button"
+					variant="outline"
+				>
+					{isRevoking ? "Disconnecting…" : "Disconnect"}
+				</UiButton>
 			}
 		>
-			<div className="flex flex-col gap-6 px-5 py-4">
-				<div className="flex items-center gap-2.5">
-					<DappIdentity className="flex-1" dapp={dapp} secondary={dapp.url} />
-					<UiButton
-						aria-label={`Disconnect ${dapp.label}`}
-						className="shrink-0"
-						disabled={isRevoking}
-						onClick={onRevoke}
-						size="sm"
-						variant="outline"
-					>
-						{isRevoking ? "Disconnecting…" : "Disconnect"}
-					</UiButton>
+			<div className="flex flex-col gap-4 px-6 pt-1 pb-6">
+				<div className="flex flex-col items-center gap-1 py-2 text-center">
+					<DappAvatar className="mb-2 size-16" seed={dapp.url ?? dapp.label} />
+					<p className="max-w-full truncate text-xl font-medium">{dapp.label}</p>
+					<p className={cn(LIST_SUBTITLE, "max-w-full")}>
+						{dapp.url ?? "WalletConnect"} · {accountName}
+					</p>
 				</div>
 
 				{dapp.transport === "walletconnect" ? (
-					<WalletConnectPolicyNote />
+					<p className={cn(SETTINGS_CARD, "p-4 text-sm opacity-70")}>
+						Connected through WalletConnect, so every request opens a confirmation.
+					</p>
 				) : (
 					<MethodPolicy dapp={dapp} onToggleMethod={onToggleMethod} settingMethod={settingMethod} />
 				)}
 			</div>
 		</Page>
+	);
+}
+
+const METHOD_ROW = "border-jetty-line flex items-center gap-3 border-b px-4 py-3 last:border-b-0";
+
+function MethodText({ label, description }: { label: string; description: string }) {
+	return (
+		<span className="flex min-w-0 flex-1 flex-col">
+			<span className="text-base font-medium opacity-90">{label}</span>
+			<span className="text-[13px] leading-[18px] opacity-40">{description}</span>
+		</span>
+	);
+}
+
+function PolicySection({
+	title,
+	hint,
+	children,
+}: {
+	title: string;
+	hint: string;
+	children: ReactNode;
+}) {
+	return (
+		<section className="flex flex-col gap-2">
+			<div className="flex flex-col gap-0.5">
+				<h3 className={cn(SECTION_LABEL, "opacity-90")}>{title}</h3>
+				<p className="px-4 text-[13px] leading-[18px] opacity-40">{hint}</p>
+			</div>
+			<ul className={SETTINGS_CARD}>{children}</ul>
+		</section>
 	);
 }
 
@@ -91,78 +124,38 @@ function MethodPolicy({
 	return (
 		<>
 			{reads.length > 0 ? (
-				<section className="flex flex-col gap-3">
-					<div className="flex flex-col gap-0.5">
-						<h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-							Allowed without approval
-						</h3>
-						<p className="text-muted-foreground/80 text-xs">
-							The dapp reads these without opening a confirmation. Switch one off to approve each
-							request.
-						</p>
-					</div>
-					<ul className="flex flex-col gap-3.5">
-						{reads.map((method) => (
-							<li key={method.id} className="flex items-start justify-between gap-3">
-								<div className="flex min-w-0 flex-col">
-									<span className="text-sm font-medium">{method.label}</span>
-									<span className="text-muted-foreground text-xs">{method.description}</span>
-								</div>
-								<UiSwitch
-									aria-label={`Allow ${method.label} without approval`}
-									checked={dapp.methodPolicy[method.id] === true}
-									className="mt-0.5 shrink-0"
-									disabled={settingMethod === method.id}
-									onCheckedChange={(checked) => onToggleMethod(method.id, checked)}
-								/>
-							</li>
-						))}
-					</ul>
-				</section>
+				<PolicySection
+					title="Allowed without approval"
+					hint="The dapp reads these without opening a confirmation. Switch one off to approve each request."
+				>
+					{reads.map((method) => (
+						<li key={method.id} className={METHOD_ROW}>
+							<MethodText label={method.label} description={method.description} />
+							<UiSwitch
+								aria-label={`Allow ${method.label} without approval`}
+								checked={dapp.methodPolicy[method.id] === true}
+								className="shrink-0"
+								disabled={settingMethod === method.id}
+								onCheckedChange={(checked) => onToggleMethod(method.id, checked)}
+							/>
+						</li>
+					))}
+				</PolicySection>
 			) : null}
 
 			{writes.length > 0 ? (
-				<section className="flex flex-col gap-3">
-					<div className="flex flex-col gap-0.5">
-						<h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-							Needs approval
-						</h3>
-						<p className="text-muted-foreground/80 text-xs">
-							Every request opens a confirmation. These can never be allowed in advance.
-						</p>
-					</div>
-					<ul className="flex flex-col gap-3.5">
-						{writes.map((method) => (
-							<li key={method.id} className="flex items-start justify-between gap-3">
-								<div className="flex min-w-0 items-start gap-2">
-									<HugeiconsIcon
-										className="text-muted-foreground/60 mt-0.5 shrink-0"
-										icon={SquareLock01Icon}
-										size={15}
-									/>
-									<div className="flex min-w-0 flex-col">
-										<span className="text-sm font-medium">{method.label}</span>
-										<span className="text-muted-foreground text-xs">{method.description}</span>
-									</div>
-								</div>
-								<UiBadge className="mt-0.5 shrink-0" variant="secondary">
-									Each time
-								</UiBadge>
-							</li>
-						))}
-					</ul>
-				</section>
+				<PolicySection
+					title="Needs approval"
+					hint="Every request opens a confirmation. These can never be allowed in advance."
+				>
+					{writes.map((method) => (
+						<li key={method.id} className={METHOD_ROW}>
+							<MethodText label={method.label} description={method.description} />
+							<span className={cn(SETTINGS_CHIP, "pointer-events-none")}>Each time</span>
+						</li>
+					))}
+				</PolicySection>
 			) : null}
 		</>
-	);
-}
-
-function WalletConnectPolicyNote() {
-	return (
-		<div className="border-border/60 bg-muted/30 rounded-lg border p-3">
-			<p className="text-muted-foreground text-xs">
-				Connected through WalletConnect, so every request opens a confirmation.
-			</p>
-		</div>
 	);
 }

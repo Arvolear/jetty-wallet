@@ -29,7 +29,7 @@ export const ImportError: Story = {
 		const canvas = within(canvasElement);
 
 		expect(canvas.queryByText(/valid 12-word/)).not.toBeInTheDocument();
-		await userEvent.click(canvas.getByRole("button", { name: "Import" }));
+		await userEvent.click(canvas.getByRole("tab", { name: "Import" }));
 		await expect(canvas.getByText("Enter a valid 12-word recovery phrase.")).toBeVisible();
 	},
 };

@@ -5,9 +5,9 @@ import { IN_TAB, openInTab } from "@/helpers/surface";
 import { UnlockMark } from "@/routes/LocalAuth/UnlockMark";
 import { cn } from "@/theme/utils";
 import { UiButtonVariants } from "@/ui/UiButton/base";
-import { PRIMARY_LAYOUT, PrimaryArrow } from "@/ui/UiPrimaryButton";
+import { PRIMARY_LAYOUT, PrimaryArrow, OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
-import { OnboardingGlow, OUTLINE_PILL } from "../../components/Onboarding";
+import { OnboardingGlow } from "../../components/Onboarding";
 
 /** Onboarding needs room, so from the popup it carries on in a tab. */
 function OnboardingLink({

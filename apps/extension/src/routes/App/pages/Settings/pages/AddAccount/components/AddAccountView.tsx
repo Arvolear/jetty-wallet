@@ -1,12 +1,22 @@
 import { type FormEvent, useState } from "react";
 
+import { MnemonicInputGrid } from "@/common/MnemonicGrid";
+import { MnemonicNotice, MnemonicPasteRow, useMnemonicEntry } from "@/common/MnemonicImport";
 import { Page } from "@/common/Page";
+import {
+	SETTINGS_CARD,
+	SETTINGS_CHIP,
+	SETTINGS_ROW,
+} from "@/routes/App/pages/Settings/components/SettingsRow";
+import { SECTION_LABEL, SEGMENTED_LIST, SEGMENTED_TAB } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 import { UiInput } from "@/ui/UiInput/base";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
-import { UiTextarea } from "@/ui/UiTextarea/base";
+import { UiTabs, UiTabsList, UiTabsTrigger } from "@/ui/UiTabs/base";
 
 type Mode = "create" | "import";
+
+const FORM_ID = "add-account";
 
 type AddAccountViewProps = {
 	accountTypeLabel: string;
@@ -25,10 +35,9 @@ export function AddAccountView({
 }: AddAccountViewProps) {
 	const [mode, setMode] = useState<Mode>("create");
 	const [name, setName] = useState("");
-	const [mnemonic, setMnemonic] = useState("");
+	const entry = useMnemonicEntry();
 
 	const trimmedName = name.trim();
-	const trimmedMnemonic = mnemonic.trim();
 
 	const handleSubmit = (event: FormEvent) => {
 		event.preventDefault();
@@ -42,29 +51,55 @@ export function AddAccountView({
 			return;
 		}
 
-		if (!trimmedMnemonic) return;
+		if (!entry.isValid) return;
 
-		onImport({ mnemonic: trimmedMnemonic, name: namePayload });
+		onImport({ mnemonic: entry.mnemonic, name: namePayload });
 	};
 
 	return (
-		<Page back={{ label: "Back to settings", to: "/app/settings" }} title="Add account">
-			<form className="flex flex-col gap-4 px-5 py-4" onSubmit={handleSubmit}>
-				<div className="flex items-center justify-between rounded-lg border px-3 py-2">
-					<span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-						Account type
-					</span>
-					<span className="text-sm font-medium">{accountTypeLabel}</span>
+		<Page
+			back={{ label: "Back to settings", to: "/app/settings" }}
+			title="Add account"
+			footer={
+				<UiPrimaryButton
+					disabled={isSubmitting || (mode === "import" && !entry.isValid)}
+					form={FORM_ID}
+					type="submit"
+				>
+					{isSubmitting ? "Working…" : mode === "create" ? "Create account" : "Import account"}
+				</UiPrimaryButton>
+			}
+		>
+			<form className="flex flex-col gap-4 px-6 pt-1 pb-6" id={FORM_ID} onSubmit={handleSubmit}>
+				<UiTabs value={mode} onValueChange={(value) => setMode(value as Mode)}>
+					<UiTabsList className={SEGMENTED_LIST}>
+						<UiTabsTrigger className={SEGMENTED_TAB} value="create">
+							Create
+						</UiTabsTrigger>
+						<UiTabsTrigger className={SEGMENTED_TAB} value="import">
+							Import
+						</UiTabsTrigger>
+					</UiTabsList>
+				</UiTabs>
+
+				<p className="px-4 text-sm opacity-50">
+					{mode === "create"
+						? "Creates the next account from this wallet's recovery phrase."
+						: "Adds an account from a different recovery phrase."}
+				</p>
+
+				<div className={SETTINGS_CARD}>
+					<div className={SETTINGS_ROW}>
+						<span className="flex h-[26px] flex-1 items-center text-base font-medium opacity-90">
+							Account type
+						</span>
+						<span className={cn(SETTINGS_CHIP, "pointer-events-none")}>{accountTypeLabel}</span>
+					</div>
 				</div>
 
-				<div className="bg-muted flex gap-1 rounded-lg p-1">
-					<ModeTab active={mode === "create"} label="Create" onClick={() => setMode("create")} />
-					<ModeTab active={mode === "import"} label="Import" onClick={() => setMode("import")} />
-				</div>
-
-				<div className="flex flex-col gap-1.5">
-					<label className="text-sm font-medium" htmlFor="add-account-name">
-						Name <span className="text-muted-foreground font-normal">(optional)</span>
+				<div className="flex flex-col gap-2">
+					<label className={SECTION_LABEL} htmlFor="add-account-name">
+						Name (optional)
 					</label>
 					<UiInput
 						id="add-account-name"
@@ -76,60 +111,18 @@ export function AddAccountView({
 				</div>
 
 				{mode === "import" ? (
-					<div className="flex flex-col gap-1.5">
-						<label className="text-sm font-medium" htmlFor="add-account-mnemonic">
-							Recovery phrase
-						</label>
-						<UiTextarea
-							className="font-mono"
-							id="add-account-mnemonic"
-							onChange={(event) => setMnemonic(event.target.value)}
-							placeholder="Enter the 12-word recovery phrase"
-							rows={3}
-							value={mnemonic}
-						/>
-						<span className="text-muted-foreground text-xs">
-							Adds an account from a different recovery phrase.
-						</span>
+					<div className="flex flex-col gap-2">
+						<span className={SECTION_LABEL}>Recovery phrase</span>
+						<div className="flex flex-col gap-4">
+							<MnemonicInputGrid words={entry.words} getInputProps={entry.getInputProps} />
+							<MnemonicNotice entry={entry} />
+							<MnemonicPasteRow entry={entry} />
+						</div>
 					</div>
-				) : (
-					<p className="text-muted-foreground text-sm leading-6">
-						Creates the next account from this wallet&apos;s recovery phrase.
-					</p>
-				)}
+				) : null}
 
-				{errors[mode] ? <p className="text-destructive text-sm">{errors[mode]}</p> : null}
-
-				<UiPrimaryButton
-					disabled={isSubmitting || (mode === "import" && !trimmedMnemonic)}
-					type="submit"
-				>
-					{isSubmitting ? "Working…" : mode === "create" ? "Create account" : "Import account"}
-				</UiPrimaryButton>
+				{errors[mode] ? <p className="text-jetty-red px-4 text-sm">{errors[mode]}</p> : null}
 			</form>
 		</Page>
-	);
-}
-
-function ModeTab({
-	active,
-	label,
-	onClick,
-}: {
-	active: boolean;
-	label: string;
-	onClick: () => void;
-}) {
-	return (
-		<button
-			className={cn(
-				"flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-				active ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
-			)}
-			onClick={onClick}
-			type="button"
-		>
-			{label}
-		</button>
 	);
 }

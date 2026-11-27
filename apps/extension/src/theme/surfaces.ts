@@ -13,3 +13,9 @@ export const LIST_AMOUNT = "shrink-0 text-right text-lg leading-6 font-medium wh
 
 /** The small heading above a list, as "Tokens" on the home screen. */
 export const SECTION_LABEL = "px-4 py-0.5 text-[13px] uppercase opacity-50";
+
+/** The onboarding's two-way switch: a dark track whose chosen side is a raised pill. */
+export const SEGMENTED_LIST =
+	"border-jetty-line bg-jetty-ink w-full gap-1 border p-1 group-data-horizontal/tabs:h-[50px]";
+export const SEGMENTED_TAB =
+	"text-jetty-paper/50 hover:text-jetty-paper data-active:text-jetty-paper data-active:bg-card h-full text-base data-active:shadow-none";

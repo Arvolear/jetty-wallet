@@ -1,8 +1,6 @@
 import { ViewIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { type ComponentProps, useState } from "react";
-
-import { cn } from "@/theme/utils";
+import { type ComponentProps, type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 
 import eyeClosed from "./assets/eye-closed.svg";
 
@@ -10,13 +8,21 @@ import eyeClosed from "./assets/eye-closed.svg";
 export function UiPasswordInput({
 	id,
 	label,
-	labelClassName = "bg-jetty-ink",
 	...props
-}: Omit<ComponentProps<"input">, "type"> & { id: string; label: string; labelClassName?: string }) {
+}: Omit<ComponentProps<"input">, "type"> & { id: string; label: string }) {
 	const [shown, setShown] = useState(false);
+	const labelRef = useRef<HTMLLabelElement | null>(null);
+	const [notchWidth, setNotchWidth] = useState(0);
+
+	useLayoutEffect(() => {
+		setNotchWidth(labelRef.current?.offsetWidth ?? 0);
+	}, [label]);
 
 	return (
-		<div className="glass flex h-[50px] items-center gap-2.5 rounded-full pr-5 pl-6">
+		<div
+			className="glass glass-notch flex h-[50px] items-center gap-2.5 rounded-full pr-5 pl-6"
+			style={{ "--notch-width": `${notchWidth}px`, "--notch-x": "22px" } as CSSProperties}
+		>
 			<input
 				{...props}
 				id={id}
@@ -24,11 +30,9 @@ export function UiPasswordInput({
 				type={shown ? "text" : "password"}
 			/>
 			<label
+				ref={labelRef}
 				htmlFor={id}
-				className={cn(
-					"text-jetty-paper/50 pointer-events-none absolute top-[-9.5px] left-6 px-0.5 text-xs opacity-0 transition-opacity peer-focus:opacity-100 peer-[:not(:placeholder-shown)]:opacity-100",
-					labelClassName,
-				)}
+				className="text-jetty-paper/50 pointer-events-none absolute top-[-9.5px] left-[22px] px-1 text-xs opacity-0 transition-opacity peer-focus:opacity-100 peer-[:not(:placeholder-shown)]:opacity-100"
 			>
 				{label}
 			</label>

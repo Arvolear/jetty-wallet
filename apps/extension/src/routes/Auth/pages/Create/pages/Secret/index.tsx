@@ -1,6 +1,7 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { SEGMENTED_LIST, SEGMENTED_TAB } from "@/theme/surfaces";
 import { UiTabs, UiTabsContent, UiTabsList, UiTabsTrigger } from "@/ui/UiTabs/base";
 
 import { OnboardingStep } from "../../../../components/Onboarding";
@@ -48,13 +49,9 @@ export function AuthCreateSecretPage() {
 			description={active.description}
 		>
 			<UiTabs value={tab} onValueChange={setTab} className="flex-1 gap-6">
-				<UiTabsList className="border-jetty-line bg-jetty-ink w-full gap-1 border p-1 group-data-horizontal/tabs:h-[50px]">
+				<UiTabsList className={SEGMENTED_LIST}>
 					{SEED_TABS.map(({ label, value }) => (
-						<UiTabsTrigger
-							key={value}
-							value={value}
-							className="text-jetty-paper/50 hover:text-jetty-paper data-active:text-jetty-paper data-active:bg-card h-full text-base data-active:shadow-none"
-						>
+						<UiTabsTrigger key={value} value={value} className={SEGMENTED_TAB}>
 							{label}
 						</UiTabsTrigger>
 					))}

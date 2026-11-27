@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import glow from "@/routes/LocalAuth/assets/glow.svg";
 import { cn } from "@/theme/utils";
 import { UiButton } from "@/ui/UiButton/base";
+import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
 /** The warm glow that rises from the lower left of the onboarding screens. */
 export function OnboardingGlow({ className }: { className: string }) {
@@ -68,8 +69,6 @@ export function OnboardingStep({
 export function OnboardingFooter({ children }: { children: ReactNode }) {
 	return <div className="mt-auto flex flex-col gap-2 pt-4">{children}</div>;
 }
-
-export const OUTLINE_PILL = "glass-strong h-[54px] text-lg font-normal";
 
 export function OnboardingBack({ disabled, onClick }: { disabled?: boolean; onClick: () => void }) {
 	return (

@@ -18,28 +18,46 @@ function randomFromSeed(seed: string) {
 	};
 }
 
-/** A warm glow seen through fluted glass, its light, ribs and tint varied by the seed. */
-function avatarStyle(seed: string) {
+type GlassPattern = "ribs" | "rings";
+
+/** A warm glow seen through glass, its light, pattern and tint varied by the seed. */
+function avatarStyle(seed: string, pattern: GlassPattern) {
 	const random = randomFromSeed(seed);
 	const x = random(40, 75);
 	const y = random(25, 65);
-	const rib = random(6, 10);
+	const step = random(6, 10) * (pattern === "rings" ? 1.6 : 1);
 	const tilt = random(-12, 12);
 	const hue = random(-5, 14);
+	const stops = `rgb(0 0 0 / 0.2) 0%, rgb(255 255 255 / 0.1) ${step * 0.45}%, rgb(0 0 0 / 0.04) ${step * 0.8}%, rgb(0 0 0 / 0.2) ${step}%`;
 
 	return {
 		backgroundImage: [
-			`repeating-linear-gradient(${90 + tilt}deg, rgb(0 0 0 / 0.2) 0%, rgb(255 255 255 / 0.1) ${rib * 0.45}%, rgb(0 0 0 / 0.04) ${rib * 0.8}%, rgb(0 0 0 / 0.2) ${rib}%)`,
+			pattern === "ribs"
+				? `repeating-linear-gradient(${90 + tilt}deg, ${stops})`
+				: `repeating-radial-gradient(circle at ${x}% ${y}%, ${stops})`,
 			`radial-gradient(ellipse 50% 75% at ${x}% ${y}%, #fde36a 0%, #f6a23a 25%, #e85a1f 55%, #c8381a 80%, #a52810 100%)`,
 		].join(", "),
 		filter: `hue-rotate(${hue}deg)`,
 	};
 }
 
-export function AccountAvatar({ className, seed }: { className?: string; seed: string }) {
+/** Accounts show vertical ribs and dapps show rings, so the two never look alike. */
+export function GlassAvatar({
+	className,
+	pattern,
+	seed,
+}: {
+	className?: string;
+	pattern: GlassPattern;
+	seed: string;
+}) {
 	return (
 		<UiAvatar className={cn("size-8", className)}>
-			<span className="size-full rounded-full" style={avatarStyle(seed)} />
+			<span className="size-full rounded-full" style={avatarStyle(seed, pattern)} />
 		</UiAvatar>
 	);
+}
+
+export function AccountAvatar({ className, seed }: { className?: string; seed: string }) {
+	return <GlassAvatar className={className} pattern="ribs" seed={seed} />;
 }

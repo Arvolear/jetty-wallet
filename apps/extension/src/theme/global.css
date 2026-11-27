@@ -275,28 +275,39 @@
 	}
 }
 
+/* Cuts the glass rim under a floating label once the field is focused or filled. */
+@utility glass-notch {
+	&:has(input:focus, input:not(:placeholder-shown))::before {
+		mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0),
+			linear-gradient(#000 0 0) var(--notch-x) 0 / var(--notch-width) 1px no-repeat;
+		mask-composite: exclude;
+	}
+}
+
 /* The brighter rim the design gives to the home screen's action pills. */
 @utility glass-strong {
 	--glass-edge: var(--glass-edge-strong);
 }
 
-/* For <input> and <textarea>, which cannot draw pseudo-elements. */
+/* For <input> and <textarea>, which cannot draw pseudo-elements: a see-through field with a flat rim and the glass sheen. */
 @utility glass-input {
-	border: 1px solid transparent;
-	background:
-		linear-gradient(var(--background), var(--background)) padding-box,
-		var(--glass-edge) border-box;
+	border: 1px solid rgb(255 255 255 / 0.12);
+	background: transparent;
+	backdrop-filter: blur(4px) saturate(140%);
+	box-shadow:
+		inset 1px 1px 1px rgb(255 255 255 / 0.08),
+		inset 2px 2px 2px -1px rgb(126 200 255 / 0.14),
+		inset -2px -2px 2px -1px rgb(255 140 90 / 0.12),
+		inset 0 0 8px rgb(255 255 255 / 0.04);
 
 	&:focus-visible {
-		background:
-			linear-gradient(var(--background), var(--background)) padding-box,
-			var(--glass-edge-focus) border-box;
+		border-color: rgb(255 255 255 / 0.6);
 	}
 
 	&[aria-invalid="true"] {
-		background:
-			linear-gradient(var(--background), var(--background)) padding-box,
-			var(--glass-edge-invalid) border-box;
+		border-color: var(--color-jetty-red);
 	}
 }
 

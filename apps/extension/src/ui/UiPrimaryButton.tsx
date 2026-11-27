@@ -8,6 +8,9 @@ import { UiButton } from "./UiButton/base";
 /** The primary action's shape: the label on the left, an arrow in a light circle on the right. */
 export const PRIMARY_LAYOUT = "w-full justify-between py-1 pr-1 pl-6";
 
+/** A secondary action at the primary's height, as "Copy phrase" or "Import wallet". */
+export const OUTLINE_PILL = "glass-strong h-[54px] text-lg font-normal";
+
 /** The arrow sits in a light circle, or bare and light on an outline button. */
 export function PrimaryArrow({ outline = false }: { outline?: boolean }) {
 	return (

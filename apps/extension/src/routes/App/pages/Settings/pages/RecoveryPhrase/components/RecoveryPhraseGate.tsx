@@ -26,8 +26,8 @@ export function RecoveryPhraseGate({
 				</UiPrimaryButton>
 			}
 		>
-			<form className="flex flex-col gap-4 px-5 py-4" id={FORM_ID} onSubmit={entry.submit}>
-				<p className="text-muted-foreground text-sm leading-6">
+			<form className="flex flex-col gap-6 px-6 pt-1 pb-6" id={FORM_ID} onSubmit={entry.submit}>
+				<p className="text-sm opacity-50">
 					Enter the password to show the recovery phrase. Make sure nobody can see the screen.
 				</p>
 				<PasswordField unlock={entry} disabled={entry.isPending} />

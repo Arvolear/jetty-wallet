@@ -1,12 +1,15 @@
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 
 import { Page } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
 import type { ConnectedDappView } from "@/core/dapp-sessions/model";
-import { AccountAvatar } from "@/routes/App/components/AccountAvatar";
 import { ConnectedDappRows, DappIdentity } from "@/routes/App/components/ConnectedDapps";
+import {
+	SETTINGS_CARD,
+	SETTINGS_ROW,
+	SettingsRowArrow,
+} from "@/routes/App/pages/Settings/components/SettingsRow";
+import { SECTION_LABEL } from "@/theme/surfaces";
 
 export function ConnectedDappsListView({
 	accountGroupId,
@@ -28,16 +31,10 @@ export function ConnectedDappsListView({
 				params: { accountGroupId },
 				to: "/app/settings/account/$accountGroupId",
 			}}
-			title={
-				<>
-					<AccountAvatar className="size-5 shrink-0" seed={accountGroupId} />
-					<span className="max-w-32 truncate text-sm font-semibold">{accountName}</span>
-					<span className="text-muted-foreground/50 shrink-0 text-sm">/</span>
-					<span className="text-muted-foreground shrink-0 text-sm">Connected dapps</span>
-				</>
-			}
+			title="Connected dapps"
 		>
-			<div className="px-3 py-3">
+			<div className="flex flex-col gap-2 px-6 pt-1 pb-6">
+				<h2 className={SECTION_LABEL}>{accountName}</h2>
 				<DappRows
 					accountGroupId={accountGroupId}
 					dapps={dapps}
@@ -65,10 +62,11 @@ function DappRows({
 	return (
 		<ConnectedDappRows
 			{...rows}
+			className={SETTINGS_CARD}
 			row={(dapp, key) => (
 				<Link
 					key={key}
-					className="hover:bg-accent flex items-center gap-2 rounded-lg px-2 py-2 transition-colors"
+					className={SETTINGS_ROW}
 					params={{ accountGroupId, dappKey: key }}
 					to="/app/settings/account/$accountGroupId/connected-dapps/$dappKey"
 				>
@@ -80,11 +78,7 @@ function DappRows({
 							pluralize(dapp.chains.length, "network"),
 						].join(" · ")}
 					/>
-					<HugeiconsIcon
-						className="text-muted-foreground/60 shrink-0"
-						icon={ArrowRight01Icon}
-						size={16}
-					/>
+					<SettingsRowArrow />
 				</Link>
 			)}
 		/>

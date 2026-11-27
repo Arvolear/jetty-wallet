@@ -1,12 +1,14 @@
-import { Copy01Icon, ViewIcon, ViewOffSlashIcon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, Tick02Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
+import { MnemonicDisplayGrid } from "@/common/MnemonicGrid";
 import { Page } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
 import { cn } from "@/theme/utils.ts";
-import { UiButtonVariants } from "@/ui/UiButton/base";
+import { UiButton, UiButtonVariants } from "@/ui/UiButton/base";
+import { OUTLINE_PILL, PRIMARY_LAYOUT, PrimaryArrow } from "@/ui/UiPrimaryButton";
 
 type RecoveryPhraseViewProps = {
 	accountGroupId: AccountGroupId;
@@ -49,56 +51,43 @@ export function RecoveryPhraseView({ accountGroupId, phrase }: RecoveryPhraseVie
 			title="Recovery phrase"
 			footer={
 				<Link
-					className={cn(UiButtonVariants({ size: "lg", variant: "outline" }), "w-full")}
+					className={cn(UiButtonVariants({ size: "cta" }), PRIMARY_LAYOUT)}
 					params={{ accountGroupId }}
 					to="/app/settings/account/$accountGroupId"
 				>
-					Close
+					Done
+					<PrimaryArrow />
 				</Link>
 			}
 		>
-			<div className="flex flex-col gap-4 px-5 py-4">
-				<div className="flex items-center justify-between">
-					<p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-						Recovery phrase
-					</p>
-					<button
-						className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs font-medium"
-						onClick={handleCopy}
-						type="button"
-					>
-						<HugeiconsIcon icon={Copy01Icon} size={14} />
-						{copied ? "Copied" : "Copy"}
-					</button>
-				</div>
-
-				<div className="relative">
-					<div className="bg-muted/40 grid grid-cols-2 gap-x-4 gap-y-2 rounded-xl border p-3">
-						{words.map((word, index) => (
-							// eslint-disable-next-line react/no-array-index-key -- fixed positional slots
-							<span key={index} className="flex items-center gap-2 font-mono text-sm">
-								<span className="text-muted-foreground w-7 shrink-0 text-right tabular-nums">
-									{index + 1}.
-								</span>
-								<span className={cn("truncate", hidden && "blur-[5px] select-none")}>{word}</span>
-							</span>
-						))}
-					</div>
-					<button
-						aria-label={hidden ? "Reveal recovery phrase" : "Hide recovery phrase"}
-						className="bg-background/70 text-muted-foreground hover:text-foreground absolute top-2 right-2 rounded-full border p-1.5 backdrop-blur"
-						onClick={() => setHidden((value) => !value)}
-						type="button"
-					>
-						<HugeiconsIcon icon={hidden ? ViewIcon : ViewOffSlashIcon} size={16} />
-					</button>
-				</div>
-
-				<p className="text-muted-foreground text-sm leading-6">
-					<span className="text-foreground font-semibold">Never share it with anyone.</span> The
-					recovery phrase gives full control of this wallet. If lost, the funds and assets in the
-					wallet can&apos;t be recovered.
+			<div className="flex flex-col gap-4 px-6 pt-1 pb-6">
+				<p className="text-sm opacity-50">
+					Never share the phrase. Anyone with the phrase controls the funds, and without the phrase
+					a lost wallet can&apos;t be recovered.
 				</p>
+
+				<MnemonicDisplayGrid words={words} hidden={hidden} />
+
+				<div className="flex gap-1">
+					<UiButton
+						type="button"
+						variant="outline"
+						className={cn(OUTLINE_PILL, "flex-1 justify-start gap-2.5 px-6")}
+						onClick={handleCopy}
+					>
+						<HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} size={20} />
+						{copied ? "Phrase copied" : "Copy phrase"}
+					</UiButton>
+					<UiButton
+						type="button"
+						variant="outline"
+						aria-label={hidden ? "Show phrase" : "Hide phrase"}
+						className={cn(OUTLINE_PILL, "w-[54px]")}
+						onClick={() => setHidden((value) => !value)}
+					>
+						<HugeiconsIcon icon={hidden ? ViewOffIcon : ViewIcon} size={20} />
+					</UiButton>
+				</div>
 			</div>
 		</Page>
 	);
