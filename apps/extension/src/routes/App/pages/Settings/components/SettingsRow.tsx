@@ -1,41 +1,44 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/theme/utils";
 
 type Icon = ComponentProps<typeof HugeiconsIcon>["icon"];
 
-export const settingsRowClass =
-	"flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left transition-colors";
+/** A glass card that stacks settings rows with thin dividers between them. */
+export const SETTINGS_CARD = "glass bg-jetty-ink/60 flex flex-col overflow-hidden rounded-2xl";
 
-export function SettingsRowContent({
-	icon,
-	label,
-	trailing,
-}: {
-	icon: Icon;
-	label: string;
-	trailing?: ReactNode;
-}) {
+export const SETTINGS_ROW =
+	"group border-jetty-line flex w-full items-center gap-3 border-b py-3 pr-4 pl-3 text-left last:border-b-0 disabled:pointer-events-none";
+
+/** A row's icon and label, which brighten while the row is hovered. */
+export function SettingsRowLabel({ icon, label }: { icon: Icon; label: string }) {
 	return (
-		<>
-			<HugeiconsIcon className="text-muted-foreground shrink-0" icon={icon} size={18} />
-			<span className="flex-1 text-sm font-medium">{label}</span>
-			{trailing ?? (
-				<HugeiconsIcon
-					className="text-muted-foreground/60 shrink-0"
-					icon={ArrowRight01Icon}
-					size={16}
-				/>
-			)}
-		</>
+		<span className="flex h-[26px] flex-1 items-center gap-3 opacity-90 transition-opacity group-hover:opacity-100">
+			<HugeiconsIcon className="shrink-0" icon={icon} size={20} />
+			<span className="text-base font-medium">{label}</span>
+		</span>
+	);
+}
+
+/** The arrow that ends a row leading to another screen. */
+export function SettingsRowArrow() {
+	return (
+		<HugeiconsIcon
+			className="shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
+			icon={ArrowRight01Icon}
+			size={18}
+		/>
 	);
 }
 
 /** The small outlined tag at the end of a settings row, as "Switch" or "15 mins". */
 export const SETTINGS_CHIP =
 	"border-jetty-line bg-jetty-ink flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-xs font-medium opacity-70 transition-opacity hover:opacity-100";
+
+/** The look of a row whose feature is still to come. */
+export const SETTINGS_ROW_SOON = "pointer-events-none opacity-50 [&>span:first-child]:opacity-50";
 
 export function SettingsRowSoon() {
 	return <span className={cn(SETTINGS_CHIP, "uppercase")}>Soon</span>;

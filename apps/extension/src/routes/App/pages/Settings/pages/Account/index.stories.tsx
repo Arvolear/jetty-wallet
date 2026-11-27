@@ -9,6 +9,7 @@ const meta = {
 		accountGroupId: "account-group:1",
 		accountName: "Account 1",
 		canForgetWallet: true,
+		canRemoveAccount: true,
 		forgetError: null,
 		isForgetting: false,
 		isRemoving: false,
@@ -27,4 +28,8 @@ export const Default: Story = {};
 
 export const OnlyWallet: Story = {
 	args: { canForgetWallet: false },
+};
+
+export const OnlyAccount: Story = {
+	args: { canForgetWallet: false, canRemoveAccount: false },
 };

@@ -1,4 +1,3 @@
-import { AppGlow } from "@/routes/App/components/AppGlow";
 import { UiScrollArea } from "@/ui/UiScrollArea";
 
 import { QuickActions } from "../../components/QuickActions";
@@ -19,7 +18,6 @@ export function OverviewPage() {
 
 	return (
 		<div className="relative flex size-full flex-col overflow-hidden">
-			<AppGlow />
 			<HomeHeader />
 			<UiScrollArea className="relative min-h-0 flex-1">
 				<div className="flex flex-col gap-6 px-6 pt-[23px] pb-[calc(var(--bar-space,0px)+24px)]">

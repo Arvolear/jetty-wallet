@@ -29,7 +29,7 @@ export function BalanceSummary({
 						<UiSpinner className="size-3.5" /> Syncing…
 					</p>
 				) : error ? (
-					<p className="text-destructive text-sm">Couldn't sync — retrying…</p>
+					<p className="text-destructive text-sm">Couldn't sync. Retrying…</p>
 				) : (
 					<p className="text-muted-foreground text-sm">No assets yet</p>
 				)}

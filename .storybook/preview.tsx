@@ -11,6 +11,7 @@ import {
 import { type ComponentType, useState } from "react";
 
 import { ThemeProvider } from "@/contexts/ThemeProvider";
+import { AppGlow } from "@/routes/App/components/AppGlow";
 
 import { configureVaultMock, resetVaultMock, type VaultMockConfig } from "./mocks/vault";
 
@@ -80,10 +81,18 @@ const withQueryClient: Decorator = (Story) => {
 	);
 };
 
+/** Wallet and settings screens sit on the app shell's glow, which the shell story draws itself. */
+function hasAppGlow(title: string) {
+	return /^(Wallet|Settings)\//.test(title) && title !== "Wallet/Home with bottom bar";
+}
+
 // Reproduces the real browser-extension popup viewport (375 x 600).
-const withPopupFrame: Decorator = (Story) => (
-	<div className="bg-background text-foreground flex h-[600px] w-[375px] flex-col overflow-hidden rounded-xl border shadow-xl">
-		<Story />
+const withPopupFrame: Decorator = (Story, { title }) => (
+	<div className="bg-background text-foreground relative isolate flex h-[600px] w-[375px] flex-col overflow-hidden rounded-xl border shadow-xl">
+		{hasAppGlow(title) && <AppGlow />}
+		<div className="relative flex min-h-0 flex-1 flex-col">
+			<Story />
+		</div>
 	</div>
 );
 

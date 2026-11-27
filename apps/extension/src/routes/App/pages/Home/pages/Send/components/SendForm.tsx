@@ -53,8 +53,8 @@ export function SendForm({
 		<Page back={{ label: "Back", to: "/app" }} title="Send">
 			{assets.length === 0 ? (
 				<p className="text-muted-foreground px-6 py-10 text-center text-sm">
-					No assets available to send yet. The balance may still be syncing — reopen this screen
-					once the balance appears on the home page.
+					No assets to send yet. The balance may still be syncing, so reopen this screen once the
+					balance shows on the home screen.
 				</p>
 			) : (
 				<form className="flex flex-col gap-5 px-6 pt-1 pb-6" onSubmit={handleSubmit}>

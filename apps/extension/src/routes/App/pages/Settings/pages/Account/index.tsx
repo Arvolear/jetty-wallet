@@ -31,12 +31,16 @@ export function SettingsAccountPage() {
 	const canForgetWallet = accounts.accountGroups.some(
 		(group) => group.walletId !== account.walletId,
 	);
+	const canRemoveAccount = accounts.accountGroups.some(
+		(group) => group.walletId === account.walletId && group.id !== account.id,
+	);
 
 	return (
 		<AccountDetailView
 			accountGroupId={account.id}
 			accountName={account.name}
 			canForgetWallet={canForgetWallet}
+			canRemoveAccount={canRemoveAccount}
 			forgetError={errorMessage(forgetWallet.error)}
 			isForgetting={forgetWallet.isPending}
 			isRemoving={removeAccount.isPending}
