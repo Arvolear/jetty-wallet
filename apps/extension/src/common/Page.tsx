@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { cn } from "@/theme/utils";
 import { UiScrollArea } from "@/ui/UiScrollArea";
 
 type PageHeaderProps = {
@@ -41,9 +42,13 @@ export function Page({
 	...header
 }: PageHeaderProps & { footer?: ReactNode; children: ReactNode }) {
 	return (
-		<div className="flex size-full min-h-0 flex-col">
+		<div
+			className={cn("flex size-full min-h-0 flex-col", footer !== undefined && "pb-(--bar-space)")}
+		>
 			<PageHeader {...header} />
-			<UiScrollArea className="min-h-0 flex-1">{children}</UiScrollArea>
+			<UiScrollArea className="min-h-0 flex-1">
+				{footer === undefined ? <div className="pb-(--bar-space)">{children}</div> : children}
+			</UiScrollArea>
 			{footer !== undefined && <div className="shrink-0 px-6 pt-3 pb-6">{footer}</div>}
 		</div>
 	);

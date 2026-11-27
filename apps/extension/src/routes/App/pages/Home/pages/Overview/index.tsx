@@ -30,7 +30,7 @@ export function OverviewPage() {
 			</div>
 			<HomeHeader />
 			<UiScrollArea className="relative min-h-0 flex-1">
-				<div className="flex flex-col gap-8 px-6 pt-8 pb-6">
+				<div className="flex flex-col gap-6 px-6 pt-[23px] pb-[calc(var(--bar-space,0px)+24px)]">
 					<div className="flex flex-col items-center gap-3">
 						<BalanceSummary
 							error={portfolio.error}

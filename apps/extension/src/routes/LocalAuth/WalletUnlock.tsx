@@ -140,7 +140,13 @@ function UnlockPasswordField({
 	const hasError = unlock.error !== undefined;
 
 	useEffect(() => {
-		unlock.inputRef.current?.focus();
+		const focus = () => unlock.inputRef.current?.focus();
+
+		focus();
+		// The popup can mount before its window takes focus, which drops the first call.
+		window.addEventListener("focus", focus, { once: true });
+
+		return () => window.removeEventListener("focus", focus);
 	}, [unlock.inputRef]);
 
 	return (

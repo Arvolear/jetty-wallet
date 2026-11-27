@@ -9,7 +9,7 @@ const SYMBOL_SIZE_PX = 20;
 const GAP_PX = 8;
 
 export function LiquidBalanceHeadline({
-	maxSize = 64,
+	maxSize = 56,
 	native,
 }: {
 	maxSize?: number;
