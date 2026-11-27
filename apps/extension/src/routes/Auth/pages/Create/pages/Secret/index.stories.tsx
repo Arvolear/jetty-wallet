@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, spyOn, userEvent, within } from "storybook/test";
 
 import { AuthCreateProvider } from "../../index";
 import { AuthCreateSecretPage } from "./index";
@@ -20,7 +20,24 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Create: Story = {};
+export const Create: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(canvas.getByRole("button", { name: /i saved the phrase/i })).toBeDisabled();
+	},
+};
+
+export const Copied: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+		await userEvent.click(canvas.getByRole("button", { name: /copy phrase/i }));
+		await expect(await canvas.findByText("Phrase copied")).toBeInTheDocument();
+		await expect(canvas.getByRole("button", { name: /i saved the phrase/i })).toBeEnabled();
+	},
+};
 
 export const Import: Story = {
 	play: async ({ canvasElement }) => {

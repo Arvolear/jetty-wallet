@@ -1,7 +1,7 @@
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
 import { useHome } from "@/routes/App/pages/Home/HomeContext";
-import eyeClosed from "@/routes/LocalAuth/assets/eye-closed.svg";
 import { useHiddenAmounts } from "@/store/amounts";
+import eyeClosed from "@/ui/assets/eye-closed.svg";
 import { UiSpinner } from "@/ui/UiSpinner";
 
 import eye from "../../../assets/eye.svg";

@@ -10,8 +10,9 @@ const CREATE_ERROR = "Could not create the wallet. Please try again.";
 async function fillPasswords(canvasElement: HTMLElement, password: string, confirm: string) {
 	const canvas = within(canvasElement);
 
-	await userEvent.type(canvas.getByPlaceholderText("Create password"), password);
-	await userEvent.type(canvas.getByPlaceholderText("Repeat password"), confirm);
+	await userEvent.type(canvas.getByPlaceholderText("Enter password"), password);
+	await userEvent.type(canvas.getByPlaceholderText("Confirm password"), confirm);
+	await userEvent.tab();
 }
 
 const meta = {
@@ -37,7 +38,7 @@ export const Valid: Story = {
 		await fillPasswords(canvasElement, "super-secret-pass", "super-secret-pass");
 
 		const canvas = within(canvasElement);
-		await expect(canvas.getByRole("button", { name: /create wallet/i })).toBeEnabled();
+		await expect(canvas.getByRole("button", { name: /continue/i })).toBeEnabled();
 	},
 };
 
@@ -46,7 +47,7 @@ export const Mismatch: Story = {
 		await fillPasswords(canvasElement, "super-secret-pass", "different-pass");
 
 		const canvas = within(canvasElement);
-		await expect(await canvas.findByText("Passwords do not match.")).toBeInTheDocument();
+		await expect(await canvas.findByText("Passwords don't match")).toBeInTheDocument();
 	},
 };
 
@@ -55,9 +56,10 @@ export const TooShort: Story = {
 		await fillPasswords(canvasElement, "short", "short");
 
 		const canvas = within(canvasElement);
-		await expect(
-			await canvas.findByText("Password must be at least 8 characters."),
-		).toBeInTheDocument();
+		await expect(canvas.getByPlaceholderText("Enter password")).toHaveAttribute(
+			"aria-invalid",
+			"true",
+		);
 	},
 };
 
@@ -67,7 +69,7 @@ export const Submitting: Story = {
 		await fillPasswords(canvasElement, "super-secret-pass", "super-secret-pass");
 
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole("button", { name: /create wallet/i }));
+		await userEvent.click(canvas.getByRole("button", { name: /continue/i }));
 		await expect(await canvas.findByRole("button", { name: /creating/i })).toBeDisabled();
 	},
 };
@@ -78,7 +80,7 @@ export const SubmitError: Story = {
 		await fillPasswords(canvasElement, "super-secret-pass", "super-secret-pass");
 
 		const canvas = within(canvasElement);
-		await userEvent.click(canvas.getByRole("button", { name: /create wallet/i }));
+		await userEvent.click(canvas.getByRole("button", { name: /continue/i }));
 		await waitFor(() => expect(canvas.getByText(CREATE_ERROR)).toBeInTheDocument());
 	},
 };

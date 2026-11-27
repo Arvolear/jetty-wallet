@@ -22,9 +22,9 @@ export class Wallet {
 		await page.getByRole("tab", { name: "Import" }).click();
 		await page.getByRole("textbox").first().fill(phrase);
 		await page.getByRole("button", { name: "Continue" }).click();
-		await page.getByPlaceholder("Create password").fill(PASSWORD);
-		await page.getByPlaceholder("Repeat password").fill(PASSWORD);
-		await page.getByRole("button", { name: "Create wallet" }).click();
+		await page.getByPlaceholder("Enter password").fill(PASSWORD);
+		await page.getByPlaceholder("Confirm password").fill(PASSWORD);
+		await page.getByRole("button", { name: "Continue" }).click();
 		await expect(page).toHaveURL(/#\/app/);
 		await page.close();
 	}

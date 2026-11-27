@@ -12,9 +12,9 @@ import {
 	UiInputGroupButton,
 	UiInputGroupInput,
 } from "@/ui/UiInputGroup";
+import { UiPasswordInput } from "@/ui/UiPasswordInput";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
-import eyeClosed from "./assets/eye-closed.svg";
 import unlockGlow from "./assets/glow.svg";
 import { UnlockMark } from "./UnlockMark";
 
@@ -137,48 +137,31 @@ function UnlockPasswordField({
 	disabled: boolean;
 	onEdit?: () => void;
 }) {
-	const [shown, setShown] = useState(false);
 	const hasError = unlock.error !== undefined;
+
+	useEffect(() => {
+		unlock.inputRef.current?.focus();
+	}, [unlock.inputRef]);
 
 	return (
 		<UiField data-invalid={hasError}>
-			<div className="glass flex h-[50px] items-center gap-2.5 rounded-full pr-5 pl-6">
-				<input
-					ref={unlock.inputRef}
-					id="unlock-password"
-					aria-describedby={hasError ? "unlock-password-error" : undefined}
-					aria-invalid={hasError}
-					autoComplete="current-password"
-					className="peer placeholder:text-jetty-paper/50 min-w-0 flex-1 bg-transparent text-base outline-none disabled:opacity-50"
-					disabled={disabled}
-					placeholder="Enter password"
-					type={shown ? "text" : "password"}
-					value={unlock.passphrase}
-					onChange={(event) => {
-						unlock.setPassphrase(event.target.value);
-						unlock.clearError();
-						onEdit?.();
-					}}
-				/>
-				<label
-					htmlFor="unlock-password"
-					className="text-jetty-paper/50 pointer-events-none absolute top-[-9.5px] left-6 bg-[linear-gradient(28deg,#0b0503_45%,#1c0904_93%)] px-0.5 text-xs opacity-0 transition-opacity peer-focus:opacity-100 peer-[:not(:placeholder-shown)]:opacity-100"
-				>
-					Password
-				</label>
-				<button
-					type="button"
-					aria-label={shown ? "Hide password" : "Show password"}
-					className="flex size-6 shrink-0 items-center justify-center"
-					onClick={() => setShown(!shown)}
-				>
-					{shown ? (
-						<HugeiconsIcon icon={ViewIcon} size={20} className="opacity-50" />
-					) : (
-						<img alt="" className="size-6" src={eyeClosed} />
-					)}
-				</button>
-			</div>
+			<UiPasswordInput
+				ref={unlock.inputRef}
+				id="unlock-password"
+				label="Password"
+				labelClassName="bg-[linear-gradient(28deg,#0b0503_45%,#1c0904_93%)]"
+				aria-describedby={hasError ? "unlock-password-error" : undefined}
+				aria-invalid={hasError}
+				autoComplete="current-password"
+				disabled={disabled}
+				placeholder="Enter password"
+				value={unlock.passphrase}
+				onChange={(event) => {
+					unlock.setPassphrase(event.target.value);
+					unlock.clearError();
+					onEdit?.();
+				}}
+			/>
 			<UiFieldError id="unlock-password-error" className="sr-only">
 				{unlock.error}
 			</UiFieldError>

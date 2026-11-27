@@ -1,75 +1,73 @@
-import { zodResolver } from "@hookform/resolvers/zod";
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useMutation } from "@tanstack/react-query";
 import { Navigate, useNavigate } from "@tanstack/react-router";
-import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
+import { useForm } from "react-hook-form";
 
 import { walletVaultClient } from "@/core/secure-vault/application/wallet-vault/client";
 import { MIN_PASSPHRASE_LENGTH } from "@/core/secure-vault/types";
-import { UiButton } from "@/ui/UiButton/base";
-import {
-	UiField,
-	UiFieldDescription,
-	UiFieldError,
-	UiFieldGroup,
-	UiFieldLabel,
-} from "@/ui/UiField";
-import { UiInput } from "@/ui/UiInput/base";
+import { cn } from "@/theme/utils";
+import { UiPasswordInput } from "@/ui/UiPasswordInput";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
+import {
+	OnboardingBack,
+	OnboardingFooter,
+	OnboardingStep,
+} from "../../../../components/Onboarding";
 import { useAuthCreateContext } from "../../index";
 
-const createPasswordFormSchema = z
-	.object({
-		passphrase: z
-			.string()
-			.min(1, "Create a password.")
-			.min(MIN_PASSPHRASE_LENGTH, `Password must be at least ${MIN_PASSPHRASE_LENGTH} characters.`),
-		confirmPassphrase: z.string().min(1, "Repeat the password."),
-	})
-	.refine(({ confirmPassphrase, passphrase }) => confirmPassphrase === passphrase, {
-		message: "Passwords do not match.",
-		path: ["confirmPassphrase"],
-	});
+type PasswordForm = { passphrase: string; confirmPassphrase: string };
 
-type CreatePasswordFormValues = z.infer<typeof createPasswordFormSchema>;
-
-const DEFAULT_FORM_VALUES: CreatePasswordFormValues = {
-	passphrase: "",
-	confirmPassphrase: "",
-};
+/** A password rule: a dot while pending, a tick once met, red once broken. */
+function Rule({ met, broken, children }: { met: boolean; broken: boolean; children: string }) {
+	return (
+		<li
+			className={cn(
+				"flex items-center gap-2.5 text-sm font-light italic",
+				broken ? "text-jetty-red" : "opacity-50",
+			)}
+		>
+			{met ? (
+				<HugeiconsIcon icon={Tick02Icon} size={14} />
+			) : (
+				<span className="mx-[5px] size-1 rounded-full bg-current" />
+			)}
+			{children}
+		</li>
+	);
+}
 
 export function AuthCreatePasswordPage() {
 	const navigate = useNavigate();
-	const { seedMaterial } = useAuthCreateContext();
-	const { control, handleSubmit, reset, trigger, watch } = useForm<CreatePasswordFormValues>({
-		defaultValues: DEFAULT_FORM_VALUES,
-		mode: "onChange",
-		reValidateMode: "onChange",
-		resolver: zodResolver(createPasswordFormSchema),
+	const { importedSeed, seedMaterial } = useAuthCreateContext();
+	const { formState, handleSubmit, register, reset, watch } = useForm<PasswordForm>({
+		defaultValues: { passphrase: "", confirmPassphrase: "" },
 	});
+	const { passphrase, confirmPassphrase } = watch();
 
-	const formValues = watch();
 	const createVaultMutation = useMutation({
-		mutationFn: (values: CreatePasswordFormValues) =>
+		mutationFn: (values: PasswordForm) =>
 			walletVaultClient.create({ seedMaterial, passphrase: values.passphrase }),
 		onSuccess: () => {
-			reset(DEFAULT_FORM_VALUES);
+			reset();
 			void navigate({ to: "/app" });
 		},
 	});
+
+	const longEnough = passphrase.length >= MIN_PASSPHRASE_LENGTH;
+	const tooShort = !longEnough && passphrase.length > 0 && !!formState.touchedFields.passphrase;
+	const mismatch =
+		confirmPassphrase.length > 0 &&
+		confirmPassphrase !== passphrase &&
+		!!formState.touchedFields.confirmPassphrase;
 	const canSubmit =
-		createPasswordFormSchema.safeParse(formValues).success && !createVaultMutation.isPending;
+		longEnough && confirmPassphrase === passphrase && !createVaultMutation.isPending;
 
-	const clearFormError = () => {
-		createVaultMutation.reset();
-	};
-
-	const handleCreateVault = handleSubmit((values) => {
-		if (createVaultMutation.isPending) return;
-
-		clearFormError();
-		createVaultMutation.mutate(values);
+	const fieldProps = (name: keyof PasswordForm) => ({
+		...register(name, { onChange: () => createVaultMutation.reset() }),
+		autoComplete: "new-password",
+		disabled: createVaultMutation.isPending,
 	});
 
 	if (!seedMaterial) {
@@ -77,111 +75,63 @@ export function AuthCreatePasswordPage() {
 	}
 
 	return (
-		<main className="flex size-full flex-col gap-4 p-5">
-			<form className="flex flex-1 flex-col gap-4" onSubmit={handleCreateVault}>
-				<div className="flex flex-col gap-3">
-					<p className="text-muted-foreground text-xs font-medium tracking-normal uppercase">
-						Create · Step 2 of 2
-					</p>
-					<h1 className="cn-font-heading text-2xl leading-tight font-semibold">Password</h1>
-					<p className="text-muted-foreground text-sm leading-6">
-						Set a password to unlock the wallet on this device.
-					</p>
+		<OnboardingStep
+			flow={importedSeed ? "Import wallet" : "Create wallet"}
+			step={2}
+			title="Create password"
+			description="Set a password to unlock the wallet on this device"
+		>
+			<form
+				className="flex flex-1 flex-col gap-4"
+				onSubmit={handleSubmit((values) => {
+					if (canSubmit) createVaultMutation.mutate(values);
+				})}
+			>
+				<div className="flex flex-col gap-2">
+					<UiPasswordInput
+						{...fieldProps("passphrase")}
+						id="create-vault-passphrase"
+						label="Password"
+						aria-invalid={tooShort}
+						placeholder="Enter password"
+					/>
+					<UiPasswordInput
+						{...fieldProps("confirmPassphrase")}
+						id="create-vault-confirm-passphrase"
+						label="Confirm password"
+						aria-invalid={mismatch}
+						placeholder="Confirm password"
+					/>
 				</div>
 
-				<UiFieldGroup>
-					<Controller
-						name="passphrase"
-						control={control}
-						render={({ field, fieldState }) => {
-							const descriptionId = "create-vault-passphrase-description";
-							const errorId = "create-vault-passphrase-error";
+				<ul className="flex flex-col gap-2 px-4 py-1">
+					<Rule met={longEnough} broken={tooShort}>
+						{`At least ${MIN_PASSPHRASE_LENGTH} characters`}
+					</Rule>
+					{mismatch && (
+						<Rule met={false} broken>
+							Passwords don't match
+						</Rule>
+					)}
+					{createVaultMutation.error && (
+						<Rule met={false} broken>
+							{createVaultMutation.error.message}
+						</Rule>
+					)}
+				</ul>
 
-							return (
-								<UiField data-invalid={fieldState.invalid}>
-									<UiFieldLabel htmlFor="create-vault-passphrase">Password</UiFieldLabel>
-									<UiInput
-										{...field}
-										id="create-vault-passphrase"
-										aria-describedby={fieldState.error ? errorId : descriptionId}
-										aria-invalid={fieldState.invalid}
-										autoComplete="new-password"
-										disabled={createVaultMutation.isPending}
-										placeholder="Create password"
-										type="password"
-										onChange={(event) => {
-											field.onChange(event);
-											clearFormError();
-
-											if (formValues.confirmPassphrase) {
-												void trigger("confirmPassphrase");
-											}
-										}}
-									/>
-									{fieldState.error ? (
-										<UiFieldError id={errorId} errors={[fieldState.error]} />
-									) : (
-										<UiFieldDescription id={descriptionId}>
-											At least {MIN_PASSPHRASE_LENGTH} characters.
-										</UiFieldDescription>
-									)}
-								</UiField>
-							);
-						}}
-					/>
-
-					<Controller
-						name="confirmPassphrase"
-						control={control}
-						render={({ field, fieldState }) => {
-							const errorId = "create-vault-confirm-passphrase-error";
-
-							return (
-								<UiField data-invalid={fieldState.invalid}>
-									<UiFieldLabel htmlFor="create-vault-confirm-passphrase">
-										Confirm password
-									</UiFieldLabel>
-									<UiInput
-										{...field}
-										id="create-vault-confirm-passphrase"
-										aria-describedby={fieldState.error ? errorId : undefined}
-										aria-invalid={fieldState.invalid}
-										autoComplete="new-password"
-										disabled={createVaultMutation.isPending}
-										placeholder="Repeat password"
-										type="password"
-										onChange={(event) => {
-											field.onChange(event);
-											clearFormError();
-										}}
-									/>
-									<UiFieldError id={errorId} errors={[fieldState.error]} />
-								</UiField>
-							);
-						}}
-					/>
-				</UiFieldGroup>
-
-				<UiFieldError>
-					{createVaultMutation.error instanceof Error
-						? createVaultMutation.error.message
-						: String(createVaultMutation.error ?? "")}
-				</UiFieldError>
-
-				<div className="mt-auto flex flex-col gap-2">
-					<UiPrimaryButton type="submit" disabled={!canSubmit}>
-						{createVaultMutation.isPending ? "Creating..." : "Create wallet"}
-					</UiPrimaryButton>
-					<UiButton
-						type="button"
-						variant="ghost"
-						disabled={createVaultMutation.isPending}
-						onClick={() => void navigate({ to: "/auth/create" })}
-					>
-						Back
-					</UiButton>
-				</div>
+				<OnboardingFooter>
+					<div className="flex gap-1">
+						<OnboardingBack
+							disabled={createVaultMutation.isPending}
+							onClick={() => void navigate({ to: "/auth/create" })}
+						/>
+						<UiPrimaryButton type="submit" className="flex-1" disabled={!canSubmit}>
+							{createVaultMutation.isPending ? "Creating…" : "Continue"}
+						</UiPrimaryButton>
+					</div>
+				</OnboardingFooter>
 			</form>
-		</main>
+		</OnboardingStep>
 	);
 }

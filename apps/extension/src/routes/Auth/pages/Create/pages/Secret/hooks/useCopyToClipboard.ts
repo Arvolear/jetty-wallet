@@ -11,14 +11,18 @@ export function useCopyToClipboard(resetMs = 1500) {
 	}, []);
 
 	const copy = useCallback(
-		async (text: string) => {
+		async (text: string): Promise<boolean> => {
 			try {
 				await navigator.clipboard.writeText(text);
 				setCopied(true);
 
 				if (timeoutRef.current) clearTimeout(timeoutRef.current);
 				timeoutRef.current = setTimeout(() => setCopied(false), resetMs);
-			} catch {}
+
+				return true;
+			} catch {
+				return false;
+			}
 		},
 		[resetMs],
 	);

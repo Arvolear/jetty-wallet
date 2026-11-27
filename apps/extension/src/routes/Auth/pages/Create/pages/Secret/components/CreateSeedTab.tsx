@@ -12,9 +12,13 @@ import { type ReactNode, useMemo, useState } from "react";
 import { keyManagerSecretMaterial } from "@/core/key-manager/secret-material";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
-import { UiInput } from "@/ui/UiInput/base";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
+import {
+	OnboardingBack,
+	OnboardingFooter,
+	OUTLINE_PILL,
+} from "../../../../../components/Onboarding";
 import { useAuthCreateContext } from "../../../index";
 import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 import { MnemonicDisplayGrid } from "./MnemonicGrid";
@@ -29,6 +33,7 @@ export function CreateSeedTab({ onComplete }: { onComplete: (mnemonic: string) =
 	const words = useMemo(() => keyManagerSecretMaterial.splitMnemonicWords(mnemonic), [mnemonic]);
 
 	const [stepIndex, setStepIndex] = useState(0);
+	const [copiedPhrase, setCopiedPhrase] = useState<string | null>(null);
 	const step = CREATE_STEPS[stepIndex];
 	const prefersReducedMotion = useReducedMotion();
 
@@ -39,6 +44,8 @@ export function CreateSeedTab({ onComplete }: { onComplete: (mnemonic: string) =
 			<RevealStep
 				words={words}
 				mnemonic={mnemonic}
+				hasCopied={copiedPhrase === mnemonic}
+				onCopied={() => setCopiedPhrase(mnemonic)}
 				onNext={() => goToStep("verify")}
 				onRegenerate={regenerate}
 			/>
@@ -62,28 +69,26 @@ export function CreateSeedTab({ onComplete }: { onComplete: (mnemonic: string) =
 			};
 
 	return (
-		<motion.div
-			layout
-			transition={{ layout: { duration: 0.22, ease: "easeOut" } }}
-			className="flex flex-col gap-4"
-		>
-			<AnimatePresence initial={false} mode="wait">
-				<motion.div key={step} className="flex flex-col gap-4" {...motionProps}>
-					{stepContent[step]}
-				</motion.div>
-			</AnimatePresence>
-		</motion.div>
+		<AnimatePresence initial={false} mode="wait">
+			<motion.div key={step} className="flex flex-1 flex-col gap-4" {...motionProps}>
+				{stepContent[step]}
+			</motion.div>
+		</AnimatePresence>
 	);
 }
 
 function RevealStep({
 	words,
 	mnemonic,
+	hasCopied,
+	onCopied,
 	onNext,
 	onRegenerate,
 }: {
 	words: string[];
 	mnemonic: string;
+	hasCopied: boolean;
+	onCopied: () => void;
 	onNext: () => void;
 	onRegenerate: () => void;
 }) {
@@ -92,36 +97,44 @@ function RevealStep({
 
 	return (
 		<>
-			<p className="text-muted-foreground text-center text-sm">
-				Keep this recovery phrase safe, offline if possible. Anyone with the phrase controls the
-				funds.
-			</p>
-
 			<MnemonicDisplayGrid words={words} hidden={hidden} />
 
-			<div className="flex items-center justify-center gap-3">
-				<UiButton
-					type="button"
-					variant="ghost"
-					size="sm"
-					onClick={() => setHidden((value) => !value)}
-				>
-					<HugeiconsIcon icon={hidden ? ViewIcon : ViewOffIcon} />
-					{hidden ? "Show" : "Hide"}
-				</UiButton>
-				<UiButton type="button" variant="ghost" size="sm" onClick={() => void copy(mnemonic)}>
-					<HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} />
-					{copied ? "Copied" : "Copy"}
-				</UiButton>
-				<UiButton type="button" variant="ghost" size="sm" onClick={onRegenerate}>
-					<HugeiconsIcon icon={RefreshIcon} />
-					New phrase
-				</UiButton>
-			</div>
-
-			<UiPrimaryButton type="button" onClick={onNext}>
-				I saved the phrase
-			</UiPrimaryButton>
+			<OnboardingFooter>
+				<div className="flex gap-1">
+					<UiButton
+						type="button"
+						variant="outline"
+						className={cn(OUTLINE_PILL, "flex-1 justify-start gap-2.5 px-6")}
+						onClick={async () => {
+							if (await copy(mnemonic)) onCopied();
+						}}
+					>
+						<HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} size={20} />
+						{copied ? "Phrase copied" : "Copy phrase"}
+					</UiButton>
+					<UiButton
+						type="button"
+						variant="outline"
+						aria-label={hidden ? "Show phrase" : "Hide phrase"}
+						className={cn(OUTLINE_PILL, "w-[54px]")}
+						onClick={() => setHidden((value) => !value)}
+					>
+						<HugeiconsIcon icon={hidden ? ViewOffIcon : ViewIcon} size={20} />
+					</UiButton>
+					<UiButton
+						type="button"
+						variant="outline"
+						aria-label="New phrase"
+						className={cn(OUTLINE_PILL, "w-[54px]")}
+						onClick={onRegenerate}
+					>
+						<HugeiconsIcon icon={RefreshIcon} size={20} />
+					</UiButton>
+				</div>
+				<UiPrimaryButton type="button" disabled={!hasCopied} onClick={onNext}>
+					I saved the phrase
+				</UiPrimaryButton>
+			</OnboardingFooter>
 		</>
 	);
 }
@@ -144,50 +157,52 @@ function VerifyStep({
 
 	return (
 		<>
-			<p className="text-muted-foreground text-center text-sm leading-6">
+			<p className="text-center text-sm opacity-50">
 				Enter the requested words to confirm the phrase is saved.
 			</p>
 
 			<div className="flex flex-col gap-2">
-				{positions.map((position) => {
-					const filled = (answers[position] ?? "").length > 0;
-					const matched = isMatched(position);
-
-					return (
-						<label key={position} className="bg-muted flex items-center gap-2 rounded-lg p-3">
-							<span className="text-muted-foreground w-14 shrink-0 font-mono text-sm tabular-nums">
-								Word {position + 1}
-							</span>
-							<UiInput
-								value={answers[position] ?? ""}
-								autoCapitalize="off"
-								autoComplete="off"
-								autoCorrect="off"
-								className="h-8 border-0 bg-transparent px-2 py-1 font-mono [background:none] focus-visible:ring-0 dark:bg-transparent"
-								spellCheck={false}
-								onChange={(event) =>
-									setAnswers((current) => ({ ...current, [position]: event.target.value }))
-								}
-							/>
-							{filled && (
-								<HugeiconsIcon
-									icon={Tick02Icon}
-									className={cn("size-4 shrink-0", matched ? "text-primary" : "opacity-0")}
-								/>
-							)}
-						</label>
-					);
-				})}
+				{positions.map((position) => (
+					<label
+						key={position}
+						className="glass bg-jetty-ink/50 flex h-[50px] items-center gap-3 rounded-full pr-5 pl-6"
+					>
+						<span className="w-16 shrink-0 text-base tabular-nums opacity-50">
+							Word {position + 1}
+						</span>
+						<input
+							value={answers[position] ?? ""}
+							autoCapitalize="off"
+							autoComplete="off"
+							autoCorrect="off"
+							className="min-w-0 flex-1 bg-transparent text-base outline-none"
+							spellCheck={false}
+							onChange={(event) =>
+								setAnswers((current) => ({ ...current, [position]: event.target.value }))
+							}
+						/>
+						<HugeiconsIcon
+							icon={Tick02Icon}
+							size={20}
+							className={cn("text-jetty-orange shrink-0", !isMatched(position) && "opacity-0")}
+						/>
+					</label>
+				))}
 			</div>
 
-			<div className="flex flex-col gap-2">
-				<UiPrimaryButton type="button" disabled={!allMatched} onClick={onComplete}>
-					Continue
-				</UiPrimaryButton>
-				<UiButton type="button" variant="ghost" onClick={onBack}>
-					Back
-				</UiButton>
-			</div>
+			<OnboardingFooter>
+				<div className="flex gap-1">
+					<OnboardingBack onClick={onBack} />
+					<UiPrimaryButton
+						type="button"
+						className="flex-1"
+						disabled={!allMatched}
+						onClick={onComplete}
+					>
+						Continue
+					</UiPrimaryButton>
+				</div>
+			</OnboardingFooter>
 		</>
 	);
 }

@@ -8,10 +8,16 @@ import { UiButton } from "./UiButton/base";
 /** The primary action's shape: the label on the left, an arrow in a light circle on the right. */
 export const PRIMARY_LAYOUT = "w-full justify-between py-1 pr-1 pl-6";
 
-export function PrimaryArrow() {
+/** The arrow sits in a light circle, or bare and light on an outline button. */
+export function PrimaryArrow({ outline = false }: { outline?: boolean }) {
 	return (
-		<span className="bg-jetty-paper flex size-[46px] shrink-0 items-center justify-center rounded-full">
-			<img alt="" className="size-6" src={arrowUpRight} />
+		<span
+			className={cn(
+				"flex size-[46px] shrink-0 items-center justify-center rounded-full",
+				!outline && "bg-jetty-paper",
+			)}
+		>
+			<img alt="" className={cn("size-6", outline && "invert")} src={arrowUpRight} />
 		</span>
 	);
 }
@@ -24,7 +30,7 @@ export function UiPrimaryButton({
 	return (
 		<UiButton size="cta" className={cn(PRIMARY_LAYOUT, className)} {...props}>
 			{children}
-			<PrimaryArrow />
+			<PrimaryArrow outline={props.variant === "outline"} />
 		</UiButton>
 	);
 }
