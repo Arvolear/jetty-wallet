@@ -1,16 +1,14 @@
 import {
-	Alert02Icon,
 	ArrowDataTransferHorizontalIcon,
 	ArrowDownLeft01Icon,
 	ArrowUpRight01Icon,
-	Clock01Icon,
 	SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
+import { Link } from "@tanstack/react-router";
 import dayjs from "dayjs";
 import { type ReactNode, useState } from "react";
 
-import { EmptyState } from "@/common/EmptyState";
 import { Page } from "@/common/Page";
 import type {
 	ActivityEntry,
@@ -41,8 +39,8 @@ import {
 	SECTION_LABEL,
 } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
-import { UiButton } from "@/ui/UiButton/base";
-import { OUTLINE_PILL, SMALL_PILL } from "@/ui/UiPrimaryButton";
+import { UiButton, UiButtonVariants } from "@/ui/UiButton/base";
+import { OUTLINE_PILL, PRIMARY_LAYOUT, PrimaryArrow, SMALL_PILL } from "@/ui/UiPrimaryButton";
 import { UiSpinner } from "@/ui/UiSpinner";
 
 import type { AccountActivity } from "../useAccountActivity";
@@ -65,6 +63,7 @@ export function ActivityView({
 	const [selected, setSelected] = useState<Selected | null>(null);
 	const assets = new AssetNames(tokens);
 	const waiting = activity.held.length + activity.pending.length;
+	const isEmpty = activity.items.length + waiting === 0;
 	const entryRow = (entry: ActivityEntry) => (
 		<TransactionRow
 			assets={assets}
@@ -75,8 +74,12 @@ export function ActivityView({
 	);
 
 	return (
-		<Page back={{ label: "Back", to: "/app" }} title="Activity">
-			<div className="flex flex-col gap-6 px-6 pt-1 pb-6">
+		<Page
+			back={{ label: "Back", to: "/app" }}
+			footer={isEmpty && !activity.isLoading ? <BackHome /> : undefined}
+			title="Activity"
+		>
+			<div className="flex flex-col gap-6 px-6 pt-3 pb-6">
 				{waiting > 0 ? (
 					<Section label="Pending">
 						{activity.held.map((transaction) => (
@@ -98,7 +101,7 @@ export function ActivityView({
 					</Section>
 				))}
 
-				{activity.items.length + waiting === 0 ? <Empty activity={activity} /> : null}
+				{isEmpty ? <Empty activity={activity} /> : null}
 
 				{activity.hasMore ? (
 					<UiButton
@@ -136,20 +139,34 @@ export function ActivityView({
 function Empty({ activity }: { activity: AccountActivity }) {
 	if (activity.isLoading) {
 		return (
-			<div className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
-				<UiSpinner className="size-4" /> Loading…
+			<div className="pointer-events-none fixed inset-0 flex items-center justify-center">
+				<UiSpinner />
 			</div>
 		);
 	}
 
-	return activity.error ? (
-		<EmptyState icon={Alert02Icon} note="Try again in a moment." title="Couldn’t load activity" />
-	) : (
-		<EmptyState
-			icon={Clock01Icon}
-			note="Transactions on this account show here."
-			title="No activity yet"
-		/>
+	return (
+		<p className="mx-auto max-w-[259px] text-center text-lg text-balance opacity-50">
+			{activity.error
+				? "Couldn’t load activity. Try again in a moment."
+				: "No activity yet. Send or receive tokens to get started."}
+		</p>
+	);
+}
+
+function BackHome() {
+	return (
+		<Link
+			className={cn(
+				UiButtonVariants({ size: "cta", variant: "outline" }),
+				PRIMARY_LAYOUT,
+				OUTLINE_PILL,
+			)}
+			to="/app"
+		>
+			Back to Home
+			<PrimaryArrow outline />
+		</Link>
 	);
 }
 

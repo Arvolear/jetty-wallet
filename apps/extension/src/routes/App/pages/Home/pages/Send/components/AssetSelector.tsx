@@ -1,6 +1,7 @@
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { FIELD_PILL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 import {
 	UiDropdownMenu,
@@ -12,9 +13,11 @@ import {
 
 import type { SendableAsset } from "../model";
 
+const SELECTOR = cn(FIELD_PILL, "gap-2.5 pr-6 pl-1.5");
+
 function AssetGlyph({ symbol }: { symbol: string }) {
 	return (
-		<span className="bg-secondary flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium">
+		<span className="bg-jetty-line flex size-[34px] shrink-0 items-center justify-center rounded-full text-base font-medium">
 			{symbol.charAt(0)}
 		</span>
 	);
@@ -31,10 +34,10 @@ export function AssetSelector({
 }) {
 	if (assets.length <= 1) {
 		return (
-			<div className="glass flex h-[50px] items-center gap-3 rounded-full pr-6 pl-2 text-base">
+			<div className={SELECTOR}>
 				<AssetGlyph symbol={selected?.symbol ?? "?"} />
-				<span className="font-medium">{selected?.symbol ?? "—"}</span>
-				{selected ? <span className="truncate text-[13px] opacity-40">{selected.name}</span> : null}
+				<span>{selected?.symbol ?? "—"}</span>
+				{selected ? <span className="truncate text-sm opacity-50">{selected.name}</span> : null}
 			</div>
 		);
 	}
@@ -42,29 +45,28 @@ export function AssetSelector({
 	return (
 		<UiDropdownMenu>
 			<UiDropdownMenuTrigger
-				className={cn(
-					"glass flex h-[50px] items-center justify-between gap-2 rounded-full pr-5 pl-2 text-base transition-colors",
-					"hover:bg-accent aria-expanded:bg-accent",
-				)}
+				className={cn(SELECTOR, "hover:bg-jetty-paper/5 data-popup-open:bg-jetty-paper/10")}
 			>
-				<span className="flex min-w-0 items-center gap-3">
-					<AssetGlyph symbol={selected?.symbol ?? "?"} />
-					<span className="font-medium">{selected?.symbol ?? "Select asset"}</span>
-				</span>
-				<HugeiconsIcon icon={ArrowDown01Icon} size={16} className="text-muted-foreground" />
+				<AssetGlyph symbol={selected?.symbol ?? "?"} />
+				<span className="flex-1 truncate text-left">{selected?.symbol ?? "Select asset"}</span>
+				<HugeiconsIcon icon={ArrowDown01Icon} size={20} />
 			</UiDropdownMenuTrigger>
-			<UiDropdownMenuContent align="start" className="min-w-56">
+			<UiDropdownMenuContent
+				align="start"
+				className="bg-jetty-paper/10 rounded-2xl p-0 shadow-none"
+				sideOffset={8}
+			>
 				<UiDropdownMenuRadioGroup value={selected?.rawAssetId} onValueChange={onSelect}>
 					{assets.map((asset) => (
 						<UiDropdownMenuRadioItem
 							key={asset.rawAssetId}
 							closeOnClick
 							value={asset.rawAssetId}
-							className="gap-2"
+							className="border-muted-foreground/50 data-highlighted:bg-jetty-paper/5 focus:bg-jetty-paper/5 gap-3 rounded-none border-b py-2 pr-6 pl-1.5 last:border-b-0 [&_[data-slot$=indicator]]:right-6"
 						>
 							<AssetGlyph symbol={asset.symbol} />
-							<span className="font-medium">{asset.symbol}</span>
-							<span className="text-muted-foreground truncate text-xs">{asset.name}</span>
+							<span className="text-base font-medium">{asset.symbol}</span>
+							<span className="truncate text-sm opacity-50">{asset.name}</span>
 						</UiDropdownMenuRadioItem>
 					))}
 				</UiDropdownMenuRadioGroup>

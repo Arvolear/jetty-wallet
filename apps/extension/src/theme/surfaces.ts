@@ -42,4 +42,11 @@ export const MENU_POPUP =
 export const MENU_ITEM =
 	"focus:bg-jetty-paper/8 data-highlighted:bg-jetty-paper/8 relative flex cursor-default items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 export const MENU_CHECK =
-	"text-jetty-orange pointer-events-none absolute right-3 flex items-center justify-center";
+	"text-jetty-paper pointer-events-none absolute right-3 flex items-center justify-center";
+
+/** A plain outlined field, as on the Send form. */
+export const FIELD_PILL =
+	"border-jetty-paper/10 focus-within:border-jetty-paper/30 flex min-h-12 w-full items-center rounded-3xl border text-base transition-colors";
+
+/** A field's heading row: the label left, extras such as a balance right. */
+export const FIELD_LABEL_ROW = "flex items-center justify-between gap-2 px-4 py-0.5 text-[13px]";

@@ -138,21 +138,21 @@ export function AccountDetailView({
 					{removeError ? <p className="text-jetty-red text-center text-sm">{removeError}</p> : null}
 					<UiDialogFooter>
 						<UiButton
-							className={cn(DANGER_PILL, "w-full")}
+							className={OUTLINE_PILL}
+							onClick={() => setRemoveOpen(false)}
+							type="button"
+							variant="outline"
+						>
+							Cancel
+						</UiButton>
+						<UiButton
+							className={DANGER_PILL}
 							disabled={isRemoving}
 							onClick={onRemove}
 							type="button"
 							variant="outline"
 						>
 							{isRemoving ? "Removing…" : "Remove"}
-						</UiButton>
-						<UiButton
-							className={cn(OUTLINE_PILL, "w-full")}
-							onClick={() => setRemoveOpen(false)}
-							type="button"
-							variant="outline"
-						>
-							Cancel
 						</UiButton>
 					</UiDialogFooter>
 				</UiDialogContent>
@@ -171,21 +171,21 @@ export function AccountDetailView({
 					{forgetError ? <p className="text-jetty-red text-center text-sm">{forgetError}</p> : null}
 					<UiDialogFooter>
 						<UiButton
-							className={cn(DANGER_PILL, "w-full")}
+							className={OUTLINE_PILL}
+							onClick={() => setForgetOpen(false)}
+							type="button"
+							variant="outline"
+						>
+							Cancel
+						</UiButton>
+						<UiButton
+							className={DANGER_PILL}
 							disabled={isForgetting}
 							onClick={onForgetWallet}
 							type="button"
 							variant="outline"
 						>
 							{isForgetting ? "Forgetting…" : "Forget wallet"}
-						</UiButton>
-						<UiButton
-							className={cn(OUTLINE_PILL, "w-full")}
-							onClick={() => setForgetOpen(false)}
-							type="button"
-							variant="outline"
-						>
-							Cancel
 						</UiButton>
 					</UiDialogFooter>
 				</UiDialogContent>

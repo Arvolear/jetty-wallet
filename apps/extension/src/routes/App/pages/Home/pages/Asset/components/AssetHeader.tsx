@@ -2,7 +2,7 @@ import { InformationCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
 
-import { PageHeader } from "@/common/Page";
+import { HEADER_BUTTON, PageHeader } from "@/common/Page";
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 import { SHEET_BODY } from "@/core/chains/liquid/presentation/TransactionSheet";
@@ -21,7 +21,7 @@ export function AssetHeader({ chain, token }: { chain: ChainRecord; token: Portf
 					<div className="bg-secondary flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-medium">
 						{token.symbol.charAt(0)}
 					</div>
-					<h1 className="truncate text-lg font-medium">{token.name}</h1>
+					<h1 className="truncate text-[22px] font-medium">{token.name}</h1>
 				</>
 			}
 			aside={
@@ -29,11 +29,11 @@ export function AssetHeader({ chain, token }: { chain: ChainRecord; token: Portf
 					<>
 						<button
 							aria-label="Asset details"
-							className="bg-card hover:bg-secondary flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
+							className={HEADER_BUTTON}
 							onClick={() => setAboutOpen(true)}
 							type="button"
 						>
-							<HugeiconsIcon icon={InformationCircleIcon} size={18} />
+							<HugeiconsIcon icon={InformationCircleIcon} size={16} />
 						</button>
 						<UiDrawer onOpenChange={setAboutOpen} open={aboutOpen}>
 							<UiDrawerContent className="max-h-[85vh]">

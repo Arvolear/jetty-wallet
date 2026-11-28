@@ -8,26 +8,10 @@ import {
 } from "react";
 
 import { keyManagerSecretMaterial, MNEMONIC_WORD_COUNT } from "@/core/key-manager/secret-material";
+import { readClipboardText } from "@/helpers/clipboard";
 
 function createEmptyWords(): string[] {
 	return Array.from({ length: MNEMONIC_WORD_COUNT }, () => "");
-}
-
-function readClipboardViaExecCommand(): string {
-	try {
-		const textarea = document.createElement("textarea");
-		textarea.style.cssText =
-			"position:fixed;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;";
-		document.body.append(textarea);
-		textarea.focus();
-		const pasted = document.execCommand("paste");
-		const value = textarea.value;
-		textarea.remove();
-
-		return pasted ? value : "";
-	} catch {
-		return "";
-	}
 }
 
 export function useMnemonicImport(initial: string) {
@@ -88,15 +72,8 @@ export function useMnemonicImport(initial: string) {
 	);
 
 	const pasteFromClipboard = useCallback(async (): Promise<{ error?: string; ok: boolean }> => {
-		const legacyText = readClipboardViaExecCommand();
-
-		if (legacyText) {
-			fillWords(legacyText, 0, true);
-			return { ok: true };
-		}
-
 		try {
-			const text = await navigator.clipboard?.readText?.();
+			const text = await readClipboardText();
 
 			if (text) {
 				fillWords(text, 0, true);

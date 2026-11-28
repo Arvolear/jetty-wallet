@@ -93,7 +93,7 @@ function DialogFooter({
 	showCloseButton?: boolean;
 }) {
 	return (
-		<div data-slot="dialog-footer" className={cn("flex flex-col gap-2", className)} {...props}>
+		<div data-slot="dialog-footer" className={cn("grid grid-cols-2 gap-2", className)} {...props}>
 			{children}
 			{showCloseButton && (
 				<DialogPrimitive.Close render={<UiButton variant="outline">Close</UiButton>} />

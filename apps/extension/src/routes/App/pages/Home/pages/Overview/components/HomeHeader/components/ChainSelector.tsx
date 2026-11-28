@@ -32,8 +32,8 @@ export function ChainSelector() {
 		<UiDropdownMenu>
 			<UiDropdownMenuTrigger
 				className={cn(
-					"bg-card hover:bg-secondary flex min-w-0 items-center gap-2 rounded-full px-4 py-3",
-					"text-sm font-medium whitespace-nowrap uppercase transition-colors",
+					"glass glass-strong bg-jetty-ink/35 flex min-w-0 items-center gap-2 rounded-full px-4 py-3",
+					"text-sm font-medium whitespace-nowrap uppercase transition-[filter] hover:brightness-125",
 					"focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
 				)}
 			>

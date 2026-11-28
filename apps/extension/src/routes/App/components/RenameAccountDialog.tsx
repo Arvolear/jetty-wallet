@@ -1,6 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
 
-import { cn } from "@/theme/utils";
 import { UiButton } from "@/ui/UiButton/base";
 import {
 	UiDialog,
@@ -10,7 +9,7 @@ import {
 	UiDialogTitle,
 } from "@/ui/UiDialog";
 import { UiNotchedInput } from "@/ui/UiNotchedField";
-import { OUTLINE_PILL, UiPrimaryButton } from "@/ui/UiPrimaryButton";
+import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
 export function RenameAccountDialog({
 	currentName,
@@ -55,16 +54,16 @@ export function RenameAccountDialog({
 						value={name}
 					/>
 					<UiDialogFooter>
-						<UiPrimaryButton disabled={!trimmed} type="submit">
-							Save
-						</UiPrimaryButton>
 						<UiButton
-							className={cn(OUTLINE_PILL, "w-full")}
+							className={OUTLINE_PILL}
 							onClick={() => onOpenChange(false)}
 							type="button"
 							variant="outline"
 						>
 							Cancel
+						</UiButton>
+						<UiButton className="h-[54px] text-lg" disabled={!trimmed} type="submit">
+							Save
 						</UiButton>
 					</UiDialogFooter>
 				</form>

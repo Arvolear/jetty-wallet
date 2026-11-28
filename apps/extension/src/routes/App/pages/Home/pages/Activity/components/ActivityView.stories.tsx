@@ -127,7 +127,7 @@ export const ReleasingHeldCoins: Story = {
 export const Empty: Story = {
 	args: { activity: { ...activity, held: [], items: [], pending: [] } },
 	play: async ({ canvasElement }) => {
-		await expect(within(canvasElement).getByText("No activity yet")).toBeVisible();
+		await expect(within(canvasElement).getByText(/^No activity yet/)).toBeVisible();
 	},
 };
 

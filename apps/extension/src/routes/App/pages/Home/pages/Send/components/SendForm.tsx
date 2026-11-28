@@ -1,14 +1,16 @@
 import type { FormEvent } from "react";
 
 import { Page } from "@/common/Page";
+import { readClipboardText } from "@/helpers/clipboard";
 import { formatUnits } from "@/helpers/formatters";
-import { SECTION_LABEL } from "@/theme/surfaces";
-import { UiInput } from "@/ui/UiInput/base";
+import { FIELD_LABEL_ROW, FIELD_PILL } from "@/theme/surfaces";
+import { cn } from "@/theme/utils";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
-import { UiTextarea } from "@/ui/UiTextarea/base";
 
 import type { SendableAsset } from "../model";
 import { AssetSelector } from "./AssetSelector";
+
+const FORM_ID = "send-form";
 
 type SendFormProps = {
 	amount: string;
@@ -49,87 +51,105 @@ export function SendForm({
 		if (canContinue) onContinue();
 	};
 
+	const paste = async () => {
+		const text = await readClipboardText().catch(() => "");
+
+		if (text) onRecipientChange(text.replace(/\s/g, ""));
+	};
+
 	return (
-		<Page back={{ label: "Back", to: "/app" }} title="Send">
+		<Page
+			back={{ label: "Back", to: "/app" }}
+			footer={
+				assets.length === 0 ? undefined : (
+					<UiPrimaryButton disabled={!canContinue} form={FORM_ID} type="submit">
+						{isPreparing ? "Checking…" : "Continue"}
+					</UiPrimaryButton>
+				)
+			}
+			title="Send"
+		>
 			{assets.length === 0 ? (
-				<p className="text-muted-foreground px-6 py-10 text-center text-sm">
-					No assets to send yet. The balance may still be syncing, so reopen this screen once the
-					balance shows on the home screen.
+				<p className="mx-auto max-w-[279px] pt-3 text-center text-lg text-balance opacity-50">
+					No tokens to send yet. If the balance is still syncing, come back once it shows on the
+					home screen.
 				</p>
 			) : (
-				<form className="flex flex-col gap-5 px-6 pt-1 pb-6" onSubmit={handleSubmit}>
-					<div className="flex flex-col gap-1.5">
-						<span className={SECTION_LABEL}>Asset</span>
+				<form className="flex flex-col gap-4 px-6 pt-3 pb-6" id={FORM_ID} onSubmit={handleSubmit}>
+					<div className="flex flex-col gap-2">
+						<span className={FIELD_LABEL_ROW}>
+							<span className="uppercase opacity-50">Asset</span>
+						</span>
 						<AssetSelector assets={assets} onSelect={onSelectAsset} selected={selectedAsset} />
 					</div>
 
-					<div className="flex flex-col gap-1.5">
-						<label className={SECTION_LABEL} htmlFor="send-recipient">
-							Recipient address
+					<div className="flex flex-col gap-2">
+						<label className={FIELD_LABEL_ROW} htmlFor="send-recipient">
+							<span className="uppercase opacity-50">Recipient address</span>
 						</label>
-						<UiTextarea
-							autoComplete="off"
-							className="resize-none font-mono text-sm leading-[22px] break-all"
-							id="send-recipient"
-							onChange={(event) => onRecipientChange(event.target.value.replace(/\s/g, ""))}
-							onKeyDown={(event) => {
-								if (event.key !== "Enter") return;
+						<div className={cn(FIELD_PILL, "relative")}>
+							<textarea
+								autoComplete="off"
+								className="placeholder:text-jetty-paper/50 field-sizing-content min-h-12 w-full resize-none bg-transparent py-[13px] pr-[76px] pl-6 font-mono text-sm leading-[22px] break-all outline-none placeholder:font-sans placeholder:text-base"
+								id="send-recipient"
+								onChange={(event) => onRecipientChange(event.target.value.replace(/\s/g, ""))}
+								onKeyDown={(event) => {
+									if (event.key !== "Enter") return;
 
-								event.preventDefault();
-								event.currentTarget.form?.requestSubmit();
-							}}
-							placeholder="Liquid address"
-							rows={1}
-							spellCheck={false}
-							value={recipient}
-						/>
+									event.preventDefault();
+									event.currentTarget.form?.requestSubmit();
+								}}
+								placeholder="Liquid address"
+								rows={1}
+								spellCheck={false}
+								value={recipient}
+							/>
+							<button
+								className="bg-jetty-ink border-jetty-line hover:bg-jetty-line absolute top-3 right-3 rounded-2xl border px-3 py-1 text-xs font-bold transition-colors"
+								onClick={() => void paste()}
+								type="button"
+							>
+								Paste
+							</button>
+						</div>
 					</div>
 
-					<div className="flex flex-col gap-1.5">
-						<div className="flex items-center justify-between gap-2">
-							<label className={SECTION_LABEL} htmlFor="send-amount">
+					<div className="flex flex-col gap-2">
+						<div className={FIELD_LABEL_ROW}>
+							<label className="uppercase opacity-50" htmlFor="send-amount">
 								Amount
 							</label>
 							{selectedAsset ? (
-								<div className="flex items-center gap-2 pr-4">
-									<span className="text-muted-foreground text-[13px]">
-										Balance: {formatUnits(selectedAsset.amount, selectedAsset.decimals)}{" "}
-										{selectedAsset.symbol}
+								<span className="flex items-center gap-2">
+									<span className="opacity-50">
+										Balance: {formatUnits(selectedAsset.amount, selectedAsset.decimals)}
 									</span>
 									<button
-										className="text-primary text-[13px] font-medium uppercase transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-50"
+										className="text-jetty-orange font-bold uppercase transition-[filter] hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-50"
 										disabled={maxDisabled}
 										onClick={onMax}
 										type="button"
 									>
 										{isEstimatingMax ? "Max…" : "Max"}
 									</button>
-								</div>
+								</span>
 							) : null}
 						</div>
-						<div className="relative">
-							<UiInput
+						<div className={cn(FIELD_PILL, "gap-2.5 px-6")}>
+							<input
 								autoComplete="off"
-								className="pr-20"
+								className="placeholder:text-jetty-paper/50 h-12 min-w-0 flex-1 bg-transparent outline-none"
 								id="send-amount"
 								inputMode="decimal"
 								onChange={(event) => onAmountChange(event.target.value)}
 								placeholder="0.0"
 								value={amount}
 							/>
-							{selectedAsset ? (
-								<span className="text-muted-foreground pointer-events-none absolute inset-y-0 right-6 flex items-center text-base">
-									{selectedAsset.symbol}
-								</span>
-							) : null}
+							{selectedAsset ? <span className="opacity-50">{selectedAsset.symbol}</span> : null}
 						</div>
 					</div>
 
-					{error ? <p className="text-destructive px-4 text-sm break-words">{error}</p> : null}
-
-					<UiPrimaryButton className="mt-1" disabled={!canContinue} type="submit">
-						{isPreparing ? "Checking…" : "Continue"}
-					</UiPrimaryButton>
+					{error ? <p className="text-jetty-red px-4 text-sm break-words">{error}</p> : null}
 				</form>
 			)}
 		</Page>

@@ -12,26 +12,36 @@ type PageHeaderProps = {
 	aside?: ReactNode;
 };
 
+/** The round outlined control beside a centred title, as the back button. */
+export const HEADER_BUTTON =
+	"glass glass-strong hover:bg-jetty-paper/5 flex size-8 shrink-0 items-center justify-center rounded-full transition-colors";
+
 export function PageHeader({ back, title, aside }: PageHeaderProps) {
+	const heading =
+		typeof title === "string" ? (
+			<h1 className="truncate text-[22px] font-medium">{title}</h1>
+		) : (
+			title
+		);
+
+	if (!back) {
+		return (
+			<header className="flex shrink-0 items-center gap-3 px-6 pt-[23px] pb-3">
+				<div className="flex min-w-0 flex-1 items-center gap-2">{heading}</div>
+				{aside}
+			</header>
+		);
+	}
+
+	const { label, ...link } = back;
+
 	return (
-		<header className="flex shrink-0 items-center gap-3 px-6 pt-[23px] pb-3">
-			{back && (
-				<Link
-					{...back}
-					aria-label={back.label}
-					className="bg-card hover:bg-secondary flex size-10 shrink-0 items-center justify-center rounded-full transition-colors"
-				>
-					<HugeiconsIcon icon={ArrowLeft01Icon} size={18} />
-				</Link>
-			)}
-			<div className="flex min-w-0 flex-1 items-center gap-2">
-				{typeof title === "string" ? (
-					<h1 className="truncate text-lg font-medium">{title}</h1>
-				) : (
-					title
-				)}
-			</div>
-			{aside}
+		<header className="grid shrink-0 grid-cols-[32px_1fr_32px] items-center gap-3 px-6 pt-[23px] pb-3">
+			<Link {...link} aria-label={label} className={HEADER_BUTTON}>
+				<HugeiconsIcon icon={ArrowLeft01Icon} size={16} />
+			</Link>
+			<div className="flex min-w-0 items-center justify-center gap-2">{heading}</div>
+			{aside ?? <span />}
 		</header>
 	);
 }
