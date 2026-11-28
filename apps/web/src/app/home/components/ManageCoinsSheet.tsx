@@ -171,7 +171,7 @@ export function ManageCoinsSheet({ open, onOpenChange }: OverlayProps) {
 					{done ? (
 						<div className="flex flex-col gap-4">
 							<div className="flex items-center gap-3">
-								<CheckCircle2Icon className="size-5 text-emerald-500" />
+								<CheckCircle2Icon className="text-jetty-green size-5" />
 								<div className="flex flex-col">
 									<span className="text-sm font-medium">
 										{mode === "merge" ? "Coins merged" : "Coin split"}

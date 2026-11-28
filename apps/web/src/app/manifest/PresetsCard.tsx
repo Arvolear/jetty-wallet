@@ -72,7 +72,7 @@ export function PresetsCard({
 					</span>
 				</div>
 				{chainId !== LIQUID_REGTEST_CHAIN_ID && (
-					<div className="flex flex-wrap items-center gap-3 text-sm text-amber-600 dark:text-amber-500">
+					<div className="text-jetty-yellow flex flex-wrap items-center gap-3 text-sm">
 						<span>The dapp is on {network}, so these would go out there.</span>
 						<Button
 							variant="outline"

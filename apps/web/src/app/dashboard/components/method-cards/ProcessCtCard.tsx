@@ -75,9 +75,7 @@ export function ProcessCtCard() {
 				value={pubkey}
 			/>
 
-			{keyProblem === undefined ? null : (
-				<p className="text-xs text-amber-600 dark:text-amber-500">{keyProblem}</p>
-			)}
+			{keyProblem === undefined ? null : <p className="text-jetty-yellow text-xs">{keyProblem}</p>}
 
 			{spending ? (
 				<TextAreaField

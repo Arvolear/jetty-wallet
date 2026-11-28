@@ -82,7 +82,7 @@ export function AutoLoadCard() {
 									className={
 										entry.ok
 											? "text-muted-foreground mt-1 break-all"
-											: "mt-1 break-all text-amber-600 dark:text-amber-400"
+											: "text-jetty-yellow mt-1 break-all"
 									}
 								>
 									{entry.outcome}

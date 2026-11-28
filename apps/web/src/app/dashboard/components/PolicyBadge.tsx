@@ -4,11 +4,11 @@ import type { MethodState } from "../lib/method-state";
 
 const METHOD_STATE_META: Record<MethodState, { className: string; label: string }> = {
 	silent: {
-		className: "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+		className: "border-jetty-green/40 bg-jetty-green/10 text-jetty-green",
 		label: "silent",
 	},
 	"needs-approval": {
-		className: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+		className: "border-jetty-yellow/40 bg-jetty-yellow/10 text-jetty-yellow",
 		label: "needs approval",
 	},
 	unsupported: {

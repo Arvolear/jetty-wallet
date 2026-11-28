@@ -36,7 +36,7 @@ import {
 } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
 import { UiCopyCard } from "@/ui/UiCopyButton";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
 import { LiquidBalanceHeadline } from "./LiquidBalanceHeadline";
@@ -195,11 +195,7 @@ function LiquidActivityBody({
 
 	if (count === 0) {
 		if (feed.isLoading) {
-			return (
-				<div className="text-muted-foreground flex items-center justify-center gap-2 py-6 text-sm">
-					<UiSpinner className="size-4" /> Loading…
-				</div>
-			);
+			return <UiPageSpinner className="py-6" />;
 		}
 
 		if (feed.error) {
@@ -256,11 +252,7 @@ function LiquidActivityBody({
 				})}
 			</div>
 
-			{feed.isLoadingMore ? (
-				<div className="text-muted-foreground flex items-center justify-center gap-2 py-3 text-xs">
-					<UiSpinner className="size-3" /> Loading…
-				</div>
-			) : null}
+			{feed.isLoadingMore ? <UiPageSpinner className="py-3" /> : null}
 
 			<LiquidTxDetailSheet
 				chain={chain}

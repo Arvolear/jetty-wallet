@@ -1,11 +1,11 @@
 import { LIQUID_IDENTITY_CURVE, type WalletClient } from "@jetty/appkit-injected-adapter";
 import { useQuery } from "@tanstack/react-query";
 
+import { DEFAULT_IDENTITY } from "@/lib/liquid";
+
 import { deriveDataStatus, type DataStatus } from "./status";
 
 export const JETTY_IDENTITY_QUERY_KEY = ["jetty", "identity"] as const;
-
-export const DEFAULT_IDENTITY = "ssh://jetty@localhost";
 
 export type JettyIdentity = {
 	publicKey: string;

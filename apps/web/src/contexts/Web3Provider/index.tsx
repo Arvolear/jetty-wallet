@@ -17,7 +17,7 @@ createAppKit({
 	adapters: [new JettyAdapter()],
 	networks: liquidNetworks,
 	defaultNetwork: liquidTestnet,
-	projectId: "41f8085dc01ff1ca42c6efcb2c12c169",
+	projectId: "d944ffeb0e1da2b4759b3fae611522ed",
 	metadata: {
 		name: "Jetty Wallet Liquid Dapp",
 		description: "Jetty Wallet browser extension Liquid Wallet RPC test dapp",

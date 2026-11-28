@@ -213,7 +213,7 @@ function RequestCard({
 				</dl>
 
 				{!hasProvider ? (
-					<p className="text-sm text-amber-600 dark:text-amber-500">
+					<p className="text-jetty-yellow text-sm">
 						window.jetty is not present on this page. Load the Jetty Wallet extension, then reload
 						this tab.
 					</p>

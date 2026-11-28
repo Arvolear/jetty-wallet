@@ -5,8 +5,8 @@ import {
 import { useState } from "react";
 
 import { useJettyContext } from "@/contexts/Web3Provider/JettyProvider";
+import { DEFAULT_IDENTITY, DEFAULT_KDF_INFO } from "@/lib/liquid";
 
-import { DEFAULT_IDENTITY, DEFAULT_KDF_INFO } from "../../lib/constants";
 import { useMethodState } from "../../lib/method-state";
 import { useRpcCall } from "../../lib/useRpcCall";
 import { CallButton } from "../CallButton";

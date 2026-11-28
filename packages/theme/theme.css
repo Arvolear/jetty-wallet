@@ -1,0 +1,135 @@
+@font-face {
+	font-family: "Satoshi";
+	src: url("./fonts/Satoshi-Regular.woff2") format("woff2");
+	font-weight: 400;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Satoshi";
+	src: url("./fonts/Satoshi-Medium.woff2") format("woff2");
+	font-weight: 500;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Satoshi";
+	src: url("./fonts/Satoshi-Bold.woff2") format("woff2");
+	font-weight: 700;
+	font-style: normal;
+	font-display: swap;
+}
+
+@font-face {
+	font-family: "Satoshi";
+	src: url("./fonts/Satoshi-LightItalic.woff2") format("woff2");
+	font-weight: 300;
+	font-style: italic;
+	font-display: swap;
+}
+
+@theme {
+	--color-jetty-orange: #ff5400;
+	--color-jetty-ink: #030303;
+	--color-jetty-paper: #faf7f4;
+	--color-jetty-line: rgb(250 247 244 / 0.1);
+	--color-jetty-red: #ff6878;
+	--color-jetty-green: #43d69b;
+	--color-jetty-yellow: #fee253;
+	--color-jetty-blue: #83adff;
+
+	/* Satoshi's line height in the designs, instead of Tailwind's 1.5. */
+	--leading-normal: 1.35;
+	--text-xs--line-height: 1.35;
+	--text-sm--line-height: 1.35;
+	--text-base--line-height: 1.35;
+	--text-lg--line-height: 1.35;
+	--text-xl--line-height: 1.35;
+	--text-2xl--line-height: 1.35;
+}
+
+/* Figma glass: frost 4, depth 20, dispersion 50. Refraction would need an SVG filter. */
+:root {
+	--glass-edge: linear-gradient(
+		135deg,
+		rgb(255 255 255 / 0.2),
+		rgb(255 255 255 / 0.08) 40%,
+		rgb(255 255 255 / 0.06) 60%,
+		rgb(255 255 255 / 0.14)
+	);
+	--glass-edge-strong: linear-gradient(
+		135deg,
+		rgb(255 255 255 / 0.55),
+		rgb(127 136 156 / 0.35) 40%,
+		rgb(127 136 156 / 0.2) 60%,
+		rgb(255 255 255 / 0.35)
+	);
+	--glass-edge-focus: linear-gradient(135deg, rgb(255 255 255 / 0.85), rgb(165 169 179 / 0.6));
+	--glass-edge-invalid: linear-gradient(var(--color-jetty-red), var(--color-jetty-red));
+}
+
+@utility glass {
+	position: relative;
+	backdrop-filter: blur(4px) saturate(140%);
+
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		pointer-events: none;
+	}
+
+	&::before {
+		padding: 1px;
+		background: var(--glass-edge);
+		mask:
+			linear-gradient(#000 0 0) content-box,
+			linear-gradient(#000 0 0);
+		mask-composite: exclude;
+	}
+
+	&::after {
+		box-shadow:
+			inset 1px 1px 1px rgb(255 255 255 / 0.08),
+			inset 2px 2px 2px -1px rgb(126 200 255 / 0.14),
+			inset -2px -2px 2px -1px rgb(255 140 90 / 0.12),
+			inset 0 0 8px rgb(255 255 255 / 0.04);
+	}
+
+	&:is(:focus-visible, :has(:focus-visible))::before {
+		background: var(--glass-edge-focus);
+	}
+
+	&:is([aria-invalid="true"], :has([aria-invalid="true"]))::before {
+		background: var(--glass-edge-invalid);
+	}
+}
+
+/* The brighter rim the design gives to the home screen's action pills. */
+@utility glass-strong {
+	--glass-edge: var(--glass-edge-strong);
+}
+
+/* For <input> and <textarea>, which cannot draw pseudo-elements: a see-through field with a flat rim and the glass sheen. */
+@utility glass-input {
+	border: 1px solid rgb(255 255 255 / 0.12);
+	background: transparent;
+	backdrop-filter: blur(4px) saturate(140%);
+	box-shadow:
+		inset 1px 1px 1px rgb(255 255 255 / 0.08),
+		inset 2px 2px 2px -1px rgb(126 200 255 / 0.14),
+		inset -2px -2px 2px -1px rgb(255 140 90 / 0.12),
+		inset 0 0 8px rgb(255 255 255 / 0.04);
+
+	&:focus-visible {
+		border-color: rgb(255 255 255 / 0.6);
+	}
+
+	&[aria-invalid="true"] {
+		border-color: var(--color-jetty-red);
+	}
+}

@@ -9,14 +9,6 @@ function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
 	return <SheetPrimitive.Root data-slot="sheet" {...props} />;
 }
 
-function SheetTrigger({ ...props }: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
-	return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
-}
-
-function SheetClose({ ...props }: React.ComponentProps<typeof SheetPrimitive.Close>) {
-	return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
-}
-
 function SheetOverlay({
 	className,
 	...props
@@ -34,7 +26,7 @@ function SheetOverlay({
 }
 
 const sheetVariants = cva(
-	"fixed z-50 flex flex-col gap-6 bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10 transition ease-in-out data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=closed]:animate-out data-[state=closed]:duration-200",
+	"fixed z-50 flex flex-col gap-6 border-jetty-line bg-popover text-popover-foreground shadow-[0_12px_40px_rgb(0_0_0/0.6)] transition ease-in-out data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=closed]:animate-out data-[state=closed]:duration-200",
 	{
 		variants: {
 			side: {
@@ -124,12 +116,10 @@ function SheetDescription({
 
 export {
 	Sheet,
-	SheetClose,
 	SheetContent,
 	SheetDescription,
 	SheetFooter,
 	SheetHeader,
 	SheetOverlay,
 	SheetTitle,
-	SheetTrigger,
 };

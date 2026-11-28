@@ -151,7 +151,7 @@ function ConnectedHero() {
 
 					<div className="flex items-center gap-2">
 						<span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-							<span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
+							<span className="bg-jetty-green size-2 rounded-full" aria-hidden="true" />
 							Connected
 						</span>
 						<Tooltip>

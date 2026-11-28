@@ -21,7 +21,7 @@ function Spinner({
 function PageSpinner({ className }: { className?: string }) {
 	return (
 		<div className={cn("flex size-full items-center justify-center", className)}>
-			<Spinner />
+			<Spinner className="size-6" />
 		</div>
 	);
 }

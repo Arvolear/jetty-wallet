@@ -8,14 +8,14 @@ export function ResultPanel({ result }: { result: CallResult | null }) {
 			className={
 				result.ok
 					? "bg-muted rounded-md p-3"
-					: "rounded-md border border-red-500/30 bg-red-500/10 p-3"
+					: "border-jetty-red/30 bg-jetty-red/10 rounded-md border p-3"
 			}
 		>
 			<p
 				className={
 					result.ok
 						? "text-muted-foreground mb-1 text-xs font-medium"
-						: "mb-1 text-xs font-medium text-red-600"
+						: "text-jetty-red mb-1 text-xs font-medium"
 				}
 			>
 				{result.ok ? "Result" : "Error"}

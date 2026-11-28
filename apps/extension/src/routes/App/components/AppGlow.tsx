@@ -1,4 +1,4 @@
-import glow from "../pages/Home/assets/glow.svg";
+import glow from "@jetty/theme/glow.svg";
 
 export function AppGlow() {
 	return (

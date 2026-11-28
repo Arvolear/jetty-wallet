@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 import { EmptyState } from "@/common/EmptyState";
 import type { ConnectedDappView } from "@/core/dapp-sessions/model";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 export function ConnectedDappRows({
 	className = "flex flex-col",
@@ -18,7 +19,7 @@ export function ConnectedDappRows({
 	row: (dapp: ConnectedDappView, key: string) => ReactNode;
 }) {
 	if (isLoading) {
-		return <ListMessage>Loading connected dapps…</ListMessage>;
+		return <UiPageSpinner className="py-6" />;
 	}
 
 	if (isError) {
@@ -42,8 +43,4 @@ export function ConnectedDappRows({
 	}
 
 	return <div className={className}>{dapps.map((dapp) => row(dapp, dapp.sessionId))}</div>;
-}
-
-function ListMessage({ children }: { children: ReactNode }) {
-	return <p className="text-muted-foreground px-3 py-6 text-center text-sm">{children}</p>;
 }

@@ -45,6 +45,7 @@
 		"@hugeicons/core-free-icons": "^4.2.0",
 		"@hugeicons/react": "^1.1.6",
 		"@jetty/smplx-compiler": "workspace:*",
+		"@jetty/theme": "workspace:*",
 		"@jetty/tx-manifest": "workspace:*",
 		"@jetty/wallet-rpc": "workspace:*",
 		"@noble/hashes": "1.8.0",

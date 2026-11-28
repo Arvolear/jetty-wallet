@@ -16,7 +16,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { useJettyContext } from "@/contexts/Web3Provider/JettyProvider";
-import { DEFAULT_IDENTITY_CHALLENGE, DEFAULT_IDENTITY_URI } from "@/lib/liquid";
+import { DEFAULT_IDENTITY_CHALLENGE, DEFAULT_IDENTITY } from "@/lib/liquid";
 
 import { ResultField, TextAreaField } from "./fields";
 import { useAsyncAction } from "./useAsyncAction";
@@ -46,7 +46,7 @@ export function ProveIdentityDialog({ open, onOpenChange }: OverlayProps) {
 			wallet.signIdentity({
 				challenge: challenge.trim(),
 				curve: LIQUID_IDENTITY_CURVE,
-				identity: DEFAULT_IDENTITY_URI,
+				identity: DEFAULT_IDENTITY,
 			}),
 		);
 		if (result.ok) toast.success("Identity proven");
@@ -60,7 +60,7 @@ export function ProveIdentityDialog({ open, onOpenChange }: OverlayProps) {
 					<DialogTitle>Prove identity</DialogTitle>
 					<DialogDescription>
 						Signs a challenge with the identity key for{" "}
-						<code className="text-xs">{DEFAULT_IDENTITY_URI}</code>.
+						<code className="text-xs">{DEFAULT_IDENTITY}</code>.
 					</DialogDescription>
 				</DialogHeader>
 

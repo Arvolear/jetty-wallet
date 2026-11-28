@@ -17,7 +17,7 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import { useJettyContext } from "@/contexts/Web3Provider/JettyProvider";
-import { DEFAULT_IDENTITY_URI, DEFAULT_KDF_INFO } from "@/lib/liquid";
+import { DEFAULT_IDENTITY, DEFAULT_KDF_INFO } from "@/lib/liquid";
 
 import { ResultField, TextField } from "./fields";
 import { useAsyncAction } from "./useAsyncAction";
@@ -26,7 +26,7 @@ type OverlayProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function DeriveSharedSecretDialog({ open, onOpenChange }: OverlayProps) {
 	const { wallet } = useJettyContext();
-	const [identity, setIdentity] = useState(DEFAULT_IDENTITY_URI);
+	const [identity, setIdentity] = useState(DEFAULT_IDENTITY);
 	const [index, setIndex] = useState("0");
 	const [theirPublicKey, setTheirPublicKey] = useState("");
 	const [kdfInfo, setKdfInfo] = useState(DEFAULT_KDF_INFO);
@@ -40,7 +40,7 @@ export function DeriveSharedSecretDialog({ open, onOpenChange }: OverlayProps) {
 		onOpenChange(next);
 		if (!next) {
 			window.setTimeout(() => {
-				setIdentity(DEFAULT_IDENTITY_URI);
+				setIdentity(DEFAULT_IDENTITY);
 				setIndex("0");
 				setTheirPublicKey("");
 				setKdfInfo(DEFAULT_KDF_INFO);

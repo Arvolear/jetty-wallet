@@ -7,6 +7,7 @@ import { requestBackground } from "@/core/extension-rpc";
 import { hostOf } from "@/helpers/formatters";
 import { cn } from "@/theme/utils.ts";
 import { UiCheckbox } from "@/ui/UiCheckbox";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import type {
 	DappConnectAccount,
@@ -92,7 +93,7 @@ export function DappConnectConfirmation({ data, onConfirm, onDecline }: Props) {
 			}
 		>
 			<ConfirmationSection title="Accounts">
-				{loadingAccounts && <SectionMessage>Loading accounts…</SectionMessage>}
+				{loadingAccounts && <UiPageSpinner className="py-4" />}
 				{accountsError !== null && (
 					<SectionMessage className="text-jetty-red opacity-100">{accountsError}</SectionMessage>
 				)}

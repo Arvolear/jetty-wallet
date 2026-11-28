@@ -6,6 +6,7 @@ import type {
 	ConfirmationOutcome,
 	ConfirmationRequest,
 } from "@/helpers/background";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { DefaultConfirmation } from "./DefaultConfirmation";
 import { ConfirmationFailure, TransactionReceipt } from "./TransactionReceipt";
@@ -40,6 +41,7 @@ export function ConfirmProvider({
 	idle?: ReactNode;
 }) {
 	const [view, setView] = useState<View | null>(null);
+	const [answered, setAnswered] = useState(false);
 	const [resolver, setResolver] = useState<(decision: ConfirmationDecision) => void>(
 		() => () => {},
 	);
@@ -64,6 +66,7 @@ export function ConfirmProvider({
 	const settle = useCallback(
 		(decision: ConfirmationDecision) => {
 			resolver(decision);
+			setAnswered(true);
 			setView((current) =>
 				decision.approved && current?.request?.completes ? { ...current, busy: true } : null,
 			);
@@ -91,7 +94,11 @@ export function ConfirmProvider({
 				createPortal(
 					<div className="fixed inset-0 z-50">
 						{view === null ? (
-							idle
+							answered ? (
+								<UiPageSpinner className="bg-jetty-ink" />
+							) : (
+								idle
+							)
 						) : (
 							<ConfirmationView
 								view={view}

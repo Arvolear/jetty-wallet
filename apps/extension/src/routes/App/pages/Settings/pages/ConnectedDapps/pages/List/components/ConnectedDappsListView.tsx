@@ -11,6 +11,7 @@ import {
 } from "@/routes/App/pages/Settings/components/SettingsRow";
 import { accountTrail } from "@/routes/App/pages/Settings/components/settingsTrails";
 import { SECTION_LABEL } from "@/theme/surfaces";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 export function ConnectedDappsListView({
 	accountGroupId,
@@ -27,15 +28,14 @@ export function ConnectedDappsListView({
 }) {
 	return (
 		<Page title={<PageCrumbs current="Connected dapps" trail={accountTrail(accountGroupId)} />}>
-			<div className="flex flex-col gap-2 px-6 pt-1 pb-6">
-				<h2 className={SECTION_LABEL}>{accountName}</h2>
-				<DappRows
-					accountGroupId={accountGroupId}
-					dapps={dapps}
-					isError={isError}
-					isLoading={isLoading}
-				/>
-			</div>
+			{isLoading ? (
+				<UiPageSpinner className="pointer-events-none fixed inset-0" />
+			) : (
+				<div className="flex flex-col gap-2 px-6 pt-1 pb-6">
+					<h2 className={SECTION_LABEL}>{accountName}</h2>
+					<DappRows accountGroupId={accountGroupId} dapps={dapps} isError={isError} />
+				</div>
+			)}
 		</Page>
 	);
 }
@@ -47,11 +47,11 @@ function DappRows({
 	accountGroupId: AccountGroupId;
 	dapps: ConnectedDappView[];
 	isError: boolean;
-	isLoading: boolean;
 }) {
 	return (
 		<ConnectedDappRows
 			{...rows}
+			isLoading={false}
 			className={SETTINGS_CARD}
 			row={(dapp, key) => (
 				<Link
