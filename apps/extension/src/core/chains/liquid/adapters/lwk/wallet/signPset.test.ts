@@ -10,7 +10,6 @@ import type * as Lwk from "lwk_wasm";
 
 import { WALLET_RPC_ERROR_REASONS } from "@/core/wallet-rpc/errors";
 
-import { buildCoinControlPset } from "../../../../../../../../web/src/lib/pset";
 import type {
 	LiquidUtxoSnapshot,
 	LiquidWalletAccount,
@@ -39,12 +38,7 @@ async function exerciseSigning() {
 	const fixtureDirectory = new URL("lwk/lwk_wasm/test_data/update_with_mnemonic/", root);
 	const text = async (name: string) =>
 		(await readFile(new URL(name, fixtureDirectory), "utf8")).trim();
-	const require = createRequire(import.meta.url);
-	const liquidjs = require(
-		require.resolve("liquidjs-lib", {
-			paths: [new URL("apps/web/", root).pathname],
-		}),
-	);
+	const liquidjs = createRequire(import.meta.url)("liquidjs-lib");
 	const resources: { free(): void }[] = [];
 	const own = <T extends { free(): void }>(value: T): T => {
 		resources.push(value);
@@ -73,13 +67,28 @@ async function exerciseSigning() {
 			(utxo) => BigInt(utxo.amount) > 1000n,
 		)!;
 		const destination = own(own(wollet.address(10)).address()).toString();
-		const request = buildCoinControlPset({
-			inputs: [coin],
-			outputAmounts: [BigInt(coin.amount) - 1000n],
-			feeSats: 1000n,
-			destinationAddress: destination,
-			policyAssetHex: rawAssetId,
-		});
+		// Built the way a dapp builds a coin-control PSET: one wallet coin in, the fee explicit.
+		const dappPset = (amounts: bigint[]) => {
+			const { blindingKey, scriptPubKey } = liquidjs.address.fromConfidential(destination);
+			const pset = liquidjs.Creator.newPset({
+				inputs: [new liquidjs.CreatorInput(coin.txid, coin.vout)],
+				outputs: [
+					...amounts.map(
+						(amount) =>
+							new liquidjs.CreatorOutput(rawAssetId, Number(amount), scriptPubKey, blindingKey, 0),
+					),
+					new liquidjs.CreatorOutput(rawAssetId, 1000),
+				],
+			});
+
+			for (const input of pset.inputs) {
+				input.requiredHeightLocktime = undefined;
+				input.requiredTimeLocktime = undefined;
+			}
+
+			return { pset: pset.toBase64(), signInputs: [{ address: coin.address, index: 0 }] };
+		};
+		const request = dappPset([BigInt(coin.amount) - 1000n]);
 		const callerPset = liquidjs.Pset.fromBase64(request.pset);
 		callerPset.inputs[0]!.sighashType = 130;
 		const params = parseLiquidSignPsetParams({
@@ -127,13 +136,7 @@ async function exerciseSigning() {
 		expect(own(signedPset.extractTx()).toString()).toBe(own(reviewed.extractTx()).toString());
 		expect(signedPset.inputs().map((input) => own(input).sighash())).toEqual([130]);
 
-		const mixedRequest = buildCoinControlPset({
-			inputs: [coin],
-			outputAmounts: [BigInt(coin.amount) - 3000n, 1000n, 1000n],
-			feeSats: 1000n,
-			destinationAddress: destination,
-			policyAssetHex: rawAssetId,
-		});
+		const mixedRequest = dappPset([BigInt(coin.amount) - 3000n, 1000n, 1000n]);
 		const mixedPset = liquidjs.Pset.fromBase64(mixedRequest.pset);
 		mixedPset.outputs[2]!.blindingPubkey = undefined;
 		mixedPset.outputs[2]!.blinderIndex = undefined;

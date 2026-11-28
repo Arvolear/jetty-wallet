@@ -1,15 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
 
-import "@/localization";
-
 import "./popup.css";
 import { initPegasusTransport } from "@webext-pegasus/transport/popup";
 import React from "react";
 import { createRoot } from "react-dom/client";
 
+import { AppErrorBoundary } from "@/common/AppErrorBoundary";
 import { ConfirmProvider } from "@/common/Confirmation";
-import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { initGlobalErrorReporting } from "@/core/report";
 import { prepareSurface } from "@/helpers/surface";
 import { router } from "@/routes/router";

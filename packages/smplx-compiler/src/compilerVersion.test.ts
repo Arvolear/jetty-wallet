@@ -22,7 +22,7 @@ describe("the compiler version the wallet claims", () => {
 	it("reads the submodule of this repository rather than another copy", () => {
 		const workspace = readFileSync(join(repositoryRoot, "package.json"), "utf8");
 
-		expect(JSON.parse(workspace).name).toBe("jetty-wallet-workspace");
+		expect(JSON.parse(workspace).name).toBe("jetty-wallet");
 	});
 
 	it("matches the version the submodule's workspace pins", () => {

@@ -4,7 +4,7 @@ import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
 import type { PluginOption } from "vite";
 
-const rootDir = process.cwd();
+const rootDir = path.resolve(import.meta.dirname, "..");
 
 const EXCLUDED_PLUGIN_HINTS = ["web-extension", "checker", "visualizer"];
 
@@ -29,7 +29,7 @@ const config: StorybookConfig = {
 		name: "@storybook/react-vite",
 		options: {},
 	},
-	stories: ["../apps/extension/src/**/*.stories.@(ts|tsx)"],
+	stories: ["../src/**/*.stories.@(ts|tsx)"],
 	addons: ["@storybook/addon-vitest"],
 	core: {
 		disableTelemetry: true,

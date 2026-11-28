@@ -4,14 +4,12 @@ import { initPegasusTransport } from "@webext-pegasus/transport/popup";
 import React from "react";
 import { createRoot } from "react-dom/client";
 
-import "@/localization";
-
 import "./notification.css";
 
 import type { PegasusMsgProtocolMap } from "@/background";
+import { AppErrorBoundary } from "@/common/AppErrorBoundary";
 import { ConfirmProvider } from "@/common/Confirmation";
 import { PreparingConfirmation } from "@/common/Confirmation/PreparingConfirmation";
-import { AppErrorBoundary } from "@/components/AppErrorBoundary";
 import { processCtConfirmationRenderer } from "@/core/chains/liquid/application/methods/processConfidentialTransaction/ProcessCtConfirmation";
 import { sendTransferConfirmationRenderer } from "@/core/chains/liquid/application/methods/sendTransfer/SendTransferConfirmation";
 import { signIdentityConfirmationRenderer } from "@/core/chains/liquid/application/methods/signIdentity/SignIdentityConfirmation";

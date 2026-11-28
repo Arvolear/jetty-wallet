@@ -1,6 +1,5 @@
 {
 	"name": "@jetty/theme",
-	"version": "1.0.0",
 	"private": true,
 	"description": "Jetty's fonts, colours and glass surfaces, shared by the extension and the demo dapp.",
 	"type": "module",

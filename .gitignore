@@ -30,3 +30,6 @@ playwright-report/
 # Config files
 .webextrc
 .webextrc.*
+
+# Local agent tooling
+.claude/

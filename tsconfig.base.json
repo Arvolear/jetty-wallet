@@ -1,7 +1,6 @@
 {
 	"compilerOptions": {
 		"incremental": true,
-		"tsBuildInfoFile": "node_modules/.cache/tsbuildinfo.json",
 
 		"target": "ESNext",
 		"lib": ["DOM", "DOM.Iterable", "ESNext"],
@@ -18,16 +17,9 @@
 		"resolveJsonModule": true,
 		"skipLibCheck": true,
 
-		"paths": {
-			"@/*": ["./apps/extension/src/*"],
-			"@config": ["./apps/extension/src/config.ts"],
-			"@public": ["./apps/extension/public"]
-		},
-
 		"strict": true,
 		"noUnusedLocals": true,
 		"noUnusedParameters": true,
 		"noFallthroughCasesInSwitch": true
-	},
-	"include": ["apps/extension/src", "apps/extension/package.json", ".storybook"]
+	}
 }
