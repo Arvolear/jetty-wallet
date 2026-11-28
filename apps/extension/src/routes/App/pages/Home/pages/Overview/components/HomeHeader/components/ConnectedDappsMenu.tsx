@@ -3,7 +3,13 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { ConnectedDappsList, useConnectedDapps } from "@/routes/App/components/ConnectedDapps";
 import { useHome } from "@/routes/App/pages/Home/HomeContext";
-import { UiDropdownMenu, UiDropdownMenuContent, UiDropdownMenuTrigger } from "@/ui/UiDropdownMenu";
+import {
+	UiDropdownMenu,
+	UiDropdownMenuContent,
+	UiDropdownMenuGroup,
+	UiDropdownMenuLabel,
+	UiDropdownMenuTrigger,
+} from "@/ui/UiDropdownMenu";
 
 export function ConnectedDappsMenu() {
 	const { accountGroup } = useHome();
@@ -24,16 +30,18 @@ export function ConnectedDappsMenu() {
 				) : null}
 			</UiDropdownMenuTrigger>
 			<UiDropdownMenuContent align="end" className="min-w-72">
-				<p className="px-3 pt-1.5 pb-1 text-[13px] uppercase opacity-50">Connected dapps</p>
-				<div className="max-h-80 overflow-y-auto">
-					<ConnectedDappsList
-						dapps={dapps}
-						isError={isError}
-						isLoading={isLoading}
-						onRevoke={revoke}
-						revokingKey={revokingKey}
-					/>
-				</div>
+				<UiDropdownMenuGroup>
+					<UiDropdownMenuLabel>Connected dapps</UiDropdownMenuLabel>
+					<div className="max-h-80 overflow-y-auto">
+						<ConnectedDappsList
+							dapps={dapps}
+							isError={isError}
+							isLoading={isLoading}
+							onRevoke={revoke}
+							revokingKey={revokingKey}
+						/>
+					</div>
+				</UiDropdownMenuGroup>
 			</UiDropdownMenuContent>
 		</UiDropdownMenu>
 	);

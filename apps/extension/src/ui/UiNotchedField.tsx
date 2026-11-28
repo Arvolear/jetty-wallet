@@ -12,7 +12,6 @@ import { cn } from "@/theme/utils";
 export const NOTCHED_INPUT =
 	"placeholder:text-jetty-paper/50 aria-invalid:text-jetty-red min-w-0 flex-1 bg-transparent text-base outline-none disabled:opacity-50";
 
-/** A glass pill whose label rises onto the rim once the field is focused or filled, or always when raised. */
 export function UiNotchedField({
 	children,
 	className,
@@ -54,7 +53,6 @@ export function UiNotchedField({
 	);
 }
 
-/** A text field in a notched pill, its label doubling as the placeholder until it rises. */
 export function UiNotchedInput({
 	className,
 	id,

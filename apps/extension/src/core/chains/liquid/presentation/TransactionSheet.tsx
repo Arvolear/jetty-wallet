@@ -1,23 +1,19 @@
-import { CheckmarkCircle02Icon, Copy01Icon, LinkSquare02Icon } from "@hugeicons/core-free-icons";
+import { LinkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { type ReactNode, useRef } from "react";
 
+import { GLASS_CARD, ROW_DIVIDER } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
-import { UiButtonVariants } from "@/ui/UiButton/base";
-import { UiCopyButton } from "@/ui/UiCopyButton";
+import { UiCopyCard } from "@/ui/UiCopyButton";
 import { UiDrawer, UiDrawerContent, UiDrawerHeader, UiDrawerTitle } from "@/ui/UiDrawer";
-import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
+import { OUTLINE_LINK } from "@/ui/UiPrimaryButton";
 
-const SHEET_CARD = "glass bg-jetty-ink/60 flex flex-col rounded-2xl";
-
-/** The padding and rhythm shared by every bottom sheet. */
 export const SHEET_BODY = "flex min-h-0 flex-col gap-6 overflow-y-auto px-6 pt-6 pb-6";
 
 export type TransactionSheetContent = {
 	actions?: ReactNode;
 	copies: { label: string; note?: string; value: string }[];
 	explorerUrl: string | null;
-	/** The amount and its ticker, as "+0.2413 L-BTC". */
 	headline: string;
 	icon: IconSvgElement;
 	rows: { label: string; value: ReactNode }[];
@@ -73,7 +69,6 @@ export function TransactionSheet({
 	);
 }
 
-/** The amount large and the ticker beside it in grey. */
 function Headline({ text }: { text: string }) {
 	const space = text.lastIndexOf(" ");
 	const amount = space === -1 ? text : text.slice(0, space);
@@ -89,13 +84,12 @@ function Headline({ text }: { text: string }) {
 	);
 }
 
-/** A glass card of label and value rows. */
 export function SheetRows({ rows }: { rows: { label: string; value: ReactNode }[] }) {
 	return (
-		<dl className={SHEET_CARD}>
+		<dl className={cn(GLASS_CARD, "flex flex-col")}>
 			{rows.map(({ label, value }, at) => (
 				<div
-					className="border-jetty-line flex min-h-[50px] items-center gap-3 border-b px-4 py-3 text-base last:border-b-0"
+					className={cn(ROW_DIVIDER, "flex min-h-[50px] items-center gap-3 px-4 py-3 text-base")}
 					// oxlint-disable-next-line react/no-array-index-key -- labels repeat, as with two assets received
 					key={`${label}:${at}`}
 				>
@@ -107,15 +101,9 @@ export function SheetRows({ rows }: { rows: { label: string; value: ReactNode }[
 	);
 }
 
-/** An outline pill that opens a page in a new tab, as an explorer link. */
 export function SheetLink({ children, href }: { children: ReactNode; href: string }) {
 	return (
-		<a
-			className={cn(UiButtonVariants({ variant: "outline" }), OUTLINE_PILL, "w-full")}
-			href={href}
-			rel="noreferrer"
-			target="_blank"
-		>
+		<a className={cn(OUTLINE_LINK, "w-full")} href={href} rel="noreferrer" target="_blank">
 			<HugeiconsIcon icon={LinkSquare02Icon} size={18} />
 			{children}
 		</a>
@@ -126,26 +114,7 @@ export function SheetCopy({ label, note, value }: { label: string; note?: string
 	return (
 		<div className="flex flex-col gap-2">
 			<span className="px-4 text-base opacity-50">{label}</span>
-			<UiCopyButton
-				className={cn(
-					SHEET_CARD,
-					"hover:bg-jetty-paper/5 flex-row items-start gap-3 px-4 py-3 text-left transition-colors",
-				)}
-				value={value}
-			>
-				{(copied) => (
-					<>
-						<span className="min-w-0 flex-1 font-mono text-sm leading-[22px] break-all">
-							{value}
-						</span>
-						<HugeiconsIcon
-							className="mt-[3px] shrink-0 opacity-50"
-							icon={copied ? CheckmarkCircle02Icon : Copy01Icon}
-							size={16}
-						/>
-					</>
-				)}
-			</UiCopyButton>
+			<UiCopyCard value={value} />
 			{note ? <p className="text-muted-foreground px-4 text-sm">{note}</p> : null}
 		</div>
 	);

@@ -12,7 +12,6 @@ import type { PegasusMsgProtocolMap } from "@/background";
 import { ConfirmProvider } from "@/common/Confirmation";
 import { PreparingConfirmation } from "@/common/Confirmation/PreparingConfirmation";
 import { AppErrorBoundary } from "@/components/AppErrorBoundary";
-import { ThemeProvider } from "@/contexts/ThemeProvider";
 import { processCtConfirmationRenderer } from "@/core/chains/liquid/application/methods/processConfidentialTransaction/ProcessCtConfirmation";
 import { sendTransferConfirmationRenderer } from "@/core/chains/liquid/application/methods/sendTransfer/SendTransferConfirmation";
 import { signIdentityConfirmationRenderer } from "@/core/chains/liquid/application/methods/signIdentity/SignIdentityConfirmation";
@@ -52,13 +51,11 @@ const confirmationRenderers = [
 createRoot(rootElement).render(
 	<React.StrictMode>
 		<AppErrorBoundary>
-			<ThemeProvider>
-				<QueryClientProvider client={queryClient}>
-					<ConfirmProvider renderers={confirmationRenderers} idle={<PreparingConfirmation />}>
-						<ActionsHandler messageBus={messageBus} />
-					</ConfirmProvider>
-				</QueryClientProvider>
-			</ThemeProvider>
+			<QueryClientProvider client={queryClient}>
+				<ConfirmProvider renderers={confirmationRenderers} idle={<PreparingConfirmation />}>
+					<ActionsHandler messageBus={messageBus} />
+				</ConfirmProvider>
+			</QueryClientProvider>
 		</AppErrorBoundary>
 	</React.StrictMode>,
 );

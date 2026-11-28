@@ -16,7 +16,7 @@ i18n.use(initReactI18next).init({
 	lng: locale,
 	resources,
 	interpolation: {
-		escapeValue: false, // not needed for react as it escapes by default
+		escapeValue: false,
 	},
 	returnNull: false,
 });

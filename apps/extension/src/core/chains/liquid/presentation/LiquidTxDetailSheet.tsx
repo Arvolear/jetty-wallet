@@ -5,7 +5,7 @@ import type {
 	PortfolioViewActivity,
 	PortfolioViewAsset,
 } from "@/core/chains/application/PortfolioView";
-import { formatUnits } from "@/helpers/formatters";
+import { formatAmount } from "@/helpers/formatters";
 
 import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
 import { liquidExplorerTxUrl } from "./liquidExplorerTxUrl";
@@ -39,7 +39,7 @@ export function LiquidTxDetailSheet({
 						{ label: "Transaction ID", value: item.id },
 					],
 					explorerUrl: liquidExplorerTxUrl(chain, item.id),
-					headline: `${isSent ? "−" : "+"}${formatUnits(item.amount, token.decimals)} ${token.symbol}`,
+					headline: `${isSent ? "−" : "+"}${formatAmount(item.amount, token.decimals)} ${token.symbol}`,
 					icon: isSent ? ArrowUpRight01Icon : ArrowDownLeft01Icon,
 					rows: [
 						{ label: "Direction", value: <span className="capitalize">{item.direction}</span> },
@@ -47,7 +47,7 @@ export function LiquidTxDetailSheet({
 						{ label: "Date", value: item.date },
 						{
 							label: "Network fee",
-							value: item.fee === null ? "—" : `${formatUnits(item.fee, L_BTC_DECIMALS)} L-BTC`,
+							value: item.fee === null ? "—" : `${formatAmount(item.fee, L_BTC_DECIMALS)} L-BTC`,
 						},
 					],
 				}

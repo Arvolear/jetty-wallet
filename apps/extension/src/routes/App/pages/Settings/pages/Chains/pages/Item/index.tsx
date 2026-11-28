@@ -6,7 +6,7 @@ import { showSuccess } from "@/core/feedback";
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
 import { useChains } from "@/routes/App/pages/Home/HomeContext/hooks/useChains";
 import { useChainActions } from "@/routes/App/pages/Settings/hooks/useChainActions";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { ChainItemView } from "./components/ChainItemView";
 import { Route } from "./route";
@@ -18,11 +18,7 @@ export function ChainItemPage() {
 	const navigate = useNavigate();
 
 	if (isLoading) {
-		return (
-			<div className="flex size-full items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner />;
 	}
 
 	const chain = chains.find((candidate) => candidate.id === chainId);

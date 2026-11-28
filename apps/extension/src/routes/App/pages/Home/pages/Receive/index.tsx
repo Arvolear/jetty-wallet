@@ -1,4 +1,4 @@
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { useHome } from "../../HomeContext";
 import { ReceiveView } from "./components/ReceiveView";
@@ -9,11 +9,7 @@ export function ReceivePage() {
 	const query = useReceiveAddress({ accountGroupId: accountGroup.id, chainId: chain.id });
 
 	if (query.isPending) {
-		return (
-			<div className="flex size-full items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner />;
 	}
 
 	if (query.isError || !query.data) {

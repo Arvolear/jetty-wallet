@@ -2,9 +2,7 @@ import {
 	Alert02Icon,
 	ArrowDownLeft01Icon,
 	ArrowUpRight01Icon,
-	CheckmarkCircle02Icon,
 	Clock01Icon,
-	Copy01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -26,7 +24,7 @@ import type {
 	PortfolioViewActivityFeed,
 	PortfolioViewAsset,
 } from "@/core/chains/application/PortfolioView";
-import { activityDay, activityTime, formatUnits, groupThousands } from "@/helpers/formatters";
+import { activityDay, activityTime, formatAmount } from "@/helpers/formatters";
 import { HideAmountsToggle } from "@/routes/App/components/HideAmountsToggle";
 import {
 	LIST_AMOUNT,
@@ -37,7 +35,7 @@ import {
 	SECTION_LABEL,
 } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
-import { UiCopyButton } from "@/ui/UiCopyButton";
+import { UiCopyCard } from "@/ui/UiCopyButton";
 import { UiSpinner } from "@/ui/UiSpinner";
 
 import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
@@ -63,26 +61,12 @@ export function LiquidAssetView({
 					<HideAmountsToggle label="Balance" />
 					<LiquidBalanceHeadline maxSize={36} native={token} withSymbol={false} />
 				</div>
-				<UiCopyButton
-					className="bg-jetty-ink/50 hover:bg-jetty-paper/5 flex items-center gap-3 rounded-2xl py-3 pr-4 pl-3 text-left transition-colors"
+				<UiCopyCard
+					className="bg-jetty-ink/50 items-center pl-3"
+					label="Asset ID"
+					textClassName="text-xs opacity-40"
 					value={token.id}
-				>
-					{(copied) => (
-						<>
-							<span
-								aria-label="Asset ID"
-								className="min-w-0 flex-1 font-mono text-xs break-all opacity-40"
-							>
-								{token.id}
-							</span>
-							<HugeiconsIcon
-								className="shrink-0 opacity-70"
-								icon={copied ? CheckmarkCircle02Icon : Copy01Icon}
-								size={16}
-							/>
-						</>
-					)}
-				</UiCopyButton>
+				/>
 				{(token.metadata as LiquidAssetMetadata).verified ? null : (
 					<p className="text-muted-foreground text-center text-[13px]">{UNLISTED_ASSET_NOTE}</p>
 				)}
@@ -319,7 +303,7 @@ function LiquidActivityRow({
 			<div className="flex shrink-0 flex-col items-end gap-1">
 				<p className={cn(LIST_AMOUNT, "text-base leading-[22px]")}>
 					{isSent ? "−" : "+"}
-					{groupThousands(formatUnits(item.amount, decimals))} {symbol}
+					{formatAmount(item.amount, decimals)} {symbol}
 				</p>
 				{item.timestamp !== null && <p className={LIST_SUBTITLE}>{activityTime(item.timestamp)}</p>}
 			</div>

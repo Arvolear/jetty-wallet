@@ -7,7 +7,7 @@ import { WALLET_METHOD_PRESENTATION } from "@/core/extension-background/dapp-aut
 import { DappAvatar } from "@/routes/App/components/ConnectedDapps/DappAvatar";
 import { SETTINGS_CARD, SETTINGS_CHIP } from "@/routes/App/pages/Settings/components/SettingsRow";
 import { connectedDappsTrail } from "@/routes/App/pages/Settings/components/settingsTrails";
-import { LIST_SUBTITLE, SECTION_LABEL } from "@/theme/surfaces";
+import { LIST_SUBTITLE, ROW_DIVIDER, SECTION_LABEL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
 import { UiDangerButton } from "@/ui/UiPrimaryButton";
 import { UiSwitch } from "@/ui/UiSwitch";
@@ -50,23 +50,17 @@ export function ConnectedDappItemView({
 					<DappAvatar className="mb-2 size-16" seed={dapp.url ?? dapp.label} />
 					<p className="max-w-full truncate text-xl font-medium">{dapp.label}</p>
 					<p className={cn(LIST_SUBTITLE, "max-w-full")}>
-						{dapp.url ?? "WalletConnect"} · {accountName}
+						{dapp.url ?? dapp.label} · {accountName}
 					</p>
 				</div>
 
-				{dapp.transport === "walletconnect" ? (
-					<p className={cn(SETTINGS_CARD, "p-4 text-sm opacity-70")}>
-						Connected through WalletConnect, so every request opens a confirmation.
-					</p>
-				) : (
-					<MethodPolicy dapp={dapp} onToggleMethod={onToggleMethod} settingMethod={settingMethod} />
-				)}
+				<MethodPolicy dapp={dapp} onToggleMethod={onToggleMethod} settingMethod={settingMethod} />
 			</div>
 		</Page>
 	);
 }
 
-const METHOD_ROW = "border-jetty-line flex items-center gap-3 border-b px-4 py-3 last:border-b-0";
+const METHOD_ROW = cn(ROW_DIVIDER, "flex items-center gap-3 px-4 py-3");
 
 function MethodText({ label, description }: { label: string; description: string }) {
 	return (

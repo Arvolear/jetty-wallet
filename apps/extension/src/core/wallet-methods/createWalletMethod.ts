@@ -122,7 +122,6 @@ export function createWalletMethod<
 	return Object.assign(handler, { id });
 }
 
-/** What the outcome screen can still say once the details are out of reach. */
 function plainReceipt(result: unknown): TransactionReceiptData {
 	const txid = (result as { txid?: unknown } | undefined)?.txid;
 

@@ -7,7 +7,6 @@ import clock from "../assets/clock.svg";
 const ACTION =
 	"glass glass-strong bg-jetty-ink/35 flex flex-1 items-end justify-center gap-1 rounded-full px-1 pt-[11px] pb-[13px] text-[15px] leading-5 font-medium transition-colors hover:bg-jetty-paper/5";
 
-/** `waiting` adds the Activity action, badged with how many transactions are still pending. */
 export function QuickActions({ assetId, waiting }: { assetId?: string; waiting?: number }) {
 	return (
 		<div className="flex gap-1">

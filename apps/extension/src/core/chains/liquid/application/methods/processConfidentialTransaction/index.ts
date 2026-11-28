@@ -61,7 +61,6 @@ const SMPLX_NETWORKS: Record<string, string> = {
 	testnet: "liquid-testnet",
 };
 
-/** The contract toolchain for one network: what a review compiles with and a signed action is built by. */
 export type LiquidContractTools = {
 	compiler: ReviewDependencies["compiler"];
 	estimateFee: (

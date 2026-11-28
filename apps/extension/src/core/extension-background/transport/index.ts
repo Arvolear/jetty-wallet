@@ -64,7 +64,6 @@ export function setupBackgroundTransport(): BackgroundTransport {
 	return { eventBus, messageBus };
 }
 
-/** Serves the wallet's own pages. Dapps reach the wallet through the page port instead. */
 export function registerPopupRpc(
 	messageBus: BackgroundMessageBus,
 	handlers: RequestHandlerMap,

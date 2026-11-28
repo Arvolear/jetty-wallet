@@ -1,7 +1,7 @@
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
 import { useChains } from "@/routes/App/pages/Home/HomeContext/hooks/useChains";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { ChainListView } from "./components/ChainListView";
 
@@ -9,11 +9,7 @@ export function ChainListPage() {
 	const { chains, isLoading } = useChains();
 
 	if (isLoading) {
-		return (
-			<div className="flex size-full items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner />;
 	}
 
 	return <ChainListView groups={groupChains(chains)} />;

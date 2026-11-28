@@ -1,4 +1,3 @@
-/** Warns that an input mints an asset. Amounts arrive labelled; an unproven one is undefined. */
 export function issuanceNote(
 	position: number,
 	issuance: { minted?: string; reissues: boolean; tokens?: string },

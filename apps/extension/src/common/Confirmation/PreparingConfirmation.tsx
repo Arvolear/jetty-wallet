@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { AppLoader } from "@/common/AppLoader";
 import { UiSpinner } from "@/ui/UiSpinner";
 
-// Quick requests, and the moment before the window closes after an answer, get a plain spinner.
 const SHOW_AFTER_MS = 1000;
 
 export function PreparingConfirmation() {

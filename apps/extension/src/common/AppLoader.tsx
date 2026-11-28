@@ -25,7 +25,6 @@ function Glows() {
 	);
 }
 
-/** The full-screen wait, as while a dapp request is prepared: the J turning between two glows. */
 export function AppLoader({ label }: { label?: string }) {
 	return (
 		<output
@@ -40,7 +39,6 @@ export function AppLoader({ label }: { label?: string }) {
 	);
 }
 
-/** The full-screen failure, on the loader's glows, with a way to try again. */
 export function AppError({ children, title }: { children: ReactNode; title: string }) {
 	return (
 		<div className={`${SCREEN} gap-8 px-6 text-center`} role="alert">

@@ -41,7 +41,6 @@ function parseIntInRange(value: string, min: number, max: number): number | unde
 
 export type LiquidChainSettingsProps = {
 	chain: LiquidChainRecord;
-	/** Fields that open the first section, as the new network's name. */
 	lead?: ReactNode;
 	onChange: (chain: LiquidChainRecord) => void;
 };

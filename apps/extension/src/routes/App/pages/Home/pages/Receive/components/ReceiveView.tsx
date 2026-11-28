@@ -10,9 +10,8 @@ import QRCode from "react-qr-code";
 import { Page } from "@/common/Page";
 import { SEGMENTED_LIST, SEGMENTED_TAB } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
-import { UiButtonVariants } from "@/ui/UiButton/base";
 import { UiCopyButton } from "@/ui/UiCopyButton";
-import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
+import { OUTLINE_LINK } from "@/ui/UiPrimaryButton";
 import { UiTabs, UiTabsContent, UiTabsList, UiTabsTrigger } from "@/ui/UiTabs/base";
 import { UiTooltip, UiTooltipContent, UiTooltipProvider, UiTooltipTrigger } from "@/ui/UiTooltip";
 
@@ -61,10 +60,7 @@ function AddressPanel({ address, tab }: { address: string; tab: Tab }) {
 
 function CopyAddress({ address }: { address: string }) {
 	return (
-		<UiCopyButton
-			className={cn(UiButtonVariants({ variant: "outline" }), OUTLINE_PILL, "w-full gap-2.5")}
-			value={address}
-		>
+		<UiCopyButton className={cn(OUTLINE_LINK, "w-full gap-2.5")} value={address}>
 			{(copied) => (
 				<>
 					<HugeiconsIcon icon={copied ? CheckmarkCircle02Icon : Copy01Icon} size={20} />

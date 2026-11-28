@@ -2,8 +2,8 @@ import type { FormEvent } from "react";
 
 import { Page } from "@/common/Page";
 import { readClipboardText } from "@/helpers/clipboard";
-import { formatUnits } from "@/helpers/formatters";
-import { FIELD_LABEL_ROW, FIELD_PILL } from "@/theme/surfaces";
+import { formatAmount } from "@/helpers/formatters";
+import { FIELD_LABEL_ROW, FIELD_PILL, SECTION_LABEL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
@@ -77,15 +77,13 @@ export function SendForm({
 			) : (
 				<form className="flex flex-col gap-4 px-6 pt-3 pb-6" id={FORM_ID} onSubmit={handleSubmit}>
 					<div className="flex flex-col gap-2">
-						<span className={FIELD_LABEL_ROW}>
-							<span className="uppercase opacity-50">Asset</span>
-						</span>
+						<span className={SECTION_LABEL}>Asset</span>
 						<AssetSelector assets={assets} onSelect={onSelectAsset} selected={selectedAsset} />
 					</div>
 
 					<div className="flex flex-col gap-2">
-						<label className={FIELD_LABEL_ROW} htmlFor="send-recipient">
-							<span className="uppercase opacity-50">Recipient address</span>
+						<label className={SECTION_LABEL} htmlFor="send-recipient">
+							Recipient address
 						</label>
 						<div className={cn(FIELD_PILL, "relative")}>
 							<textarea
@@ -122,7 +120,7 @@ export function SendForm({
 							{selectedAsset ? (
 								<span className="flex items-center gap-2">
 									<span className="opacity-50">
-										Balance: {formatUnits(selectedAsset.amount, selectedAsset.decimals)}
+										Balance: {formatAmount(selectedAsset.amount, selectedAsset.decimals)}
 									</span>
 									<button
 										className="text-jetty-orange font-bold uppercase transition-[filter] hover:brightness-125 disabled:cursor-not-allowed disabled:opacity-50"

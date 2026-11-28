@@ -22,12 +22,10 @@ const NOTIFICATION_SETTLE_MS = 200;
 const UNLOCK_PRIORITY = 1;
 
 export type ConfirmationResponder = {
-	/** Opens the window at once; a request still being prepared shows as a spinner until it settles. */
 	confirm: <TResult = unknown>(
 		request: ConfirmationRequest | Promise<ConfirmationRequest>,
 		complete?: ConfirmationCompletion,
 	) => Promise<ConfirmationDecision<TResult>>;
-	/** Resolves once the wallet is unlocked or the queued unlock prompt is dismissed. */
 	waitForUnlock: () => Promise<void>;
 	cancelAll: () => void;
 };

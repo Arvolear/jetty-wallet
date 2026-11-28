@@ -47,11 +47,7 @@ export function connectedAccountGroupIdsForOrigin(
 	accountModel: AccountModelState,
 	origin: string,
 ): string[] {
-	const session = registry.findDappSession(accountModel, {
-		now: Date.now(),
-		origin,
-		transport: "injected",
-	});
+	const session = registry.findDappSession(accountModel, { now: Date.now(), origin });
 
 	return session ? [...session.scope.accountGroupIds] : [];
 }

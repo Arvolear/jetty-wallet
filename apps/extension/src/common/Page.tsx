@@ -12,7 +12,6 @@ type PageHeaderProps = {
 	aside?: ReactNode;
 };
 
-/** The round outlined control beside a centred title, as the back button. */
 export const HEADER_BUTTON =
 	"glass glass-strong hover:bg-jetty-paper/5 flex size-8 shrink-0 items-center justify-center rounded-full transition-colors";
 
@@ -46,7 +45,6 @@ export function PageHeader({ back, title, aside }: PageHeaderProps) {
 	);
 }
 
-/** The trail of screens above this one, as SETTINGS > NETWORKS > LIQUID. */
 export function PageCrumbs({
 	current,
 	trail,

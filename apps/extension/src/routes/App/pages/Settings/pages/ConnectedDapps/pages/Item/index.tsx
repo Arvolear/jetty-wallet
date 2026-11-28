@@ -1,8 +1,8 @@
 import { Navigate } from "@tanstack/react-router";
 
-import { connectedDappKey, useConnectedDapps } from "@/routes/App/components/ConnectedDapps";
+import { useConnectedDapps } from "@/routes/App/components/ConnectedDapps";
 import { useSelectedAccount } from "@/routes/App/pages/Home/HomeContext/hooks/useSelectedAccount";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { ConnectedDappItemView } from "./components/ConnectedDappItemView";
 import { Route } from "./route";
@@ -14,18 +14,14 @@ export function ConnectedDappItemPage() {
 		useConnectedDapps(accountGroupId);
 
 	if (accounts.isLoading || isLoading) {
-		return (
-			<div className="flex size-full items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner />;
 	}
 
 	const account = accounts.accountGroups.find((group) => group.id === accountGroupId);
 
 	if (!account) return <Navigate replace to="/app/settings" />;
 
-	const dapp = dapps.find((candidate) => connectedDappKey(candidate) === dappKey);
+	const dapp = dapps.find((candidate) => candidate.sessionId === dappKey);
 
 	if (!dapp) {
 		return (
@@ -42,7 +38,7 @@ export function ConnectedDappItemPage() {
 			accountGroupId={account.id}
 			accountName={account.name}
 			dapp={dapp}
-			isRevoking={revokingKey === connectedDappKey(dapp)}
+			isRevoking={revokingKey === dapp.sessionId}
 			onRevoke={() => revoke(dapp)}
 			onToggleMethod={(method, silent) => setMethodSilent(dapp, method, silent)}
 			settingMethod={settingMethod}

@@ -1,7 +1,6 @@
 import { cn } from "@/theme/utils.ts";
 import { UiAvatar } from "@/ui/UiAvatar";
 
-/** A seeded mulberry32, so each account always draws the same avatar. */
 function randomFromSeed(seed: string) {
 	let state = 0;
 
@@ -20,7 +19,6 @@ function randomFromSeed(seed: string) {
 
 type GlassPattern = "ribs" | "rings";
 
-/** A warm glow seen through glass, its light, pattern and tint varied by the seed. */
 function avatarStyle(seed: string, pattern: GlassPattern) {
 	const random = randomFromSeed(seed);
 	const x = random(40, 75);
@@ -41,7 +39,6 @@ function avatarStyle(seed: string, pattern: GlassPattern) {
 	};
 }
 
-/** Accounts show vertical ribs and dapps show rings, so the two never look alike. */
 export function GlassAvatar({
 	className,
 	pattern,

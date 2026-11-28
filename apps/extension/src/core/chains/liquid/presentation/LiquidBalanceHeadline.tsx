@@ -1,4 +1,4 @@
-import { formatUnits, groupThousands } from "@/helpers/formatters";
+import { formatAmount } from "@/helpers/formatters";
 import { HIDDEN_AMOUNT, useHiddenAmounts } from "@/store/amounts";
 
 /** The popup's content width, and Satoshi's average glyph width in em for the number and symbol. */
@@ -18,9 +18,7 @@ export function LiquidBalanceHeadline({
 	native: { amount: bigint; decimals: number; symbol: string };
 }) {
 	const hidden = useHiddenAmounts((state) => state.hidden);
-	const amount = hidden
-		? HIDDEN_AMOUNT
-		: groupThousands(formatUnits(native.amount, native.decimals));
+	const amount = hidden ? HIDDEN_AMOUNT : formatAmount(native.amount, native.decimals);
 	const symbolWidth = withSymbol
 		? native.symbol.length * SYMBOL_SIZE_PX * SYMBOL_GLYPH_EM + GAP_PX
 		: 0;

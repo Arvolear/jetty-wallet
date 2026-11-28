@@ -3,9 +3,7 @@ import type { ReactNode } from "react";
 
 import { IN_TAB, openInTab } from "@/helpers/surface";
 import { UnlockMark } from "@/routes/LocalAuth/UnlockMark";
-import { cn } from "@/theme/utils";
-import { UiButtonVariants } from "@/ui/UiButton/base";
-import { PRIMARY_LAYOUT, PrimaryArrow, OUTLINE_PILL } from "@/ui/UiPrimaryButton";
+import { PrimaryArrow, primaryLink } from "@/ui/UiPrimaryButton";
 
 import { OnboardingGlow } from "../../components/Onboarding";
 
@@ -21,11 +19,7 @@ function OnboardingLink({
 }) {
 	return (
 		<Link
-			className={cn(
-				UiButtonVariants({ size: "cta", variant: outline ? "outline" : "default" }),
-				PRIMARY_LAYOUT,
-				outline && OUTLINE_PILL,
-			)}
+			className={primaryLink(outline)}
 			search={{ mode }}
 			to="/auth/create"
 			onClick={(event) => {

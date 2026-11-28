@@ -2,7 +2,7 @@ import { Navigate } from "@tanstack/react-router";
 
 import { useConnectedDapps } from "@/routes/App/components/ConnectedDapps";
 import { useSelectedAccount } from "@/routes/App/pages/Home/HomeContext/hooks/useSelectedAccount";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { ConnectedDappsListView } from "./components/ConnectedDappsListView";
 import { Route } from "./route";
@@ -13,11 +13,7 @@ export function ConnectedDappsListPage() {
 	const { dapps, isError, isLoading } = useConnectedDapps(accountGroupId);
 
 	if (accounts.isLoading) {
-		return (
-			<div className="flex size-full items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner />;
 	}
 
 	const account = accounts.accountGroups.find((group) => group.id === accountGroupId);

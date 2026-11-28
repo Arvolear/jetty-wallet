@@ -1,23 +1,16 @@
-import {
-	Copy01Icon,
-	RefreshIcon,
-	Tick02Icon,
-	ViewIcon,
-	ViewOffIcon,
-} from "@hugeicons/core-free-icons";
+import { RefreshIcon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { type ReactNode, useMemo, useState } from "react";
 
-import { MnemonicDisplayGrid } from "@/common/MnemonicGrid";
+import { MnemonicActions, MnemonicDisplayGrid, PHRASE_ICON_BUTTON } from "@/common/MnemonicGrid";
 import { keyManagerSecretMaterial } from "@/core/key-manager/secret-material";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
-import { UiPrimaryButton, OUTLINE_PILL } from "@/ui/UiPrimaryButton";
+import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { OnboardingBack, OnboardingFooter } from "../../../../../components/Onboarding";
 import { useAuthCreateContext } from "../../../index";
-import { useCopyToClipboard } from "../hooks/useCopyToClipboard";
 
 const CREATE_STEPS = ["reveal", "verify"] as const;
 type CreateStep = (typeof CREATE_STEPS)[number];
@@ -89,44 +82,28 @@ function RevealStep({
 	onRegenerate: () => void;
 }) {
 	const [hidden, setHidden] = useState(false);
-	const { copied, copy } = useCopyToClipboard();
 
 	return (
 		<>
 			<MnemonicDisplayGrid words={words} hidden={hidden} />
 
 			<OnboardingFooter>
-				<div className="flex gap-1">
-					<UiButton
-						type="button"
-						variant="outline"
-						className={cn(OUTLINE_PILL, "flex-1 justify-start gap-2.5 px-6")}
-						onClick={async () => {
-							if (await copy(mnemonic)) onCopied();
-						}}
-					>
-						<HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} size={20} />
-						{copied ? "Phrase copied" : "Copy phrase"}
-					</UiButton>
-					<UiButton
-						type="button"
-						variant="outline"
-						aria-label={hidden ? "Show phrase" : "Hide phrase"}
-						className={cn(OUTLINE_PILL, "w-[54px]")}
-						onClick={() => setHidden((value) => !value)}
-					>
-						<HugeiconsIcon icon={hidden ? ViewOffIcon : ViewIcon} size={20} />
-					</UiButton>
+				<MnemonicActions
+					phrase={mnemonic}
+					hidden={hidden}
+					onToggleHidden={() => setHidden((value) => !value)}
+					onCopied={onCopied}
+				>
 					<UiButton
 						type="button"
 						variant="outline"
 						aria-label="New phrase"
-						className={cn(OUTLINE_PILL, "w-[54px]")}
+						className={PHRASE_ICON_BUTTON}
 						onClick={onRegenerate}
 					>
 						<HugeiconsIcon icon={RefreshIcon} size={20} />
 					</UiButton>
-				</div>
+				</MnemonicActions>
 				<UiPrimaryButton type="button" disabled={!hasCopied} onClick={onNext}>
 					I saved the phrase
 				</UiPrimaryButton>

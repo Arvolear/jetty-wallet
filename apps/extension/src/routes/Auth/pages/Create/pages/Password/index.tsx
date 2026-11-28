@@ -19,7 +19,6 @@ import { useAuthCreateContext } from "../../index";
 
 type PasswordForm = { passphrase: string; confirmPassphrase: string };
 
-/** A password rule: a dot while pending, a tick once met, red once broken. */
 function Rule({ met, broken, children }: { met: boolean; broken: boolean; children: string }) {
 	return (
 		<li

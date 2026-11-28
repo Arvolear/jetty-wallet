@@ -35,12 +35,10 @@ export function formatTimeAgo(timestamp: number, now: number = Date.now()): stri
 	return `${Math.floor(hours / 24)}d ago`;
 }
 
-/** Whole days between an activity entry and now, by calendar day. */
 function daysAgo(at: dayjs.Dayjs, now: number): number {
 	return dayjs(now).startOf("day").diff(at.startOf("day"), "day");
 }
 
-/** The group an activity entry falls in: Today, Yesterday, Last week, then its month. */
 export function activityDay(timestamp: number, now: number = Date.now()): string {
 	const at = handleTimestamp(timestamp);
 	const days = daysAgo(at, now);
@@ -52,7 +50,6 @@ export function activityDay(timestamp: number, now: number = Date.now()): string
 	return at.format(at.year() === dayjs(now).year() ? "MMMM" : "MMMM YYYY");
 }
 
-/** When an activity entry happened, as "Today at 14:07" or "Feb 2 at 14:07". */
 export function activityTime(timestamp: number, now: number = Date.now()): string {
 	const at = handleTimestamp(timestamp);
 	const days = daysAgo(at, now);
@@ -101,7 +98,6 @@ export function formatUnits(amount: bigint | string, decimals: number) {
 	return fraction ? `${sign}${whole}.${fraction}` : `${sign}${whole}`;
 }
 
-/** Groups the whole part of a formatted amount with commas, for display only. */
 export function groupThousands(amount: string) {
 	const [whole, fraction] = amount.split(".");
 	const grouped = whole.replace(/\B(?=(\d{3})+$)/gu, ",");
@@ -129,4 +125,18 @@ export function parseUnits(value: string, decimals: number): string | null {
 	const digits = `${whole}${fraction.padEnd(decimals, "0")}`;
 
 	return digits.replace(/^0+(?=\d)/u, "");
+}
+
+export function formatAmount(amount: bigint | string, decimals: number): string {
+	return groupThousands(formatUnits(amount, decimals));
+}
+
+export function hostOf(url: string | undefined): string | undefined {
+	if (!url) return undefined;
+
+	try {
+		return new URL(url).host || undefined;
+	} catch {
+		return undefined;
+	}
 }

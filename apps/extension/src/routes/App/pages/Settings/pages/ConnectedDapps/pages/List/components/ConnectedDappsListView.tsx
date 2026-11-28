@@ -40,10 +40,6 @@ export function ConnectedDappsListView({
 	);
 }
 
-function pluralize(count: number, noun: string): string {
-	return `${count} ${noun}${count === 1 ? "" : "s"}`;
-}
-
 function DappRows({
 	accountGroupId,
 	...rows
@@ -64,14 +60,7 @@ function DappRows({
 					params={{ accountGroupId, dappKey: key }}
 					to="/app/settings/account/$accountGroupId/connected-dapps/$dappKey"
 				>
-					<DappIdentity
-						className="flex-1"
-						dapp={dapp}
-						secondary={[
-							pluralize(dapp.methods.length, "method"),
-							pluralize(dapp.chains.length, "network"),
-						].join(" · ")}
-					/>
+					<DappIdentity className="flex-1" dapp={dapp} />
 					<SettingsRowArrow />
 				</Link>
 			)}

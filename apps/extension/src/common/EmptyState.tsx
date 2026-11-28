@@ -1,6 +1,5 @@
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 
-/** A quiet placeholder for a list with nothing in it yet, or one that failed to load. */
 export function EmptyState({
 	icon,
 	note,

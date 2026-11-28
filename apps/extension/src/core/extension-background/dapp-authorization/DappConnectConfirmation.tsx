@@ -1,13 +1,10 @@
 import { useEffect, useState } from "react";
 
 import type { ConfirmationRenderer } from "@/common/Confirmation";
-import {
-	ConfirmationActions,
-	ConfirmationLayout,
-	hostOf,
-} from "@/common/Confirmation/ConfirmationLayout";
-import { ConfirmationSection } from "@/common/Confirmation/ConfirmationParts";
+import { ConfirmationActions, ConfirmationLayout } from "@/common/Confirmation/ConfirmationLayout";
+import { CARD_ROW, ConfirmationSection } from "@/common/Confirmation/ConfirmationParts";
 import { requestBackground } from "@/core/extension-rpc";
+import { hostOf } from "@/helpers/formatters";
 import { cn } from "@/theme/utils.ts";
 import { UiCheckbox } from "@/ui/UiCheckbox";
 
@@ -78,7 +75,7 @@ export function DappConnectConfirmation({ data, onConfirm, onDecline }: Props) {
 		<ConfirmationLayout
 			origin={data.origin}
 			network={data.networks.join(", ")}
-			title={`Connect to ${hostOf(data.origin)}`}
+			title={`Connect to ${hostOf(data.origin) ?? data.origin}`}
 			statement="The dapp sees the accounts you choose. Every payment and signature still needs approval."
 			footer={
 				<ConfirmationActions
@@ -149,7 +146,10 @@ function CheckRow({
 	return (
 		<label
 			htmlFor={id}
-			className="border-jetty-line hover:bg-jetty-paper/5 -mx-4 grid cursor-pointer grid-cols-[24px_1fr_auto] items-center gap-x-3 gap-y-1 border-t py-3 pr-4 pl-3 transition-colors first-of-type:border-t-0"
+			className={cn(
+				CARD_ROW,
+				"hover:bg-jetty-paper/5 grid cursor-pointer grid-cols-[24px_1fr_auto] items-center gap-x-3 gap-y-1 transition-colors",
+			)}
 		>
 			<UiCheckbox
 				id={id}

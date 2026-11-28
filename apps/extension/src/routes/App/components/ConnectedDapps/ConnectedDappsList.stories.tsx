@@ -21,19 +21,7 @@ const DAPPS: ConnectedDappView[] = [
 		},
 		methods: ["getBalance", "getWalletDescriptor", "signMessage", "signPset"],
 		sessionId: "dapp-session:1",
-		transport: "injected",
 		url: "https://app.example.org",
-	},
-	{
-		accountGroupIds: ["account-group:1"],
-		chains: [LIQUID_MAINNET],
-		events: ["accountsChanged", "chainChanged"],
-		label: "WalletConnect Demo",
-		methodPolicy: {},
-		methods: ["getBalance"],
-		topic: "0xtopic",
-		transport: "walletconnect",
-		url: "https://demo.walletconnect.example",
 	},
 ];
 

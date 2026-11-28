@@ -22,7 +22,6 @@ export function useWalletUnlock(onUnlocked?: () => void) {
 	});
 }
 
-/** A password field whose value goes to the background to be checked, then cleared once accepted. */
 export function usePasswordEntry(check: (passphrase: string) => Promise<void>) {
 	const inputRef = useRef<HTMLInputElement | null>(null);
 	const [passphrase, setPassphrase] = useState("");
@@ -120,7 +119,6 @@ export function UnlockScreen({
 	);
 }
 
-/** The password pill both unlock forms use, focused as soon as it appears. */
 export function PasswordField({
 	unlock,
 	disabled,
@@ -130,7 +128,6 @@ export function PasswordField({
 	unlock: WalletUnlock;
 	disabled: boolean;
 	onEdit?: () => void;
-	/** Leaves the error to the red rim, for screen readers only. */
 	quietError?: boolean;
 }) {
 	const hasError = unlock.error !== undefined;

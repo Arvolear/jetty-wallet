@@ -1,11 +1,12 @@
-import { Copy01Icon, LinkSquare02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
+import { LinkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { hostOf } from "@/helpers/formatters";
 import { UiButton } from "@/ui/UiButton/base";
-import { UiCopyButton } from "@/ui/UiCopyButton";
+import { UiCopyCard } from "@/ui/UiCopyButton";
 import { OUTLINE_PILL, UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
-import { ConfirmationLayout, hostOf } from "./ConfirmationLayout";
+import { ConfirmationLayout } from "./ConfirmationLayout";
 import { AmountRow, ConfirmationNote, ConfirmationSection } from "./ConfirmationParts";
 import { ShownAsset } from "./ShownAsset";
 
@@ -49,7 +50,7 @@ export function TransactionReceipt({
 	onDone: () => void;
 }) {
 	const sent = receipt.txid !== undefined;
-	const holder = origin === undefined ? "The dapp" : hostOf(origin);
+	const holder = origin === undefined ? "The dapp" : (hostOf(origin) ?? origin);
 
 	return (
 		<ConfirmationLayout
@@ -106,20 +107,7 @@ export function TransactionReceipt({
 					}
 					plain
 				>
-					<UiCopyButton
-						className="glass bg-jetty-ink/60 hover:bg-jetty-paper/5 flex items-start gap-3 rounded-2xl px-4 py-3 text-left transition-colors"
-						value={receipt.txid}
-					>
-						{(copied) => (
-							<>
-								<span className="min-w-0 flex-1 font-mono text-sm break-all">{receipt.txid}</span>
-								<HugeiconsIcon
-									icon={copied ? Tick02Icon : Copy01Icon}
-									className="mt-0.5 size-4 shrink-0 opacity-50"
-								/>
-							</>
-						)}
-					</UiCopyButton>
+					<UiCopyCard value={receipt.txid} />
 				</ConfirmationSection>
 			)}
 		</ConfirmationLayout>

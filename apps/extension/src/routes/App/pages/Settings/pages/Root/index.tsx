@@ -4,7 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { DEFAULT_AUTO_LOCK_MINUTES } from "@/core/secure-vault/application/wallet-vault/auto-lock";
 import { walletVaultClient } from "@/core/secure-vault/application/wallet-vault/client";
 import { useSelectedAccount } from "@/routes/App/pages/Home/HomeContext/hooks/useSelectedAccount";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { SettingsRootView } from "./components/SettingsRootView";
 
@@ -30,11 +30,7 @@ export function SettingsRootPage() {
 	});
 
 	if (accounts.isLoading) {
-		return (
-			<div className="flex size-full items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner />;
 	}
 
 	return (

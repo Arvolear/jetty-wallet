@@ -1,6 +1,15 @@
+import { Copy01Icon, Tick02Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import type { ComponentPropsWithRef, ReactNode } from "react";
 
+import { useCopyToClipboard } from "@/helpers/clipboard";
 import { cn } from "@/theme/utils.ts";
+import { UiButton } from "@/ui/UiButton/base";
+import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
+
+const PHRASE_CLIPBOARD_MS = 60_000;
+
+export const PHRASE_ICON_BUTTON = cn(OUTLINE_PILL, "w-[54px]");
 
 function MnemonicCell({ index, children }: { index: number; children: ReactNode }) {
 	return (
@@ -56,6 +65,48 @@ export function MnemonicInputGrid({ words, getInputProps, disabled }: MnemonicIn
 					/>
 				</MnemonicCell>
 			))}
+		</div>
+	);
+}
+
+export function MnemonicActions({
+	phrase,
+	hidden,
+	onToggleHidden,
+	onCopied,
+	children,
+}: {
+	phrase: string;
+	hidden: boolean;
+	onToggleHidden: () => void;
+	onCopied?: () => void;
+	children?: ReactNode;
+}) {
+	const { copied, copy } = useCopyToClipboard(PHRASE_CLIPBOARD_MS);
+
+	return (
+		<div className="flex gap-1">
+			<UiButton
+				type="button"
+				variant="outline"
+				className={cn(OUTLINE_PILL, "flex-1 justify-start gap-2.5 px-6")}
+				onClick={async () => {
+					if (await copy(phrase)) onCopied?.();
+				}}
+			>
+				<HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} size={20} />
+				{copied ? "Phrase copied" : "Copy phrase"}
+			</UiButton>
+			<UiButton
+				type="button"
+				variant="outline"
+				aria-label={hidden ? "Show phrase" : "Hide phrase"}
+				className={PHRASE_ICON_BUTTON}
+				onClick={onToggleHidden}
+			>
+				<HugeiconsIcon icon={hidden ? ViewOffIcon : ViewIcon} size={20} />
+			</UiButton>
+			{children}
 		</div>
 	);
 }

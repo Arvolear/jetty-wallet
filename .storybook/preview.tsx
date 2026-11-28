@@ -10,10 +10,12 @@ import {
 } from "@tanstack/react-router";
 import { type ComponentType, useState } from "react";
 
-import { ThemeProvider } from "@/contexts/ThemeProvider";
 import { AppGlow } from "@/routes/App/components/AppGlow";
 
 import { configureVaultMock, resetVaultMock, type VaultMockConfig } from "./mocks/vault";
+
+document.documentElement.classList.add("dark");
+document.documentElement.style.colorScheme = "dark";
 
 // Routes referenced by the pages. Registering them as stubs lets <Link> build
 // hrefs and <Navigate> resolve without crashing in isolation.
@@ -99,12 +101,6 @@ const withPopupFrame: Decorator = (Story, { title }) => (
 	</div>
 );
 
-const withTheme: Decorator = (Story) => (
-	<ThemeProvider>
-		<Story />
-	</ThemeProvider>
-);
-
 const withVault: Decorator = (Story, context) => {
 	resetVaultMock();
 
@@ -129,15 +125,7 @@ const preview: Preview = {
 					"Wallet",
 					["Home", "Home with bottom bar", "Asset", "Activity", "Receive", "Send"],
 					"Settings",
-					[
-						"Overview",
-						"Account",
-						"Add account",
-						"Recovery phrase",
-						"Networks",
-						"Connected dapps",
-						"Theme",
-					],
+					["Overview", "Account", "Add account", "Recovery phrase", "Networks", "Connected dapps"],
 					"Dapp requests",
 					[
 						"Connect",
@@ -163,7 +151,7 @@ const preview: Preview = {
 		},
 	},
 	// Outermost first. The story renders inside the router (innermost).
-	decorators: [withVault, withTheme, withPopupFrame, withQueryClient, withRouter],
+	decorators: [withVault, withPopupFrame, withQueryClient, withRouter],
 };
 
 export default preview;

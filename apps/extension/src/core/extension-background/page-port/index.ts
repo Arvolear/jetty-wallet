@@ -8,7 +8,6 @@ import { PAGE_PORT_NAME, parsePageRequest, type WalletReply } from "./protocol";
 export type PageRequestHandler = (params: unknown, origin: string) => Promise<unknown>;
 
 export type PagePorts = {
-	/** Sends a wallet event to every connected page. */
 	emit: (event: string, payload: unknown) => void;
 };
 

@@ -4,8 +4,6 @@ import type { ReactNode } from "react";
 import { EmptyState } from "@/common/EmptyState";
 import type { ConnectedDappView } from "@/core/dapp-sessions/model";
 
-import { connectedDappKey } from "./useConnectedDapps";
-
 export function ConnectedDappRows({
 	className = "flex flex-col",
 	dapps,
@@ -13,7 +11,6 @@ export function ConnectedDappRows({
 	isLoading,
 	row,
 }: {
-	/** The list's container, so a screen can set the rows in a card. */
 	className?: string;
 	dapps: ConnectedDappView[];
 	isError: boolean;
@@ -44,7 +41,7 @@ export function ConnectedDappRows({
 		);
 	}
 
-	return <div className={className}>{dapps.map((dapp) => row(dapp, connectedDappKey(dapp)))}</div>;
+	return <div className={className}>{dapps.map((dapp) => row(dapp, dapp.sessionId))}</div>;
 }
 
 function ListMessage({ children }: { children: ReactNode }) {

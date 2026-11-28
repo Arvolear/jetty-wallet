@@ -18,4 +18,12 @@ function Spinner({
 	);
 }
 
-export { Spinner as UiSpinner };
+function PageSpinner({ className }: { className?: string }) {
+	return (
+		<div className={cn("flex size-full items-center justify-center", className)}>
+			<Spinner />
+		</div>
+	);
+}
+
+export { PageSpinner as UiPageSpinner, Spinner as UiSpinner };

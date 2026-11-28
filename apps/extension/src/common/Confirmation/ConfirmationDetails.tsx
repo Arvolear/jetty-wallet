@@ -2,6 +2,7 @@ import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
+import { GLASS_CARD } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
 import { UiCollapsible, UiCollapsibleContent, UiCollapsibleTrigger } from "@/ui/UiCollapsible";
 
@@ -33,7 +34,7 @@ export function DetailsGroup({ title, children }: { title?: string; children: Re
 	return (
 		<div className="flex flex-col gap-2">
 			{title !== undefined && <h3 className="px-4 text-sm">{title}</h3>}
-			<div className="glass bg-jetty-ink/60 overflow-clip rounded-2xl px-4">{children}</div>
+			<div className={cn(GLASS_CARD, "overflow-clip px-4")}>{children}</div>
 		</div>
 	);
 }

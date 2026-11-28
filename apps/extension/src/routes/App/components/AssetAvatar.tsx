@@ -1,6 +1,5 @@
 import { cn } from "@/theme/utils.ts";
 
-/** A dark coin with a coloured rim, its hue fixed by the asset ID, so assets never look like account or dapp avatars. */
 export function AssetAvatar({
 	className,
 	id,

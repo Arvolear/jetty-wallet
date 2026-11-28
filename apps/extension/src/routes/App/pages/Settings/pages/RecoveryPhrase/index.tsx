@@ -4,7 +4,7 @@ import { useState } from "react";
 import { accountsClient } from "@/core/accounts/application/accounts-rpc/client";
 import { useSelectedAccount } from "@/routes/App/pages/Home/HomeContext/hooks/useSelectedAccount";
 import { usePasswordEntry } from "@/routes/LocalAuth/WalletUnlock";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { RecoveryPhraseGate } from "./components/RecoveryPhraseGate";
 import { RecoveryPhraseView } from "./components/RecoveryPhraseView";
@@ -27,11 +27,7 @@ export function SettingsRecoveryPhrasePage() {
 	});
 
 	if (accounts.isLoading) {
-		return (
-			<div className="flex size-full items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner />;
 	}
 
 	if (!account) return <Navigate replace to="/app/settings" />;

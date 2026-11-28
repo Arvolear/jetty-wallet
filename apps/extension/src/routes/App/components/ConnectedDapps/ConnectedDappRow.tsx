@@ -5,10 +5,6 @@ import { SMALL_PILL } from "@/ui/UiPrimaryButton";
 
 import { DappIdentity } from "./DappIdentity";
 
-function pluralize(count: number, noun: string): string {
-	return `${count} ${noun}${count === 1 ? "" : "s"}`;
-}
-
 export function ConnectedDappRow({
 	dapp,
 	isRevoking,
@@ -20,11 +16,7 @@ export function ConnectedDappRow({
 }) {
 	return (
 		<div className="flex items-center gap-2.5 rounded-xl px-3 py-2">
-			<DappIdentity
-				className="flex-1"
-				dapp={dapp}
-				secondary={`${pluralize(dapp.methods.length, "method")} · ${pluralize(dapp.chains.length, "network")}`}
-			/>
+			<DappIdentity className="flex-1" dapp={dapp} />
 			<UiButton
 				aria-label={`Disconnect ${dapp.label}`}
 				className={cn(SMALL_PILL, "text-jetty-red shrink-0")}

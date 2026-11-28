@@ -7,7 +7,6 @@ import { cn } from "@/theme/utils";
 import { UiButton } from "@/ui/UiButton/base";
 import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
-/** The warm glow that rises from the lower left of the onboarding screens. */
 export function OnboardingGlow({ className }: { className: string }) {
 	return (
 		<div
@@ -65,7 +64,6 @@ export function OnboardingStep({
 	);
 }
 
-/** The bottom row: a pill of actions above the step's primary button. */
 export function OnboardingFooter({ children }: { children: ReactNode }) {
 	return <div className="mt-auto flex flex-col gap-2 pt-4">{children}</div>;
 }

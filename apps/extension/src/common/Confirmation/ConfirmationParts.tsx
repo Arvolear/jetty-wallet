@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AssetAvatar } from "@/routes/App/components/AssetAvatar";
+import { FIELD_LABEL_ROW, GLASS_CARD, ROW_DIVIDER, SECTION_LABEL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 
 import type { ShownAsset } from "./ShownAsset";
@@ -13,27 +14,25 @@ export function ConfirmationSection({
 }: {
 	title: string;
 	aside?: ReactNode;
-	/** Leaves the content off the card, as the fee picker's own track. */
 	plain?: boolean;
 	children?: ReactNode;
 }) {
 	return (
 		<section className="flex flex-col gap-2">
-			<header className="flex items-center justify-between gap-2 px-4 py-0.5 text-[13px]">
+			<header className={FIELD_LABEL_ROW}>
 				<h2 className="uppercase opacity-50">{title}</h2>
 				{aside}
 			</header>
 			{children === undefined ? null : plain ? (
 				children
 			) : (
-				<div className="glass bg-jetty-ink/60 overflow-clip rounded-2xl px-4">{children}</div>
+				<div className={cn(GLASS_CARD, "overflow-clip px-4")}>{children}</div>
 			)}
 		</section>
 	);
 }
 
-/** A row on a section card, its rule running edge to edge. */
-export const CARD_ROW = "border-jetty-line -mx-4 border-t py-3 pr-4 pl-3 first:border-t-0";
+export const CARD_ROW = cn(ROW_DIVIDER, "-mx-4 py-3 pr-4 pl-3");
 
 export function AmountRow({
 	asset,
@@ -97,8 +96,13 @@ export function TextBlock({
 }) {
 	return (
 		<section className="flex flex-col gap-2">
-			<h2 className="px-4 py-0.5 text-[13px] uppercase opacity-50">{title}</h2>
-			<div className="glass bg-jetty-ink/60 max-h-38 overflow-y-auto rounded-2xl px-4 py-3 font-mono text-sm break-words whitespace-pre-wrap">
+			<h2 className={SECTION_LABEL}>{title}</h2>
+			<div
+				className={cn(
+					GLASS_CARD,
+					"max-h-38 overflow-y-auto px-4 py-3 font-mono text-sm break-words whitespace-pre-wrap",
+				)}
+			>
 				{children}
 			</div>
 			{byDapp && (

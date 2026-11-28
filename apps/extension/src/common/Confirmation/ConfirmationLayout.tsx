@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { hostOf } from "@/helpers/formatters";
 import { AppGlow } from "@/routes/App/components/AppGlow";
 import { UiButton } from "@/ui/UiButton/base";
 import { BUTTON_PAIR, OUTLINE_PILL } from "@/ui/UiPrimaryButton";
@@ -15,7 +16,6 @@ type Props = {
 	statementByDapp?: string;
 	children?: ReactNode;
 	footer: ReactNode;
-	/** The wallet's own question, as "Reset wallet?": a centred title with no dapp panel above. */
 	centered?: boolean;
 };
 
@@ -30,7 +30,7 @@ export function ConfirmationLayout({
 	footer,
 	centered = false,
 }: Props) {
-	const host = origin === undefined ? undefined : hostOf(origin);
+	const host = origin === undefined ? undefined : (hostOf(origin) ?? origin);
 
 	return (
 		<div className="bg-jetty-ink text-jetty-paper relative flex size-full flex-col overflow-clip">
@@ -133,12 +133,4 @@ export function signLabel(broadcast: boolean, busy: boolean): string {
 	if (busy) return broadcast ? "Sending…" : "Signing…";
 
 	return broadcast ? "Sign and send" : "Sign";
-}
-
-export function hostOf(origin: string): string {
-	try {
-		return new URL(origin).host || origin;
-	} catch {
-		return origin;
-	}
 }

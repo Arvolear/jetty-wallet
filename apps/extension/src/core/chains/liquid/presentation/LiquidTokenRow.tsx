@@ -1,5 +1,5 @@
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
-import { formatUnits, groupThousands } from "@/helpers/formatters";
+import { formatAmount } from "@/helpers/formatters";
 import { AssetAvatar } from "@/routes/App/components/AssetAvatar";
 import { HIDDEN_AMOUNT, useHiddenAmounts } from "@/store/amounts";
 import { LIST_AMOUNT, LIST_SUBTITLE, LIST_TITLE } from "@/theme/surfaces";
@@ -20,7 +20,7 @@ export function LiquidTokenRow({ token }: { token: PortfolioViewAsset }) {
 				</p>
 			</div>
 			<p className={LIST_AMOUNT}>
-				{hidden ? HIDDEN_AMOUNT : groupThousands(formatUnits(token.amount, token.decimals))}
+				{hidden ? HIDDEN_AMOUNT : formatAmount(token.amount, token.decimals)}
 			</p>
 		</>
 	);

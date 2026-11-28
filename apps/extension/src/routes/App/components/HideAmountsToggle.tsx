@@ -2,7 +2,6 @@ import eye from "@/routes/App/pages/Home/assets/eye.svg";
 import { useHiddenAmounts } from "@/store/amounts";
 import eyeClosed from "@/ui/assets/eye-closed.svg";
 
-/** The balance caption, whose eye hides every amount. */
 export function HideAmountsToggle({ label }: { label: string }) {
 	const { hidden, toggle } = useHiddenAmounts();
 

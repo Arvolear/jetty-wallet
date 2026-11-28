@@ -11,7 +11,6 @@ import { useMnemonicImport } from "./useMnemonicImport";
 
 const PASTED_MS = 1500;
 
-/** Typing or pasting a 12-word phrase, with a short "pasted" confirmation and a hint when the clipboard is out of reach. */
 export function useMnemonicEntry(initial = "") {
 	const importer = useMnemonicImport(initial);
 	const [pasteHint, setPasteHint] = useState<string | null>(null);
@@ -52,7 +51,6 @@ export function useMnemonicEntry(initial = "") {
 
 export type MnemonicEntry = ReturnType<typeof useMnemonicEntry>;
 
-/** The clipboard hint, or the warning once all 12 words are in but don't form a phrase. */
 export function MnemonicNotice({ entry }: { entry: MnemonicEntry }) {
 	if (entry.pasteHint) return <p className="text-center text-sm opacity-50">{entry.pasteHint}</p>;
 

@@ -5,7 +5,7 @@ import {
 	errorMessage,
 	useAccountActions,
 } from "@/routes/App/pages/Settings/hooks/useAccountActions";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { AccountDetailView } from "./components/AccountDetailView";
 import { Route } from "./route";
@@ -17,11 +17,7 @@ export function SettingsAccountPage() {
 	const { forgetWallet, removeAccount } = useAccountActions();
 
 	if (accounts.isLoading) {
-		return (
-			<div className="flex size-full items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner />;
 	}
 
 	const account = accounts.accountGroups.find((group) => group.id === accountGroupId);

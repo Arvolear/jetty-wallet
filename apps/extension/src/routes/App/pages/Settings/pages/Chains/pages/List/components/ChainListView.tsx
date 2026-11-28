@@ -18,7 +18,6 @@ type ChainGroupView = {
 	name: string;
 };
 
-/** Protocols on the way, shown as disabled tabs. */
 const UPCOMING_GROUPS = ["Bitcoin"];
 
 export function ChainListView({ groups }: { groups: ChainGroupView[] }) {

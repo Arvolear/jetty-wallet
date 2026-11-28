@@ -26,17 +26,17 @@ import {
 import {
 	activityDay,
 	activityTime,
+	formatAmount,
 	formatTimeAgo,
-	formatUnits,
-	groupThousands,
 	handleTimestamp,
+	hostOf,
 	truncateMiddle,
 } from "@/helpers/formatters";
 import { LIST_AMOUNT, LIST_CARD, LIST_GLYPH, LIST_SUBTITLE, LIST_TITLE } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
-import { UiButton, UiButtonVariants } from "@/ui/UiButton/base";
-import { OUTLINE_PILL, PRIMARY_LAYOUT, PrimaryArrow, SMALL_PILL } from "@/ui/UiPrimaryButton";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiButton } from "@/ui/UiButton/base";
+import { OUTLINE_PILL, PrimaryArrow, primaryLink, SMALL_PILL } from "@/ui/UiPrimaryButton";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import type { AccountActivity } from "../useAccountActivity";
 
@@ -134,11 +134,7 @@ export function ActivityView({
 
 function Empty({ activity }: { activity: AccountActivity }) {
 	if (activity.isLoading) {
-		return (
-			<div className="pointer-events-none fixed inset-0 flex items-center justify-center">
-				<UiSpinner />
-			</div>
-		);
+		return <UiPageSpinner className="pointer-events-none fixed inset-0" />;
 	}
 
 	return (
@@ -152,14 +148,7 @@ function Empty({ activity }: { activity: AccountActivity }) {
 
 function BackHome() {
 	return (
-		<Link
-			className={cn(
-				UiButtonVariants({ size: "cta", variant: "outline" }),
-				PRIMARY_LAYOUT,
-				OUTLINE_PILL,
-			)}
-			to="/app"
-		>
+		<Link className={primaryLink(true)} to="/app">
 			Back to Home
 			<PrimaryArrow outline />
 		</Link>
@@ -350,7 +339,7 @@ function heldSheet(
 
 function dappRows({ action, origin }: { action: string; origin: string }) {
 	return [
-		{ label: "Dapp", value: hostOf(origin) },
+		{ label: "Dapp", value: hostOf(origin) ?? origin },
 		{ label: "Action", value: action },
 	];
 }
@@ -385,7 +374,7 @@ class AssetNames {
 		const units = change.amountSats.replace(/^-/u, "");
 
 		return token
-			? `${signOf(change, signed)}${groupThousands(formatUnits(units, token.decimals))} ${token.symbol}`
+			? `${signOf(change, signed)}${formatAmount(units, token.decimals)} ${token.symbol}`
 			: `${signOf(change, signed)}${units} ${truncateMiddle(change.rawAssetId, 4, 4)}`;
 	}
 
@@ -421,15 +410,7 @@ function signOf({ amountSats }: Change, signed: boolean): string {
 }
 
 function titleOf({ action, origin }: { action: string; origin: string }): string {
-	return `${action} · ${hostOf(origin)}`;
-}
-
-function hostOf(origin: string): string {
-	try {
-		return new URL(origin).host;
-	} catch {
-		return "a dapp";
-	}
+	return `${action} · ${hostOf(origin) ?? "a dapp"}`;
 }
 
 function byDay(entries: ActivityEntry[], now: number): [string, ActivityEntry[]][] {

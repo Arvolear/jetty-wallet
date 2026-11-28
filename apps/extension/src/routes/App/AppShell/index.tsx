@@ -6,7 +6,6 @@ import { cn } from "@/theme/utils";
 import { AppGlow } from "../components/AppGlow";
 import { AppFooter } from "./components/AppFooter";
 
-/** The bar shows on the two top-level screens only; inner screens lead back with their own header. */
 const BAR_PATHS = new Set(["/app", "/app/settings"]);
 
 export function AppShell({ children }: { children: ReactNode }) {

@@ -12,7 +12,6 @@ const SPIN_MS = 800;
 const DEPTH_LAYERS = 10;
 const EDGE_BRIGHTNESS = 0.7;
 
-/** The hero J, turning toward the cursor and spinning once when the cursor moves fast. */
 export function UnlockMark() {
 	const spinRef = useRef<HTMLDivElement | null>(null);
 	const markRef = useRef<HTMLDivElement | null>(null);
@@ -81,7 +80,6 @@ export function UnlockMark() {
 	);
 }
 
-/** The hero J turning on the spot, for screens that wait. */
 export function SpinningMark() {
 	return (
 		<div className="[perspective:500px]">

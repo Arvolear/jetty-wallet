@@ -1,6 +1,8 @@
 import { useState } from "react";
 
 import type { ConfirmationRequest } from "@/helpers/background";
+import { GLASS_CARD } from "@/theme/surfaces";
+import { cn } from "@/theme/utils";
 import { UiInput } from "@/ui/UiInput/base";
 
 import { ConfirmationActions, ConfirmationLayout } from "./ConfirmationLayout";
@@ -35,7 +37,7 @@ export function DefaultConfirmation({ busy, onConfirm, onDecline, request }: Pro
 			}
 		>
 			{!local && request.message && (
-				<p className="glass bg-jetty-ink/60 rounded-2xl px-4 py-3 text-sm break-words whitespace-pre-wrap">
+				<p className={cn(GLASS_CARD, "px-4 py-3 text-sm break-words whitespace-pre-wrap")}>
 					{request.message}
 				</p>
 			)}

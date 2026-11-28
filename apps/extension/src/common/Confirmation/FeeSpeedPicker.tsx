@@ -1,6 +1,9 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 
+import { SEGMENTED_TRACK } from "@/theme/surfaces";
+import { cn } from "@/theme/utils";
+
 import { ConfirmationSection } from "./ConfirmationParts";
 
 export const FEE_SPEEDS = [
@@ -43,7 +46,7 @@ export function FeeSpeedPicker({
 				aria-label="Fee speed"
 				value={String(value)}
 				onValueChange={(next) => onChange(Number(next))}
-				className="bg-jetty-ink border-jetty-line grid grid-cols-3 gap-1 rounded-full border p-1"
+				className={cn(SEGMENTED_TRACK, "grid grid-cols-3")}
 			>
 				{FEE_SPEEDS.map((speed) => (
 					<Radio.Root

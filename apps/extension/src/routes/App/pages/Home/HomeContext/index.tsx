@@ -5,7 +5,7 @@ import type { AccountGroupRecord } from "@/core/accounts/application/account-reg
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
 import type { RenameAccountInput } from "@/core/accounts/application/accounts-rpc/model/types";
 import type { ChainId, ChainRecord } from "@/core/chains/application/ChainRecord";
-import { UiSpinner } from "@/ui/UiSpinner";
+import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { useChains } from "./hooks/useChains";
 import { useHomeValue } from "./hooks/useHomeValue";
@@ -19,7 +19,7 @@ export function HomeProvider({ children }: PropsWithChildren) {
 	const chains = useChains();
 	const accounts = useSelectedAccount();
 
-	if (chains.isLoading || accounts.isLoading) return <HomeLoading />;
+	if (chains.isLoading || accounts.isLoading) return <UiPageSpinner />;
 
 	if (chains.isError || !chains.chain || accounts.isError || !accounts.accountGroup) {
 		return (
@@ -76,12 +76,4 @@ export function useHome() {
 	}
 
 	return context;
-}
-
-function HomeLoading() {
-	return (
-		<div className="flex size-full items-center justify-center">
-			<UiSpinner />
-		</div>
-	);
 }

@@ -1,7 +1,5 @@
-/** The port a page's content script opens to reach the wallet. */
 export const PAGE_PORT_NAME = "jetty-page";
 
-/** Tags on window messages between the injected provider and its content script. */
 export const FROM_PAGE = "jetty-page";
 export const FROM_WALLET = "jetty-wallet";
 

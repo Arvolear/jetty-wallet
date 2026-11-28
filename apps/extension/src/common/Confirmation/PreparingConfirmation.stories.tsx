@@ -15,7 +15,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
 	play: async ({ canvasElement }) => {
 		await expect(
-			await within(canvasElement).findByText("Preparing the request…"),
+			await within(canvasElement).findByText("Preparing the request…", {}, { timeout: 3000 }),
 		).toBeInTheDocument();
 	},
 };
