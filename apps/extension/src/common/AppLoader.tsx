@@ -25,12 +25,17 @@ function Glows() {
 	);
 }
 
-/** The full-screen wait while the wallet loads: the J turning between two glows. */
-export function AppLoader() {
+/** The full-screen wait, as while a dapp request is prepared: the J turning between two glows. */
+export function AppLoader({ label }: { label?: string }) {
 	return (
-		<output aria-busy aria-label="Loading" className={`${SCREEN} pb-[50px]`}>
+		<output
+			aria-busy
+			aria-label={label ?? "Loading"}
+			className={`${SCREEN} motion-safe:animate-in motion-safe:fade-in-0 gap-6 pb-[50px] duration-1000 ease-out`}
+		>
 			<Glows />
 			<SpinningMark />
+			{label ? <p className="text-muted-foreground relative text-base">{label}</p> : null}
 		</output>
 	);
 }

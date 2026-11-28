@@ -25,7 +25,7 @@ export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 			{tokens.length === 0 || !TokenRow ? (
 				<EmptyState
 					icon={Coins01Icon}
-					note="Coins you receive on this network show here."
+					note="Tokens you receive on this network show here."
 					title="No tokens yet"
 				/>
 			) : (
