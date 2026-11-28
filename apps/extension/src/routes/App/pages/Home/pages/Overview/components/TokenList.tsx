@@ -1,6 +1,8 @@
+import { Coins01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 
+import { EmptyState } from "@/common/EmptyState";
 import { usePendingTransfers } from "@/core/accounts/application/pending-transfers/usePendingTransfers";
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
@@ -21,7 +23,11 @@ export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 		<div className="flex flex-col gap-2">
 			<p className={SECTION_LABEL}>Tokens</p>
 			{tokens.length === 0 || !TokenRow ? (
-				<p className="text-muted-foreground px-1 py-6 text-center text-sm">No tokens yet.</p>
+				<EmptyState
+					icon={Coins01Icon}
+					note="Coins you receive on this network show here."
+					title="No tokens yet"
+				/>
 			) : (
 				<div className="flex flex-col gap-1">
 					{tokens.map((token) => (

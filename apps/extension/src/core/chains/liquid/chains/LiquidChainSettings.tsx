@@ -1,10 +1,20 @@
-import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
+import { Add01Icon, ArrowDown01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
+import type { ReactNode } from "react";
 
-import { UiButton } from "@/ui/UiButton/base";
+import {
+	ADD_ACTION,
+	FORM_HEADING,
+	FORM_NOTE,
+	FORM_SECTION,
+	FORM_SECTIONS,
+	TEXT_TAB,
+	TEXT_TABS_LIST,
+} from "@/theme/surfaces";
+import { cn } from "@/theme/utils";
 import { UiCollapsible, UiCollapsibleContent, UiCollapsibleTrigger } from "@/ui/UiCollapsible";
-import { UiField, UiFieldDescription, UiFieldGroup, UiFieldLabel } from "@/ui/UiField";
 import { UiInput } from "@/ui/UiInput/base";
+import { UiNotchedInput } from "@/ui/UiNotchedField";
 import { UiSwitch } from "@/ui/UiSwitch";
 import { UiTabs, UiTabsList, UiTabsTrigger } from "@/ui/UiTabs/base";
 
@@ -31,10 +41,12 @@ function parseIntInRange(value: string, min: number, max: number): number | unde
 
 export type LiquidChainSettingsProps = {
 	chain: LiquidChainRecord;
+	/** Fields that open the first section, as the new network's name. */
+	lead?: ReactNode;
 	onChange: (chain: LiquidChainRecord) => void;
 };
 
-export function LiquidChainSettings({ chain, onChange }: LiquidChainSettingsProps) {
+export function LiquidChainSettings({ chain, lead, onChange }: LiquidChainSettingsProps) {
 	const settings = chain.settings;
 	const backend = settings.backend;
 	const headers = backend.headers ?? [];
@@ -52,154 +64,166 @@ export function LiquidChainSettings({ chain, onChange }: LiquidChainSettingsProp
 		patchBackend({ headers: next.length > 0 ? next : undefined });
 	};
 
+	const patchHeader = (index: number, patch: Partial<LiquidHttpHeader>) => {
+		setHeaders(
+			headers.map((current, position) => (position === index ? { ...current, ...patch } : current)),
+		);
+	};
+
 	const backendKind = backend.waterfalls
 		? LIQUID_CHAIN_BACKENDS.WATERFALLS
 		: LIQUID_CHAIN_BACKENDS.ESPLORA;
 
 	return (
-		<UiFieldGroup>
-			{isCustom && (
-				<UiField>
-					<UiFieldLabel htmlFor="liquid-policy-asset">Policy asset (L-BTC)</UiFieldLabel>
+		<div className={FORM_SECTIONS}>
+			{lead || isCustom ? (
+				<section className={FORM_SECTION}>
+					{lead}
+					{isCustom && (
+						<>
+							<UiNotchedInput
+								id="liquid-policy-asset"
+								label="Policy asset (L-BTC)"
+								value={settings.policyAsset ?? ""}
+								onChange={(event) =>
+									patchSettings({ policyAsset: event.target.value || undefined })
+								}
+							/>
+							<p className={FORM_NOTE}>
+								The L-BTC asset ID on this network. Leave empty to use the default regtest asset.
+							</p>
+						</>
+					)}
+				</section>
+			) : null}
+
+			<section className={FORM_SECTION}>
+				<h2 className={FORM_HEADING}>Backend</h2>
+				<div className="flex flex-col gap-3">
+					<UiTabs
+						className="px-6"
+						value={backendKind}
+						onValueChange={(value) =>
+							patchBackend({ waterfalls: value === LIQUID_CHAIN_BACKENDS.WATERFALLS })
+						}
+					>
+						<UiTabsList className={TEXT_TABS_LIST} variant="line">
+							<UiTabsTrigger className={TEXT_TAB} value={LIQUID_CHAIN_BACKENDS.ESPLORA}>
+								Esplora
+							</UiTabsTrigger>
+							<UiTabsTrigger className={TEXT_TAB} value={LIQUID_CHAIN_BACKENDS.WATERFALLS}>
+								Waterfalls
+							</UiTabsTrigger>
+						</UiTabsList>
+					</UiTabs>
 					<UiInput
-						id="liquid-policy-asset"
-						placeholder="5ac9f65c…"
-						value={settings.policyAsset ?? ""}
-						onChange={(event) => patchSettings({ policyAsset: event.target.value || undefined })}
+						aria-label="Backend URL"
+						placeholder="https://blockstream.info/liquid/api"
+						value={backend.url}
+						onChange={(event) => patchBackend({ url: event.target.value })}
 					/>
-					<UiFieldDescription>
-						The L-BTC asset ID of this network. Leave empty to use the default regtest asset.
-					</UiFieldDescription>
-				</UiField>
-			)}
+				</div>
+			</section>
 
-			<UiField>
-				<UiFieldLabel>Backend</UiFieldLabel>
-				<UiTabs
-					value={backendKind}
-					onValueChange={(value) =>
-						patchBackend({ waterfalls: value === LIQUID_CHAIN_BACKENDS.WATERFALLS })
-					}
-				>
-					<UiTabsList variant="line">
-						<UiTabsTrigger value={LIQUID_CHAIN_BACKENDS.ESPLORA}>Esplora</UiTabsTrigger>
-						<UiTabsTrigger value={LIQUID_CHAIN_BACKENDS.WATERFALLS}>Waterfalls</UiTabsTrigger>
-					</UiTabsList>
-				</UiTabs>
-				<UiInput
-					placeholder="https://blockstream.info/liquid/api"
-					value={backend.url}
-					onChange={(event) => patchBackend({ url: event.target.value })}
-				/>
-			</UiField>
-
-			<UiField>
-				<UiFieldLabel>Headers</UiFieldLabel>
+			<section className={FORM_SECTION}>
+				<div className={cn(FORM_HEADING, "pr-4")}>
+					<h2>Headers</h2>
+					<button
+						className={ADD_ACTION}
+						onClick={() => setHeaders([...headers, { name: "", value: "" }])}
+						type="button"
+					>
+						<HugeiconsIcon icon={Add01Icon} size={14} />
+						Add
+					</button>
+				</div>
 				{headers.map((header, index) => (
+					// oxlint-disable-next-line react/no-array-index-key -- headers have no identity of their own
 					<div key={index} className="flex items-center gap-2">
 						<UiInput
+							aria-label="Header name"
 							placeholder="Header"
 							value={header.name}
-							onChange={(event) =>
-								setHeaders(
-									headers.map((current, position) =>
-										position === index ? { ...current, name: event.target.value } : current,
-									),
-								)
-							}
+							onChange={(event) => patchHeader(index, { name: event.target.value })}
 						/>
 						<UiInput
+							aria-label="Header value"
 							placeholder="Value"
 							value={header.value}
-							onChange={(event) =>
-								setHeaders(
-									headers.map((current, position) =>
-										position === index ? { ...current, value: event.target.value } : current,
-									),
-								)
-							}
+							onChange={(event) => patchHeader(index, { value: event.target.value })}
 						/>
-						<UiButton
+						<button
 							aria-label="Remove header"
+							className="flex size-8 shrink-0 items-center justify-center rounded-full opacity-50 transition-opacity hover:opacity-100"
 							onClick={() => setHeaders(headers.filter((_, position) => position !== index))}
-							size="icon-sm"
 							type="button"
-							variant="ghost"
 						>
-							<span aria-hidden>×</span>
-						</UiButton>
+							<HugeiconsIcon icon={Cancel01Icon} size={16} />
+						</button>
 					</div>
 				))}
-				<UiButton
-					className="w-fit"
-					onClick={() => setHeaders([...headers, { name: "", value: "" }])}
-					size="sm"
-					type="button"
-					variant="outline"
-				>
-					Add header
-				</UiButton>
-				<UiFieldDescription>
-					Sent with every request, for servers that require an API key (such as{" "}
-					<code>Authorization</code> or <code>x-api-key</code>).
-				</UiFieldDescription>
-			</UiField>
+				<p className={FORM_NOTE}>
+					Sent with every request, for servers that require an API key (such as Authorization or
+					x-api-key).
+				</p>
+			</section>
 
-			<UiCollapsible className="flex flex-col gap-4" defaultOpen={false}>
-				<UiCollapsibleTrigger className="group flex w-fit cursor-pointer items-center gap-1 text-sm font-medium">
+			<UiCollapsible className={FORM_SECTION} defaultOpen={false}>
+				<UiCollapsibleTrigger className="group flex w-fit cursor-pointer items-center gap-2.5 px-6 text-sm">
 					Advanced settings
 					<HugeiconsIcon
 						icon={ArrowDown01Icon}
-						className="text-muted-foreground size-4 transition-transform group-data-[panel-open]:rotate-180"
+						className="size-5 transition-transform group-data-[panel-open]:rotate-180"
 					/>
 				</UiCollapsibleTrigger>
 				<UiCollapsibleContent className="flex flex-col gap-4">
-					<UiField orientation="horizontal">
-						<UiFieldLabel htmlFor="liquid-utxo-only">UTXO only</UiFieldLabel>
+					<div className="flex items-center gap-3 px-6 py-1">
+						<label className="flex-1 text-base opacity-90" htmlFor="liquid-utxo-only">
+							UTXO only
+						</label>
 						<UiSwitch
 							checked={backend.utxoOnly === true}
 							id="liquid-utxo-only"
 							onCheckedChange={(checked) => patchBackend({ utxoOnly: checked ? true : undefined })}
 						/>
-					</UiField>
-					<UiField>
-						<UiFieldLabel htmlFor="liquid-timeout">Timeout (seconds)</UiFieldLabel>
-						<UiInput
-							id="liquid-timeout"
-							max={255}
-							min={0}
-							type="number"
-							value={backend.timeout ?? ""}
-							onChange={(event) =>
-								patchBackend({ timeout: parseIntInRange(event.target.value, 0, 255) })
-							}
-						/>
-					</UiField>
-					<UiField>
-						<UiFieldLabel htmlFor="liquid-concurrency">Concurrency</UiFieldLabel>
-						<UiInput
-							id="liquid-concurrency"
-							min={1}
-							type="number"
-							value={backend.concurrency ?? ""}
-							onChange={(event) =>
-								patchBackend({ concurrency: parseIntInRange(event.target.value, 1, 1000) })
-							}
-						/>
-					</UiField>
+					</div>
+					<UiNotchedInput
+						id="liquid-timeout"
+						label="Timeout"
+						max={255}
+						min={0}
+						suffix="sec"
+						type="number"
+						value={backend.timeout ?? ""}
+						onChange={(event) =>
+							patchBackend({ timeout: parseIntInRange(event.target.value, 0, 255) })
+						}
+					/>
+					<UiNotchedInput
+						id="liquid-concurrency"
+						label="Concurrency"
+						min={1}
+						type="number"
+						value={backend.concurrency ?? ""}
+						onChange={(event) =>
+							patchBackend({ concurrency: parseIntInRange(event.target.value, 1, 1000) })
+						}
+					/>
 				</UiCollapsibleContent>
 			</UiCollapsible>
 
-			<UiField>
-				<UiFieldLabel htmlFor="liquid-explorer-url">Explorer URL</UiFieldLabel>
+			<section className={FORM_SECTION}>
+				<label className={FORM_HEADING} htmlFor="liquid-explorer-url">
+					Explorer URL
+				</label>
 				<UiInput
 					id="liquid-explorer-url"
 					placeholder="https://blockstream.info/liquid/"
 					value={settings.explorerUrl ?? ""}
 					onChange={(event) => patchSettings({ explorerUrl: event.target.value || undefined })}
 				/>
-				<UiFieldDescription>Used for &ldquo;view on explorer&rdquo; links.</UiFieldDescription>
-			</UiField>
-		</UiFieldGroup>
+				<p className={FORM_NOTE}>Where the &ldquo;View on explorer&rdquo; links lead.</p>
+			</section>
+		</div>
 	);
 }

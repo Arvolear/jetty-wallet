@@ -1,5 +1,6 @@
-import { Page } from "@/common/Page";
+import { Page, PageCrumbs } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
+import { accountTrail } from "@/routes/App/pages/Settings/components/settingsTrails";
 import { PasswordField, type WalletUnlock } from "@/routes/LocalAuth/WalletUnlock";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
@@ -14,12 +15,7 @@ export function RecoveryPhraseGate({
 }) {
 	return (
 		<Page
-			back={{
-				label: "Back to account settings",
-				params: { accountGroupId },
-				to: "/app/settings/account/$accountGroupId",
-			}}
-			title="Recovery phrase"
+			title={<PageCrumbs current="Recovery phrase" trail={accountTrail(accountGroupId)} />}
 			footer={
 				<UiPrimaryButton disabled={!entry.isFilled || entry.isPending} form={FORM_ID} type="submit">
 					{entry.isPending ? "Checking…" : "Show recovery phrase"}

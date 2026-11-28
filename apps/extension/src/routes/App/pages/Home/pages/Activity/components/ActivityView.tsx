@@ -1,13 +1,16 @@
 import {
+	Alert02Icon,
 	ArrowDataTransferHorizontalIcon,
 	ArrowDownLeft01Icon,
 	ArrowUpRight01Icon,
+	Clock01Icon,
 	SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import dayjs from "dayjs";
 import { type ReactNode, useState } from "react";
 
+import { EmptyState } from "@/common/EmptyState";
 import { Page } from "@/common/Page";
 import type {
 	ActivityEntry,
@@ -17,7 +20,7 @@ import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 import { liquidExplorerTxUrl } from "@/core/chains/liquid/presentation/liquidExplorerTxUrl";
 import { UNLISTED_ASSET_NOTE } from "@/core/chains/liquid/presentation/LiquidTxDetailSheet";
-import { LiquidTxStatusBadge } from "@/core/chains/liquid/presentation/LiquidTxStatus";
+import { LiquidTxStatusBadge, STATUS_PILL } from "@/core/chains/liquid/presentation/LiquidTxStatus";
 import {
 	TransactionSheet,
 	type TransactionSheetContent,
@@ -38,8 +41,8 @@ import {
 	SECTION_LABEL,
 } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
-import { UiBadge } from "@/ui/UiBadge";
 import { UiButton } from "@/ui/UiButton/base";
+import { OUTLINE_PILL, SMALL_PILL } from "@/ui/UiPrimaryButton";
 import { UiSpinner } from "@/ui/UiSpinner";
 
 import type { AccountActivity } from "../useAccountActivity";
@@ -99,12 +102,11 @@ export function ActivityView({
 
 				{activity.hasMore ? (
 					<UiButton
-						className="mt-2"
+						className={cn(SMALL_PILL, "mx-auto")}
 						disabled={activity.isLoadingMore}
 						onClick={activity.onLoadMore}
-						size="sm"
 						type="button"
-						variant="ghost"
+						variant="outline"
 					>
 						{activity.isLoadingMore ? "Loading…" : "Show more"}
 					</UiButton>
@@ -140,10 +142,14 @@ function Empty({ activity }: { activity: AccountActivity }) {
 		);
 	}
 
-	return (
-		<p className="text-muted-foreground py-6 text-center text-sm">
-			{activity.error ? "Couldn't load activity." : "No activity yet."}
-		</p>
+	return activity.error ? (
+		<EmptyState icon={Alert02Icon} note="Try again in a moment." title="Couldn’t load activity" />
+	) : (
+		<EmptyState
+			icon={Clock01Icon}
+			note="Transactions on this account show here."
+			title="No activity yet"
+		/>
 	);
 }
 
@@ -254,6 +260,10 @@ function entrySheet(
 		rows: [
 			...(entry.label ? dappRows(entry.label) : []),
 			{
+				label: "Status",
+				value: <LiquidTxStatusBadge status={entry.timestamp === null ? "pending" : "confirmed"} />,
+			},
+			{
 				label: "Date",
 				value:
 					entry.timestamp === null
@@ -270,7 +280,6 @@ function entrySheet(
 				? [{ label: "Network fee", value: assets.amount(assets.fee(entry.feeSats), false) }]
 				: []),
 		],
-		status: <LiquidTxStatusBadge status={entry.timestamp === null ? "pending" : "confirmed"} />,
 	};
 }
 
@@ -284,19 +293,19 @@ function heldSheet(
 
 	return {
 		actions: (
-			<div className="flex flex-col gap-2">
-				<p className="text-muted-foreground text-xs">
-					Until the transaction reaches the chain, these coins stay locked. Release them only when
-					the dapp will not send the transaction.
+			<div className="flex flex-col gap-3">
+				<p className="text-muted-foreground px-4 text-sm">
+					These coins stay locked until the transaction reaches the chain. Release them only if the
+					dapp will not send the transaction.
 				</p>
 				<UiButton
+					className={cn(OUTLINE_PILL, "w-full")}
 					disabled={releasing}
 					onClick={() => onRelease(transaction.txid)}
-					size="lg"
 					type="button"
 					variant="outline"
 				>
-					Release
+					{releasing ? "Releasing…" : "Release coins"}
 				</UiButton>
 			</div>
 		),
@@ -309,18 +318,18 @@ function heldSheet(
 		icon: SquareLock02Icon,
 		rows: [
 			...dappRows(transaction),
+			{
+				label: "Status",
+				value: (
+					<span className={cn(STATUS_PILL, "bg-info text-info-accent")}>Signed, not sent</span>
+				),
+			},
 			{ label: "Signed", value: formatTimeAgo(transaction.at, now) },
 			...transaction.holding.map((coins) => ({
 				label: "Locked",
 				value: assets.amount(coins, false),
 			})),
 		],
-		status: (
-			<UiBadge className="bg-info text-info-accent">
-				<HugeiconsIcon icon={SquareLock02Icon} size={12} />
-				Signed, not sent
-			</UiBadge>
-		),
 	};
 }
 

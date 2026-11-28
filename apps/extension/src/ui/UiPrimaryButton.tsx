@@ -11,6 +11,12 @@ export const PRIMARY_LAYOUT = "w-full justify-between py-1 pr-1 pl-6";
 /** A secondary action at the primary's height, as "Copy phrase" or "Import wallet". */
 export const OUTLINE_PILL = "glass-strong h-[54px] text-lg font-normal";
 
+/** A compact outline pill for a minor action inside a list, as "Show more". */
+export const SMALL_PILL = "glass-strong h-9 rounded-full px-4 text-[13px] font-normal";
+
+/** An outline pill for actions that remove or disconnect something. */
+export const DANGER_PILL = `${OUTLINE_PILL} text-jetty-red`;
+
 /** The arrow sits in a light circle, or bare and light on an outline button. */
 export function PrimaryArrow({ outline = false }: { outline?: boolean }) {
 	return (

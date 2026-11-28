@@ -1,23 +1,19 @@
-import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import type { PortfolioViewActivity } from "@/core/chains/application/PortfolioView";
-import { UiBadge } from "@/ui/UiBadge";
+import { cn } from "@/theme/utils";
+
+/** The small tinted pill that names a transaction's state. */
+export const STATUS_PILL =
+	"inline-flex items-center gap-1.5 rounded-full px-2 pt-1 pb-[5px] text-xs leading-none font-bold whitespace-nowrap";
 
 export function LiquidTxStatusBadge({ status }: { status: PortfolioViewActivity["status"] }) {
 	if (status === "pending") {
 		return (
-			<UiBadge className="bg-amber-500/10 text-amber-600 dark:text-amber-500">
-				<span className="size-1.5 animate-pulse rounded-full bg-amber-500" />
+			<span className={cn(STATUS_PILL, "bg-amber-400/20 text-amber-400")}>
+				<span className="size-1.5 animate-pulse rounded-full bg-current" />
 				Pending
-			</UiBadge>
+			</span>
 		);
 	}
 
-	return (
-		<UiBadge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-500">
-			<HugeiconsIcon icon={CheckmarkCircle02Icon} size={12} />
-			Confirmed
-		</UiBadge>
-	);
+	return <span className={cn(STATUS_PILL, "bg-jetty-green/20 text-jetty-green")}>Confirmed</span>;
 }

@@ -1,5 +1,7 @@
 import type { ConnectedDappView } from "@/core/dapp-sessions/model";
+import { cn } from "@/theme/utils";
 import { UiButton } from "@/ui/UiButton/base";
+import { SMALL_PILL } from "@/ui/UiPrimaryButton";
 
 import { DappIdentity } from "./DappIdentity";
 
@@ -17,7 +19,7 @@ export function ConnectedDappRow({
 	onRevoke: () => void;
 }) {
 	return (
-		<div className="flex items-center gap-2.5 rounded-lg px-1.5 py-2">
+		<div className="flex items-center gap-2.5 rounded-xl px-3 py-2">
 			<DappIdentity
 				className="flex-1"
 				dapp={dapp}
@@ -25,7 +27,7 @@ export function ConnectedDappRow({
 			/>
 			<UiButton
 				aria-label={`Disconnect ${dapp.label}`}
-				className="shrink-0"
+				className={cn(SMALL_PILL, "text-jetty-red shrink-0")}
 				disabled={isRevoking}
 				onClick={onRevoke}
 				size="sm"

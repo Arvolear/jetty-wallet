@@ -9,7 +9,7 @@ import {
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { Page } from "@/common/Page";
+import { Page, PageCrumbs } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
 import { AccountAvatar } from "@/routes/App/components/AccountAvatar";
 import { RenameAccountDialog } from "@/routes/App/components/RenameAccountDialog";
@@ -21,6 +21,7 @@ import {
 	SettingsRowLabel,
 	SettingsRowSoon,
 } from "@/routes/App/pages/Settings/components/SettingsRow";
+import { SETTINGS_TRAIL } from "@/routes/App/pages/Settings/components/settingsTrails";
 import { SECTION_LABEL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
@@ -32,6 +33,7 @@ import {
 	UiDialogHeader,
 	UiDialogTitle,
 } from "@/ui/UiDialog";
+import { DANGER_PILL, OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
 type AccountDetailViewProps = {
 	accountGroupId: AccountGroupId;
@@ -65,7 +67,7 @@ export function AccountDetailView({
 	const [forgetOpen, setForgetOpen] = useState(false);
 
 	return (
-		<Page back={{ label: "Back to settings", to: "/app/settings" }} title="Account">
+		<Page title={<PageCrumbs current="Account" trail={SETTINGS_TRAIL} />}>
 			<div className="flex flex-col gap-4 px-6 pt-1 pb-6">
 				<div className="flex flex-col items-center gap-3 py-2">
 					<AccountAvatar className="size-16" seed={accountGroupId} />
@@ -133,13 +135,24 @@ export function AccountDetailView({
 							from the wallet&apos;s recovery phrase.
 						</UiDialogDescription>
 					</UiDialogHeader>
-					{removeError ? <p className="text-destructive text-sm">{removeError}</p> : null}
+					{removeError ? <p className="text-jetty-red text-center text-sm">{removeError}</p> : null}
 					<UiDialogFooter>
-						<UiButton onClick={() => setRemoveOpen(false)} type="button" variant="outline">
-							Cancel
-						</UiButton>
-						<UiButton disabled={isRemoving} onClick={onRemove} type="button" variant="destructive">
+						<UiButton
+							className={cn(DANGER_PILL, "w-full")}
+							disabled={isRemoving}
+							onClick={onRemove}
+							type="button"
+							variant="outline"
+						>
 							{isRemoving ? "Removing…" : "Remove"}
+						</UiButton>
+						<UiButton
+							className={cn(OUTLINE_PILL, "w-full")}
+							onClick={() => setRemoveOpen(false)}
+							type="button"
+							variant="outline"
+						>
+							Cancel
 						</UiButton>
 					</UiDialogFooter>
 				</UiDialogContent>
@@ -155,18 +168,24 @@ export function AccountDetailView({
 							here, so keep a copy before continuing.
 						</UiDialogDescription>
 					</UiDialogHeader>
-					{forgetError ? <p className="text-destructive text-sm">{forgetError}</p> : null}
+					{forgetError ? <p className="text-jetty-red text-center text-sm">{forgetError}</p> : null}
 					<UiDialogFooter>
-						<UiButton onClick={() => setForgetOpen(false)} type="button" variant="outline">
-							Cancel
-						</UiButton>
 						<UiButton
+							className={cn(DANGER_PILL, "w-full")}
 							disabled={isForgetting}
 							onClick={onForgetWallet}
 							type="button"
-							variant="destructive"
+							variant="outline"
 						>
 							{isForgetting ? "Forgetting…" : "Forget wallet"}
+						</UiButton>
+						<UiButton
+							className={cn(OUTLINE_PILL, "w-full")}
+							onClick={() => setForgetOpen(false)}
+							type="button"
+							variant="outline"
+						>
+							Cancel
 						</UiButton>
 					</UiDialogFooter>
 				</UiDialogContent>

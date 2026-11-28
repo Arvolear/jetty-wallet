@@ -2,12 +2,13 @@ import { type FormEvent, useState } from "react";
 
 import { MnemonicInputGrid } from "@/common/MnemonicGrid";
 import { MnemonicNotice, MnemonicPasteRow, useMnemonicEntry } from "@/common/MnemonicImport";
-import { Page } from "@/common/Page";
+import { Page, PageCrumbs } from "@/common/Page";
 import {
 	SETTINGS_CARD,
 	SETTINGS_CHIP,
 	SETTINGS_ROW,
 } from "@/routes/App/pages/Settings/components/SettingsRow";
+import { SETTINGS_TRAIL } from "@/routes/App/pages/Settings/components/settingsTrails";
 import { SECTION_LABEL, SEGMENTED_LIST, SEGMENTED_TAB } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 import { UiInput } from "@/ui/UiInput/base";
@@ -58,8 +59,7 @@ export function AddAccountView({
 
 	return (
 		<Page
-			back={{ label: "Back to settings", to: "/app/settings" }}
-			title="Add account"
+			title={<PageCrumbs current="Add account" trail={SETTINGS_TRAIL} />}
 			footer={
 				<UiPrimaryButton
 					disabled={isSubmitting || (mode === "import" && !entry.isValid)}

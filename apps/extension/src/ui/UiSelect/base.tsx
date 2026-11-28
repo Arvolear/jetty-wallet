@@ -5,6 +5,7 @@ import { ArrowDown01Icon, ArrowUp01Icon, Tick02Icon } from "@hugeicons/core-free
 import { HugeiconsIcon } from "@hugeicons/react";
 import * as React from "react";
 
+import { MENU_CHECK, MENU_ITEM, MENU_POPUP } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 
 const Select = SelectPrimitive.Root;
@@ -88,7 +89,8 @@ function SelectContent({
 					data-slot="select-content"
 					data-align-trigger={alignItemWithTrigger}
 					className={cn(
-						"bg-popover text-popover-foreground ring-foreground/10 data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg shadow-md ring-1 duration-100 data-[align-trigger=true]:animate-none",
+						MENU_POPUP,
+						"data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-36 origin-(--transform-origin) overflow-x-hidden overflow-y-auto duration-100 data-[align-trigger=true]:animate-none",
 						className,
 					)}
 					{...props}
@@ -106,7 +108,7 @@ function SelectLabel({ className, ...props }: SelectPrimitive.GroupLabel.Props) 
 	return (
 		<SelectPrimitive.GroupLabel
 			data-slot="select-label"
-			className={cn("text-muted-foreground px-1.5 py-1 text-xs", className)}
+			className={cn("px-3 py-1.5 text-[13px] uppercase opacity-50", className)}
 			{...props}
 		/>
 	);
@@ -116,10 +118,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
 	return (
 		<SelectPrimitive.Item
 			data-slot="select-item"
-			className={cn(
-				"focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground relative flex w-full cursor-default items-center gap-1.5 rounded-md py-1 pr-8 pl-1.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-				className,
-			)}
+			className={cn(MENU_ITEM, "w-full pr-9", className)}
 			{...props}
 		>
 			<SelectPrimitive.ItemText className="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
@@ -127,7 +126,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
 			</SelectPrimitive.ItemText>
 			<SelectPrimitive.ItemIndicator
 				render={
-					<span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
+					<span className={cn(MENU_CHECK, "size-4")}>
 						<HugeiconsIcon icon={Tick02Icon} className="pointer-events-none" />
 					</span>
 				}
@@ -140,7 +139,7 @@ function SelectSeparator({ className, ...props }: SelectPrimitive.Separator.Prop
 	return (
 		<SelectPrimitive.Separator
 			data-slot="select-separator"
-			className={cn("bg-border pointer-events-none -mx-1 my-1 h-px", className)}
+			className={cn("bg-jetty-line pointer-events-none -mx-1.5 my-1.5 h-px", className)}
 			{...props}
 		/>
 	);
@@ -154,7 +153,7 @@ function SelectScrollUpButton({
 		<SelectPrimitive.ScrollUpArrow
 			data-slot="select-scroll-up-button"
 			className={cn(
-				"bg-popover top-0 z-10 flex w-full cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4",
+				"bg-jetty-ink top-0 z-10 flex w-full cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}
@@ -172,7 +171,7 @@ function SelectScrollDownButton({
 		<SelectPrimitive.ScrollDownArrow
 			data-slot="select-scroll-down-button"
 			className={cn(
-				"bg-popover bottom-0 z-10 flex w-full cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4",
+				"bg-jetty-ink bottom-0 z-10 flex w-full cursor-default items-center justify-center py-1 [&_svg:not([class*='size-'])]:size-4",
 				className,
 			)}
 			{...props}

@@ -1,4 +1,6 @@
-import { UiField, UiFieldLabel } from "@/ui/UiField";
+import type { ReactNode } from "react";
+
+import { UiNotchedField } from "@/ui/UiNotchedField";
 import {
 	UiSelect,
 	UiSelectContent,
@@ -28,10 +30,11 @@ const NETWORK_KINDS: LiquidNetworkKind[] = [
 
 export type LiquidChainCreateProps = {
 	chain: LiquidChainRecord;
+	lead?: ReactNode;
 	onChange: (chain: LiquidChainRecord) => void;
 };
 
-export function LiquidChainCreate({ chain, onChange }: LiquidChainCreateProps) {
+export function LiquidChainCreate({ chain, lead, onChange }: LiquidChainCreateProps) {
 	const setNetwork = (network: LiquidNetworkKind) => {
 		onChange({
 			...chain,
@@ -45,27 +48,35 @@ export function LiquidChainCreate({ chain, onChange }: LiquidChainCreateProps) {
 	};
 
 	return (
-		<>
-			<UiField>
-				<UiFieldLabel htmlFor="liquid-network">Network kind</UiFieldLabel>
-				<UiSelect
-					items={NETWORK_LABELS}
-					value={chain.settings.network}
-					onValueChange={(value) => setNetwork(value as LiquidNetworkKind)}
-				>
-					<UiSelectTrigger id="liquid-network" className="w-full">
-						<UiSelectValue />
-					</UiSelectTrigger>
-					<UiSelectContent>
-						{NETWORK_KINDS.map((kind) => (
-							<UiSelectItem key={kind} value={kind}>
-								{NETWORK_LABELS[kind]}
-							</UiSelectItem>
-						))}
-					</UiSelectContent>
-				</UiSelect>
-			</UiField>
-			<LiquidChainSettings chain={chain} onChange={onChange} />
-		</>
+		<LiquidChainSettings
+			chain={chain}
+			lead={
+				<>
+					{lead}
+					<UiNotchedField className="px-0" htmlFor="liquid-network" label="Network kind" raised>
+						<UiSelect
+							items={NETWORK_LABELS}
+							value={chain.settings.network}
+							onValueChange={(value) => setNetwork(value as LiquidNetworkKind)}
+						>
+							<UiSelectTrigger
+								id="liquid-network"
+								className="w-full backdrop-blur-none before:hidden after:hidden [&_svg]:size-5"
+							>
+								<UiSelectValue />
+							</UiSelectTrigger>
+							<UiSelectContent>
+								{NETWORK_KINDS.map((kind) => (
+									<UiSelectItem key={kind} value={kind}>
+										{NETWORK_LABELS[kind]}
+									</UiSelectItem>
+								))}
+							</UiSelectContent>
+						</UiSelect>
+					</UiNotchedField>
+				</>
+			}
+			onChange={onChange}
+		/>
 	);
 }

@@ -37,7 +37,7 @@ export function ChainSelector() {
 					"focus-visible:ring-ring/50 outline-none focus-visible:ring-3",
 				)}
 			>
-				<span className="size-2 shrink-0 rounded-full bg-[#43d69b]" />
+				<span className="bg-jetty-green size-2 shrink-0 rounded-full" />
 				<span className="truncate">{chain.name}</span>
 				<img alt="" className="size-3.5" src={chevronDown} />
 			</UiDropdownMenuTrigger>

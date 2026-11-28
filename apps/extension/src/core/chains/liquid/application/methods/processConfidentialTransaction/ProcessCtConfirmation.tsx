@@ -23,6 +23,7 @@ import { ShownAsset } from "@/common/Confirmation/ShownAsset";
 import type { KnownAsset } from "@/core/chains/liquid/application/confirmationFacts";
 import { issuanceNote } from "@/core/chains/liquid/presentation/issuanceNote";
 import { UiButton } from "@/ui/UiButton/base";
+import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
 export const PROCESS_CT_CONFIRMATION_KIND = "liquid.processConfidentialTransaction";
 
@@ -343,7 +344,7 @@ export function ProcessCtUnreadable({
 			title="This request can't be shown"
 			statement="The wallet could not read what the dapp asked for, so nothing was signed or sent."
 			footer={
-				<UiButton type="button" variant="outline" className="h-11" onClick={onClose}>
+				<UiButton type="button" variant="outline" className={OUTLINE_PILL} onClick={onClose}>
 					Close
 				</UiButton>
 			}

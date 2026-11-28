@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { UiButton } from "@/ui/UiButton/base";
+import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
 import { DappProvided } from "./ConfirmationParts";
 
@@ -99,7 +100,7 @@ export function ConfirmationActions({
 				<UiButton
 					type="button"
 					variant="outline"
-					className="glass-strong h-11 text-base"
+					className={OUTLINE_PILL}
 					disabled={busy}
 					onClick={onReject}
 				>
@@ -107,7 +108,7 @@ export function ConfirmationActions({
 				</UiButton>
 				<UiButton
 					type="button"
-					className="h-11 text-base"
+					className="h-[54px] text-lg"
 					disabled={busy || !canConfirm}
 					onClick={onConfirm}
 				>

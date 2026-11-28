@@ -3,12 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { ConnectedDappsList, useConnectedDapps } from "@/routes/App/components/ConnectedDapps";
 import { useHome } from "@/routes/App/pages/Home/HomeContext";
-import {
-	UiDropdownMenu,
-	UiDropdownMenuContent,
-	UiDropdownMenuSeparator,
-	UiDropdownMenuTrigger,
-} from "@/ui/UiDropdownMenu";
+import { UiDropdownMenu, UiDropdownMenuContent, UiDropdownMenuTrigger } from "@/ui/UiDropdownMenu";
 
 export function ConnectedDappsMenu() {
 	const { accountGroup } = useHome();
@@ -19,19 +14,18 @@ export function ConnectedDappsMenu() {
 		<UiDropdownMenu>
 			<UiDropdownMenuTrigger
 				aria-label={`Connected dapps (${count})`}
-				className="text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:ring-ring relative flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
+				className="text-muted-foreground hover:bg-jetty-paper/5 hover:text-jetty-paper focus-visible:ring-ring relative flex size-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
 			>
 				<HugeiconsIcon icon={PlugSocketIcon} size={18} />
 				{count > 0 ? (
-					<span className="bg-primary text-primary-foreground absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-semibold">
+					<span className="bg-jetty-orange text-jetty-ink absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] leading-none font-bold">
 						{count}
 					</span>
 				) : null}
 			</UiDropdownMenuTrigger>
-			<UiDropdownMenuContent align="end" className="min-w-72 p-0">
-				<div className="px-3 py-2 text-sm font-medium">Connected dapps</div>
-				<UiDropdownMenuSeparator className="mx-0" />
-				<div className="max-h-80 overflow-y-auto p-1">
+			<UiDropdownMenuContent align="end" className="min-w-72">
+				<p className="px-3 pt-1.5 pb-1 text-[13px] uppercase opacity-50">Connected dapps</p>
+				<div className="max-h-80 overflow-y-auto">
 					<ConnectedDappsList
 						dapps={dapps}
 						isError={isError}

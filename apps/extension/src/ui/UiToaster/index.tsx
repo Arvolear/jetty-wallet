@@ -127,15 +127,20 @@ export const UiToaster = ({ ...props }: ToasterProps) => {
 			}}
 			style={
 				{
-					"--normal-bg": "var(--popover)",
-					"--normal-text": "var(--popover-foreground)",
-					"--normal-border": "var(--border)",
-					"--border-radius": "var(--radius)",
+					"--normal-bg": "rgb(3 3 3 / 0.8)",
+					"--normal-text": "var(--color-jetty-paper)",
+					"--normal-border": "var(--color-jetty-line)",
+					"--border-radius": "16px",
 				} as React.CSSProperties
 			}
 			toastOptions={{
 				classNames: {
-					toast: "cn-toast",
+					description: "text-muted-foreground!",
+					error: "[&_[data-icon]]:text-jetty-red",
+					success: "[&_[data-icon]]:text-jetty-green",
+					title: "text-sm! font-medium!",
+					toast: "cn-toast shadow-[0_12px_40px_rgb(0_0_0/0.6)]! backdrop-blur-[16px]",
+					warning: "[&_[data-icon]]:text-amber-400",
 				},
 			}}
 			{...props}

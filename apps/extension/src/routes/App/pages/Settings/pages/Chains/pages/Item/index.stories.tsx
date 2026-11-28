@@ -84,4 +84,7 @@ export const Waterfalls: Story = {
 			},
 		},
 	},
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole("button", { name: "Advanced settings" }));
+	},
 };

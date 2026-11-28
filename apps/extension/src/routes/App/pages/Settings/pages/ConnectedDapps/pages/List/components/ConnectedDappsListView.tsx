@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
-import { Page } from "@/common/Page";
+import { Page, PageCrumbs } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
 import type { ConnectedDappView } from "@/core/dapp-sessions/model";
 import { ConnectedDappRows, DappIdentity } from "@/routes/App/components/ConnectedDapps";
@@ -9,6 +9,7 @@ import {
 	SETTINGS_ROW,
 	SettingsRowArrow,
 } from "@/routes/App/pages/Settings/components/SettingsRow";
+import { accountTrail } from "@/routes/App/pages/Settings/components/settingsTrails";
 import { SECTION_LABEL } from "@/theme/surfaces";
 
 export function ConnectedDappsListView({
@@ -25,14 +26,7 @@ export function ConnectedDappsListView({
 	isLoading: boolean;
 }) {
 	return (
-		<Page
-			back={{
-				label: "Back to account",
-				params: { accountGroupId },
-				to: "/app/settings/account/$accountGroupId",
-			}}
-			title="Connected dapps"
-		>
+		<Page title={<PageCrumbs current="Connected dapps" trail={accountTrail(accountGroupId)} />}>
 			<div className="flex flex-col gap-2 px-6 pt-1 pb-6">
 				<h2 className={SECTION_LABEL}>{accountName}</h2>
 				<DappRows

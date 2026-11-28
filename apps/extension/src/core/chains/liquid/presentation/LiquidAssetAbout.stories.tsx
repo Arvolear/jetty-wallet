@@ -41,7 +41,7 @@ export const IssuedUnverified: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByText(issuedUnverifiedToken.id)).toBeVisible();
-		await expect(canvas.getByText("Unknown, amounts in raw units")).toBeVisible();
+		await expect(canvas.getByText(/^Not in the asset registry/)).toBeVisible();
 	},
 };
 

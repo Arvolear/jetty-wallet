@@ -33,3 +33,15 @@ export const OnlyWallet: Story = {
 export const OnlyAccount: Story = {
 	args: { canForgetWallet: false, canRemoveAccount: false },
 };
+
+export const RenameOpen: Story = {
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole("button", { name: "Edit name" }));
+	},
+};
+
+export const ForgetOpen: Story = {
+	play: async ({ canvas, userEvent }) => {
+		await userEvent.click(canvas.getByRole("button", { name: "Forget wallet" }));
+	},
+};

@@ -1,7 +1,7 @@
-import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Link, type LinkProps } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { cn } from "@/theme/utils";
 import { UiScrollArea } from "@/ui/UiScrollArea";
@@ -33,6 +33,37 @@ export function PageHeader({ back, title, aside }: PageHeaderProps) {
 			</div>
 			{aside}
 		</header>
+	);
+}
+
+/** The trail of screens above this one, as SETTINGS > NETWORKS > LIQUID. */
+export function PageCrumbs({
+	current,
+	trail,
+}: {
+	current: string;
+	trail: readonly (LinkProps & { label: string })[];
+}) {
+	return (
+		<nav
+			aria-label="Breadcrumb"
+			className="flex min-w-0 items-center gap-1.5 py-0.5 pl-4 text-[13px] font-bold uppercase"
+		>
+			{trail.map(({ label, ...link }) => (
+				<Fragment key={label}>
+					<Link {...link} className="shrink-0 opacity-50 transition-opacity hover:opacity-100">
+						{label}
+					</Link>
+					<HugeiconsIcon
+						aria-hidden
+						className="shrink-0 opacity-50"
+						icon={ArrowRight01Icon}
+						size={14}
+					/>
+				</Fragment>
+			))}
+			<h1 className="truncate">{current}</h1>
+		</nav>
 	);
 }
 

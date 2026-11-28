@@ -9,6 +9,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
 import { UiCopyButton } from "@/ui/UiCopyButton";
+import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { ConfirmationLayout, hostOf } from "./ConfirmationLayout";
@@ -166,7 +167,7 @@ export function ConfirmationFailure({
 			title="The request failed"
 			statement={message}
 			footer={
-				<UiButton type="button" variant="outline" className="h-11" onClick={onClose}>
+				<UiButton type="button" variant="outline" className={OUTLINE_PILL} onClick={onClose}>
 					Close
 				</UiButton>
 			}

@@ -104,6 +104,12 @@ export const Default: Story = {
 	},
 };
 
+export const HeldCoins: Story = {
+	play: async ({ canvasElement }) => {
+		await userEvent.click(within(canvasElement).getByText("Pay · dapp.example.org"));
+	},
+};
+
 export const ReleasingHeldCoins: Story = {
 	play: async ({ args, canvasElement }) => {
 		await userEvent.click(within(canvasElement).getByText("Pay · dapp.example.org"));
@@ -113,7 +119,7 @@ export const ReleasingHeldCoins: Story = {
 		await expect(await sheet.findByText("Signed, not sent")).toBeVisible();
 		await expect(sheet.getByText("cd".repeat(32))).toBeVisible();
 		await expect(sheet.getByText(/^Not in the asset registry/)).toBeVisible();
-		await userEvent.click(sheet.getByRole("button", { name: "Release" }));
+		await userEvent.click(sheet.getByRole("button", { name: "Release coins" }));
 		await expect(args.activity.onRelease).toHaveBeenCalledWith(HELD);
 	},
 };
@@ -121,7 +127,7 @@ export const ReleasingHeldCoins: Story = {
 export const Empty: Story = {
 	args: { activity: { ...activity, held: [], items: [], pending: [] } },
 	play: async ({ canvasElement }) => {
-		await expect(within(canvasElement).getByText("No activity yet.")).toBeVisible();
+		await expect(within(canvasElement).getByText("No activity yet")).toBeVisible();
 	},
 };
 

@@ -74,21 +74,36 @@ export function UnlockMark() {
 					ref={markRef}
 					className="relative h-[206px] w-[290.79px] transition-transform duration-300 ease-out will-change-transform [transform-style:preserve-3d]"
 				>
-					{Array.from({ length: DEPTH_LAYERS }, (_, layer) => (
-						<img
-							key={layer}
-							alt={layer === 0 ? "Jetty Wallet" : ""}
-							aria-hidden={layer > 0}
-							className="absolute inset-0 size-full object-cover"
-							src={unlockHero}
-							style={{
-								filter: layer === 0 ? undefined : `brightness(${EDGE_BRIGHTNESS})`,
-								transform: `translateZ(${-layer}px)`,
-							}}
-						/>
-					))}
+					<MarkLayers />
 				</div>
 			</div>
 		</div>
 	);
+}
+
+/** The hero J turning on the spot, for screens that wait. */
+export function SpinningMark() {
+	return (
+		<div className="[perspective:500px]">
+			<div className="motion-safe:animate-mark-spin relative h-[206px] w-[290.79px] will-change-transform [transform-style:preserve-3d]">
+				<MarkLayers />
+			</div>
+		</div>
+	);
+}
+
+function MarkLayers() {
+	return Array.from({ length: DEPTH_LAYERS }, (_, layer) => (
+		<img
+			key={layer}
+			alt={layer === 0 ? "Jetty Wallet" : ""}
+			aria-hidden={layer > 0}
+			className="absolute inset-0 size-full object-cover"
+			src={unlockHero}
+			style={{
+				filter: layer === 0 ? undefined : `brightness(${EDGE_BRIGHTNESS})`,
+				transform: `translateZ(${-layer}px)`,
+			}}
+		/>
+	));
 }

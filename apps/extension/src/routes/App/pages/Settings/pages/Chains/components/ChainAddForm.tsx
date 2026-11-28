@@ -1,9 +1,10 @@
 import { useState } from "react";
 
-import { Page } from "@/common/Page";
+import { Page, PageCrumbs } from "@/common/Page";
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type { ChainGroupUi } from "@/routes/App/chainGroupUis";
-import { UiInput } from "@/ui/UiInput/base";
+import { NETWORKS_TRAIL } from "@/routes/App/pages/Settings/components/settingsTrails";
+import { UiNotchedInput } from "@/ui/UiNotchedField";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 type ChainAddFormProps = {
@@ -18,10 +19,30 @@ export function ChainAddForm({ error, groupUi, isSubmitting, onSubmit }: ChainAd
 	const Create = groupUi.Create;
 
 	return (
-		<Page
-			back={{ label: "Back to networks", to: "/app/settings/chains" }}
-			title="Add network"
-			footer={
+		<Page title={<PageCrumbs current="Add network" trail={NETWORKS_TRAIL} />}>
+			<div className="flex flex-col gap-6 px-6 pt-3 pb-6">
+				<Create
+					chain={draft}
+					lead={
+						<>
+							<p className="flex gap-2 px-6 text-sm">
+								<span className="text-muted-foreground">Protocol:</span>
+								{groupUi.name}
+							</p>
+							<UiNotchedInput
+								id="add-chain-name"
+								label="Network name"
+								maxLength={40}
+								onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+								value={draft.name}
+							/>
+						</>
+					}
+					onChange={setDraft}
+				/>
+
+				{error ? <p className="text-jetty-red px-6 text-sm">{error}</p> : null}
+
 				<UiPrimaryButton
 					disabled={isSubmitting || draft.name.trim().length === 0}
 					onClick={() => onSubmit(draft)}
@@ -29,32 +50,6 @@ export function ChainAddForm({ error, groupUi, isSubmitting, onSubmit }: ChainAd
 				>
 					{isSubmitting ? "Adding…" : "Add network"}
 				</UiPrimaryButton>
-			}
-		>
-			<div className="flex flex-col gap-4 px-5 py-4">
-				<div className="flex items-center justify-between rounded-lg border px-3 py-2">
-					<span className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-						Protocol
-					</span>
-					<span className="text-sm font-medium">{groupUi.name}</span>
-				</div>
-
-				<div className="flex flex-col gap-1.5">
-					<label className="text-sm font-medium" htmlFor="add-chain-name">
-						Name
-					</label>
-					<UiInput
-						id="add-chain-name"
-						maxLength={40}
-						onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-						placeholder="Network name"
-						value={draft.name}
-					/>
-				</div>
-
-				<Create chain={draft} onChange={setDraft} />
-
-				{error ? <p className="text-destructive text-sm">{error}</p> : null}
 			</div>
 		</Page>
 	);

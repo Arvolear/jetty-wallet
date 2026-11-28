@@ -1,7 +1,9 @@
 import {
+	Alert02Icon,
 	ArrowDownLeft01Icon,
 	ArrowUpRight01Icon,
 	CheckmarkCircle02Icon,
+	Clock01Icon,
 	Copy01Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -17,6 +19,7 @@ import {
 	useState,
 } from "react";
 
+import { EmptyState } from "@/common/EmptyState";
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type {
 	PortfolioViewActivity,
@@ -228,13 +231,21 @@ function LiquidActivityBody({
 
 		if (feed.error) {
 			return (
-				<p className="text-muted-foreground px-1 py-6 text-center text-sm">
-					Couldn&apos;t load activity.
-				</p>
+				<EmptyState
+					icon={Alert02Icon}
+					note="Try again in a moment."
+					title="Couldn’t load activity"
+				/>
 			);
 		}
 
-		return <p className="text-muted-foreground px-1 py-6 text-center text-sm">No activity yet.</p>;
+		return (
+			<EmptyState
+				icon={Clock01Icon}
+				note="Transactions with this asset show here."
+				title="No activity yet"
+			/>
+		);
 	}
 
 	return (

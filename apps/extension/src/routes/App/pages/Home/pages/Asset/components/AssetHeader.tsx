@@ -5,6 +5,7 @@ import { useState } from "react";
 import { PageHeader } from "@/common/Page";
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
+import { SHEET_BODY } from "@/core/chains/liquid/presentation/TransactionSheet";
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
 import { UiDrawer, UiDrawerContent, UiDrawerHeader, UiDrawerTitle } from "@/ui/UiDrawer";
 
@@ -36,10 +37,10 @@ export function AssetHeader({ chain, token }: { chain: ChainRecord; token: Portf
 						</button>
 						<UiDrawer onOpenChange={setAboutOpen} open={aboutOpen}>
 							<UiDrawerContent className="max-h-[85vh]">
-								<UiDrawerHeader className="pt-3 pb-2 text-left">
-									<UiDrawerTitle>{token.name}</UiDrawerTitle>
-								</UiDrawerHeader>
-								<div className="overflow-y-auto px-4 pb-6">
+								<div className={SHEET_BODY}>
+									<UiDrawerHeader className="p-0">
+										<UiDrawerTitle className="text-xl">{token.name}</UiDrawerTitle>
+									</UiDrawerHeader>
 									<AssetAbout chain={chain} token={token} />
 								</div>
 							</UiDrawerContent>

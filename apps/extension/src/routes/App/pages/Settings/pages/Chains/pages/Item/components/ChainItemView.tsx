@@ -1,8 +1,10 @@
 import type { ReactNode } from "react";
 
-import { Page } from "@/common/Page";
+import { Page, PageCrumbs } from "@/common/Page";
+import { NETWORKS_TRAIL } from "@/routes/App/pages/Settings/components/settingsTrails";
+import { cn } from "@/theme/utils";
 import { UiButton } from "@/ui/UiButton/base";
-import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
+import { DANGER_PILL, UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 type ChainItemViewProps = {
 	children: ReactNode;
@@ -22,24 +24,19 @@ export function ChainItemView({
 	onSave,
 }: ChainItemViewProps) {
 	return (
-		<Page
-			back={{ label: "Back to networks", to: "/app/settings/chains" }}
-			title={chainName}
-			footer={
+		<Page title={<PageCrumbs current={chainName} trail={NETWORKS_TRAIL} />}>
+			<div className="flex flex-col gap-6 px-6 pt-3 pb-6">
+				{children}
 				<UiPrimaryButton disabled={isSaving} onClick={onSave} type="button">
 					{isSaving ? "Saving…" : "Save"}
 				</UiPrimaryButton>
-			}
-		>
-			<div className="flex flex-col gap-6 px-5 py-4">
-				{children}
 				{onRemove ? (
 					<UiButton
-						className="w-full"
+						className={cn(DANGER_PILL, "-mt-4 w-full")}
 						disabled={isRemoving}
 						onClick={onRemove}
 						type="button"
-						variant="destructive"
+						variant="outline"
 					>
 						{isRemoving ? "Removing…" : "Remove network"}
 					</UiButton>

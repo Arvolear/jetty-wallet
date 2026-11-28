@@ -16,7 +16,11 @@ import { LiquidBalanceHeadline } from "@/core/chains/liquid/presentation/LiquidB
 import { liquidExplorerTxUrl } from "@/core/chains/liquid/presentation/liquidExplorerTxUrl";
 import { LiquidTokenRow } from "@/core/chains/liquid/presentation/LiquidTokenRow";
 
-type ChainComponent = ComponentType<{ chain: ChainRecord; onChange: (chain: ChainRecord) => void }>;
+type ChainComponent = ComponentType<{
+	chain: ChainRecord;
+	lead?: ReactNode;
+	onChange: (chain: ChainRecord) => void;
+}>;
 
 type TokenRowComponent = ComponentType<{ token: PortfolioViewAsset }>;
 

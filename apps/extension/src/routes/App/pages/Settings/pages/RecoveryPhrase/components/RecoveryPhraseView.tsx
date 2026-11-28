@@ -4,8 +4,9 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 
 import { MnemonicDisplayGrid } from "@/common/MnemonicGrid";
-import { Page } from "@/common/Page";
+import { Page, PageCrumbs } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
+import { accountTrail } from "@/routes/App/pages/Settings/components/settingsTrails";
 import { cn } from "@/theme/utils.ts";
 import { UiButton, UiButtonVariants } from "@/ui/UiButton/base";
 import { OUTLINE_PILL, PRIMARY_LAYOUT, PrimaryArrow } from "@/ui/UiPrimaryButton";
@@ -43,12 +44,7 @@ export function RecoveryPhraseView({ accountGroupId, phrase }: RecoveryPhraseVie
 
 	return (
 		<Page
-			back={{
-				label: "Back to account settings",
-				params: { accountGroupId },
-				to: "/app/settings/account/$accountGroupId",
-			}}
-			title="Recovery phrase"
+			title={<PageCrumbs current="Recovery phrase" trail={accountTrail(accountGroupId)} />}
 			footer={
 				<Link
 					className={cn(UiButtonVariants({ size: "cta" }), PRIMARY_LAYOUT)}

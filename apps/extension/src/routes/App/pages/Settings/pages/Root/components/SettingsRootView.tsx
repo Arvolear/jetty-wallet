@@ -23,7 +23,7 @@ import {
 	SettingsRowLabel,
 	SettingsRowSoon,
 } from "@/routes/App/pages/Settings/components/SettingsRow";
-import { SECTION_LABEL } from "@/theme/surfaces";
+import { ADD_ACTION, SECTION_LABEL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
 import { UiScrollArea } from "@/ui/UiScrollArea";
 import {
@@ -121,10 +121,7 @@ export function SettingsRootView({
 				<section className="flex flex-col gap-2">
 					<div className="flex items-center justify-between">
 						<h2 className={SECTION_LABEL}>Accounts</h2>
-						<Link
-							className="text-jetty-orange flex items-center gap-1.5 px-4 text-[13px] font-medium transition-[filter] hover:brightness-125"
-							to="/app/settings/add-account"
-						>
+						<Link className={cn(ADD_ACTION, "px-4")} to="/app/settings/add-account">
 							<HugeiconsIcon icon={Add01Icon} size={14} />
 							Add
 						</Link>
@@ -178,7 +175,7 @@ function AccountRow({
 				) : null}
 			</Link>
 			{selected ? (
-				<span aria-label="Selected" className="size-2 shrink-0 rounded-full bg-[#43d69b]" />
+				<span aria-label="Selected" className="bg-jetty-green size-2 shrink-0 rounded-full" />
 			) : (
 				<button className={SETTINGS_CHIP} onClick={() => onSwitch(group.id)} type="button">
 					Switch

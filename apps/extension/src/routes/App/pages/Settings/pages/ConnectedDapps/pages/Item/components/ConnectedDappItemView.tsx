@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 
-import { Page } from "@/common/Page";
+import { Page, PageCrumbs } from "@/common/Page";
 import type { AccountGroupId } from "@/core/accounts/application/account-registry/model/identifiers";
 import type { ConnectedDappView } from "@/core/dapp-sessions/model";
 import { WALLET_METHOD_PRESENTATION } from "@/core/extension-background/dapp-authorization/methodPolicyPresentation";
 import { DappAvatar } from "@/routes/App/components/ConnectedDapps/DappAvatar";
 import { SETTINGS_CARD, SETTINGS_CHIP } from "@/routes/App/pages/Settings/components/SettingsRow";
+import { connectedDappsTrail } from "@/routes/App/pages/Settings/components/settingsTrails";
 import { LIST_SUBTITLE, SECTION_LABEL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
 import { UiButton } from "@/ui/UiButton/base";
-import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
+import { DANGER_PILL } from "@/ui/UiPrimaryButton";
 import { UiSwitch } from "@/ui/UiSwitch";
 
 type ConnectedDappItemViewProps = {
@@ -33,16 +34,11 @@ export function ConnectedDappItemView({
 }: ConnectedDappItemViewProps) {
 	return (
 		<Page
-			back={{
-				label: "Back to connected dapps",
-				params: { accountGroupId },
-				to: "/app/settings/account/$accountGroupId/connected-dapps",
-			}}
-			title="Connected dapp"
+			title={<PageCrumbs current={dapp.label} trail={connectedDappsTrail(accountGroupId)} />}
 			footer={
 				<UiButton
 					aria-label={`Disconnect ${dapp.label}`}
-					className={cn(OUTLINE_PILL, "text-jetty-red w-full")}
+					className={cn(DANGER_PILL, "w-full")}
 					disabled={isRevoking}
 					onClick={onRevoke}
 					type="button"

@@ -188,6 +188,7 @@
 	--color-jetty-paper: #faf7f4;
 	--color-jetty-line: #2c2f36;
 	--color-jetty-red: #ff6878;
+	--color-jetty-green: #43d69b;
 
 	/* Satoshi's line height in the designs, instead of Tailwind's 1.5. */
 	--leading-normal: 1.35;
@@ -199,6 +200,17 @@
 	--text-2xl--line-height: 1.35;
 
 	--animate-shake: shake 0.4s ease-in-out;
+	--animate-mark-spin: mark-spin 2.4s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+
+	@keyframes mark-spin {
+		0% {
+			transform: rotateY(0deg);
+		}
+		60%,
+		100% {
+			transform: rotateY(360deg);
+		}
+	}
 
 	@keyframes shake {
 		0%,
@@ -275,9 +287,9 @@
 	}
 }
 
-/* Cuts the glass rim under a floating label once the field is focused or filled. */
+/* Cuts the glass rim under a floating label once the field is focused or filled, or always when raised. */
 @utility glass-notch {
-	&:has(input:focus, input:not(:placeholder-shown))::before {
+	&:is([data-raised], :has(input:focus, input:not(:placeholder-shown)))::before {
 		mask:
 			linear-gradient(#000 0 0) content-box,
 			linear-gradient(#000 0 0),

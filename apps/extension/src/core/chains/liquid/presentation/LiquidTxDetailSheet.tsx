@@ -14,7 +14,7 @@ import { TransactionSheet } from "./TransactionSheet";
 
 const L_BTC_DECIMALS = 8;
 
-export const UNLISTED_ASSET_NOTE = "Not in the asset registry, the amount is in raw units.";
+export const UNLISTED_ASSET_NOTE = "Not in the asset registry, so the amount shows in raw units.";
 
 export function LiquidTxDetailSheet({
 	chain,
@@ -43,13 +43,13 @@ export function LiquidTxDetailSheet({
 					icon: isSent ? ArrowUpRight01Icon : ArrowDownLeft01Icon,
 					rows: [
 						{ label: "Direction", value: <span className="capitalize">{item.direction}</span> },
+						{ label: "Status", value: <LiquidTxStatusBadge status={item.status} /> },
 						{ label: "Date", value: item.date },
 						{
 							label: "Network fee",
 							value: item.fee === null ? "—" : `${formatUnits(item.fee, L_BTC_DECIMALS)} L-BTC`,
 						},
 					],
-					status: <LiquidTxStatusBadge status={item.status} />,
 				}
 			}
 			onClose={onClose}

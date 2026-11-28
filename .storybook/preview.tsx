@@ -88,7 +88,7 @@ function hasAppGlow(title: string) {
 
 // Reproduces the real browser-extension popup viewport (375 x 600).
 const withPopupFrame: Decorator = (Story, { title }) => (
-	<div className="bg-background text-foreground relative isolate flex h-[600px] w-[375px] flex-col overflow-hidden rounded-xl border shadow-xl">
+	<div className="bg-background text-foreground relative isolate flex h-[600px] w-[375px] flex-col overflow-clip rounded-xl border shadow-xl">
 		{hasAppGlow(title) && <AppGlow />}
 		<div className="relative flex min-h-0 flex-1 flex-col">
 			<Story />
