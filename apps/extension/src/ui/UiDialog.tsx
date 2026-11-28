@@ -7,6 +7,7 @@ import * as React from "react";
 
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
+import { BUTTON_PAIR } from "@/ui/UiPrimaryButton";
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
 	return <DialogPrimitive.Root data-slot="dialog" {...props} />;
@@ -93,7 +94,7 @@ function DialogFooter({
 	showCloseButton?: boolean;
 }) {
 	return (
-		<div data-slot="dialog-footer" className={cn("grid grid-cols-2 gap-2", className)} {...props}>
+		<div data-slot="dialog-footer" className={cn(BUTTON_PAIR, className)} {...props}>
 			{children}
 			{showCloseButton && (
 				<DialogPrimitive.Close render={<UiButton variant="outline">Close</UiButton>} />

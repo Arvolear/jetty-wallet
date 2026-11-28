@@ -14,6 +14,9 @@ export const OUTLINE_PILL = "glass-strong h-[54px] text-lg font-normal";
 /** A compact outline pill for a minor action inside a list, as "Show more". */
 export const SMALL_PILL = "glass-strong h-9 rounded-full px-4 text-[13px] font-normal";
 
+/** Two actions side by side, as Reject and Connect, a notch smaller than a lone button. */
+export const BUTTON_PAIR = "grid grid-cols-2 gap-1 *:h-12 *:text-base";
+
 /** An outline pill for actions that remove or disconnect something. */
 export const DANGER_PILL = `${OUTLINE_PILL} text-jetty-red`;
 

@@ -97,7 +97,7 @@ export function DappConnectConfirmation({ data, onConfirm, onDecline }: Props) {
 			<ConfirmationSection title="Accounts">
 				{loadingAccounts && <SectionMessage>Loading accounts…</SectionMessage>}
 				{accountsError !== null && (
-					<SectionMessage className="text-destructive">{accountsError}</SectionMessage>
+					<SectionMessage className="text-jetty-red opacity-100">{accountsError}</SectionMessage>
 				)}
 				{!loadingAccounts && accountsError === null && accounts.length === 0 && (
 					<SectionMessage>No accounts available.</SectionMessage>
@@ -149,25 +149,25 @@ function CheckRow({
 	return (
 		<label
 			htmlFor={id}
-			className="border-border/60 flex cursor-pointer items-start gap-2.5 border-t py-2.5 first-of-type:border-t-0"
+			className="border-jetty-line hover:bg-jetty-paper/5 -mx-4 grid cursor-pointer grid-cols-[24px_1fr_auto] items-center gap-x-3 gap-y-1 border-t py-3 pr-4 pl-3 transition-colors first-of-type:border-t-0"
 		>
 			<UiCheckbox
 				id={id}
-				className="mt-0.5"
+				className="justify-self-center"
 				checked={checked}
 				onCheckedChange={(next) => onCheckedChange(next === true)}
 			/>
-			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="text-sm font-semibold">{label}</span>
-				{note !== undefined && <span className="text-muted-foreground text-xs">{note}</span>}
-			</span>
-			{aside !== undefined && <span className="text-muted-foreground text-xs">{aside}</span>}
+			<span className="truncate text-base font-medium opacity-90">{label}</span>
+			{aside === undefined ? <span /> : <span className="text-sm opacity-50">{aside}</span>}
+			{note !== undefined && (
+				<span className="col-start-2 col-end-4 text-sm opacity-50">{note}</span>
+			)}
 		</label>
 	);
 }
 
 function SectionMessage({ className, children }: { className?: string; children: string }) {
-	return <p className={cn("text-muted-foreground py-2.5 text-sm", className)}>{children}</p>;
+	return <p className={cn("py-3 text-sm opacity-50", className)}>{children}</p>;
 }
 
 function accountTag(account: DappConnectAccount): string | undefined {

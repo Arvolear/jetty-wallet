@@ -27,16 +27,14 @@ export function ConfirmationSection({
 	children?: ReactNode;
 }) {
 	return (
-		<section
-			className={cn("border-border rounded-lg border px-3 py-1", children === undefined && "pb-2")}
-		>
-			<header className="mt-2 mb-1 flex items-center justify-between gap-2">
-				<h2 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-					{title}
-				</h2>
+		<section className="flex flex-col gap-2">
+			<header className="flex items-center justify-between gap-2 px-4 py-0.5 text-[13px]">
+				<h2 className="uppercase opacity-50">{title}</h2>
 				{aside}
 			</header>
-			{children}
+			{children === undefined ? null : (
+				<div className="glass bg-jetty-ink/60 overflow-clip rounded-2xl px-4">{children}</div>
+			)}
 		</section>
 	);
 }

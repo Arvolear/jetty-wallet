@@ -7,6 +7,7 @@ import { AppShell } from "./index";
 const meta = {
 	title: "Wallet/Home with bottom bar",
 	component: AppShell,
+	parameters: { path: "/app" },
 } satisfies Meta<typeof AppShell>;
 
 export default meta;

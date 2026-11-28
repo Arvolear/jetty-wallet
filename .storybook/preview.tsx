@@ -36,14 +36,15 @@ const KNOWN_PATHS = [
 	"/local-auth",
 ];
 
-function createStoryRouter(Story: ComponentType) {
+/** A story sets `parameters.path` to render at a route, as the shell does at "/app". */
+function createStoryRouter(Story: ComponentType, path = "/") {
 	const rootRoute = createRootRoute();
 	const indexRoute = createRoute({
 		getParentRoute: () => rootRoute,
-		path: "/",
+		path,
 		component: () => <Story />,
 	});
-	const stubRoutes = KNOWN_PATHS.map((stubPath) =>
+	const stubRoutes = KNOWN_PATHS.filter((stubPath) => stubPath !== path).map((stubPath) =>
 		createRoute({
 			getParentRoute: () => rootRoute,
 			path: stubPath,
@@ -53,12 +54,14 @@ function createStoryRouter(Story: ComponentType) {
 
 	return createRouter({
 		routeTree: rootRoute.addChildren([indexRoute, ...stubRoutes]),
-		history: createMemoryHistory({ initialEntries: ["/"] }),
+		history: createMemoryHistory({ initialEntries: [path] }),
 	});
 }
 
-const withRouter: Decorator = (Story) => {
-	const [router] = useState(() => createStoryRouter(Story as ComponentType));
+const withRouter: Decorator = (Story, { parameters }) => {
+	const [router] = useState(() =>
+		createStoryRouter(Story as ComponentType, parameters.path as string | undefined),
+	);
 
 	return <RouterProvider router={router} />;
 };

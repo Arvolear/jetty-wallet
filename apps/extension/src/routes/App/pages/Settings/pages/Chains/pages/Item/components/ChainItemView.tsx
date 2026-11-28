@@ -27,20 +27,22 @@ export function ChainItemView({
 		<Page title={<PageCrumbs current={chainName} trail={NETWORKS_TRAIL} />}>
 			<div className="flex flex-col gap-6 px-6 pt-3 pb-6">
 				{children}
-				<UiPrimaryButton disabled={isSaving} onClick={onSave} type="button">
-					{isSaving ? "Saving…" : "Save"}
-				</UiPrimaryButton>
-				{onRemove ? (
-					<UiButton
-						className={cn(DANGER_PILL, "-mt-4 w-full")}
-						disabled={isRemoving}
-						onClick={onRemove}
-						type="button"
-						variant="outline"
-					>
-						{isRemoving ? "Removing…" : "Remove network"}
-					</UiButton>
-				) : null}
+				<div className="flex flex-col gap-2">
+					{onRemove ? (
+						<UiButton
+							className={cn(DANGER_PILL, "w-full")}
+							disabled={isRemoving}
+							onClick={onRemove}
+							type="button"
+							variant="outline"
+						>
+							{isRemoving ? "Removing…" : "Remove network"}
+						</UiButton>
+					) : null}
+					<UiPrimaryButton disabled={isSaving} onClick={onSave} type="button">
+						{isSaving ? "Saving…" : "Save"}
+					</UiPrimaryButton>
+				</div>
 			</div>
 		</Page>
 	);

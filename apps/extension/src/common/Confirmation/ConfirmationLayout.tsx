@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
+import { AppGlow } from "@/routes/App/components/AppGlow";
 import { UiButton } from "@/ui/UiButton/base";
-import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
+import { BUTTON_PAIR, OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
 import { DappProvided } from "./ConfirmationParts";
 
@@ -29,47 +30,44 @@ export function ConfirmationLayout({
 	const host = origin === undefined ? undefined : hostOf(origin);
 
 	return (
-		<div className="bg-background text-foreground flex size-full flex-col">
-			<header className="flex flex-col gap-3 px-4 pt-4 pb-3">
+		<div className="bg-jetty-ink text-jetty-paper relative flex size-full flex-col overflow-clip">
+			<AppGlow />
+			<header className="bg-jetty-ink border-jetty-line relative flex flex-col gap-3 rounded-b-3xl border-b px-6 py-4">
 				{(host !== undefined || account !== undefined || network !== undefined) && (
-					<div className="flex items-center gap-2">
+					<div className="flex items-center gap-1">
 						{host !== undefined && (
 							<>
 								<span
 									aria-hidden="true"
-									className="bg-muted border-border flex size-6 items-center justify-center rounded-md border text-xs font-semibold uppercase"
+									className="bg-card border-jetty-line flex size-7 shrink-0 items-center justify-center rounded-lg border text-sm font-medium uppercase"
 								>
 									{host.charAt(0)}
 								</span>
-								<span className="text-muted-foreground min-w-0 flex-1 truncate text-[13px]">
-									{host}
-								</span>
+								<span className="min-w-0 flex-1 truncate text-[13px] opacity-50">{host}</span>
 							</>
 						)}
 						{host === undefined && account !== undefined && (
-							<span className="text-muted-foreground min-w-0 flex-1 truncate text-[13px]">
-								{account}
-							</span>
+							<span className="min-w-0 flex-1 truncate text-[13px] opacity-50">{account}</span>
 						)}
 						{network !== undefined && (
-							<span className="bg-muted text-muted-foreground ml-auto rounded-full px-2 py-0.5 text-xs">
+							<span className="bg-jetty-line/70 ml-auto shrink-0 rounded-full px-2 pt-1 pb-[5px] text-xs font-medium">
 								{network}
 							</span>
 						)}
 					</div>
 				)}
-				<div className="flex flex-col gap-1">
-					<h1 className="text-xl leading-7 font-bold">{title}</h1>
-					{statement !== undefined && (
-						<p className="text-foreground/80 text-sm leading-5">{statement}</p>
-					)}
+				<div className="flex flex-col gap-2">
+					<h1 className="text-xl font-medium break-words">{title}</h1>
+					{statement !== undefined && <p className="text-xs opacity-50">{statement}</p>}
 					{statementByDapp !== undefined && <DappProvided>{statementByDapp}</DappProvided>}
 				</div>
 			</header>
-			<main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-1 pb-4">
+			<main className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-4">
 				{children}
 			</main>
-			<footer className="flex flex-col gap-2 px-6 pt-3 pb-5">{footer}</footer>
+			<footer className="bg-jetty-ink border-jetty-line relative flex flex-col gap-2 rounded-t-3xl border-t px-6 py-4">
+				{footer}
+			</footer>
 		</div>
 	);
 }
@@ -96,7 +94,7 @@ export function ConfirmationActions({
 			{signer !== undefined && (
 				<span className="text-muted-foreground text-center text-xs">{signer}</span>
 			)}
-			<div className="grid grid-cols-2 gap-2">
+			<div className={BUTTON_PAIR}>
 				<UiButton
 					type="button"
 					variant="outline"
