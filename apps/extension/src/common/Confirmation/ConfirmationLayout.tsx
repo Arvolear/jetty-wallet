@@ -58,14 +58,18 @@ export function ConfirmationLayout({
 				)}
 				<div className="flex flex-col gap-2">
 					<h1 className="text-xl font-medium break-words">{title}</h1>
-					{statement !== undefined && <p className="text-xs opacity-50">{statement}</p>}
-					{statementByDapp !== undefined && <DappProvided>{statementByDapp}</DappProvided>}
+					{(statement !== undefined || statementByDapp !== undefined) && (
+						<div className="flex flex-col gap-1">
+							{statement !== undefined && <p className="text-xs opacity-50">{statement}</p>}
+							{statementByDapp !== undefined && <DappProvided>{statementByDapp}</DappProvided>}
+						</div>
+					)}
 				</div>
 			</header>
 			<main className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-4">
 				{children}
 			</main>
-			<footer className="bg-jetty-ink border-jetty-line relative flex flex-col gap-2 rounded-t-3xl border-t px-6 py-4">
+			<footer className="bg-jetty-ink border-jetty-line relative flex flex-col gap-4 rounded-t-3xl border-t px-6 py-4">
 				{footer}
 			</footer>
 		</div>
@@ -91,9 +95,7 @@ export function ConfirmationActions({
 }) {
 	return (
 		<>
-			{signer !== undefined && (
-				<span className="text-muted-foreground text-center text-xs">{signer}</span>
-			)}
+			{signer !== undefined && <span className="text-center text-[13px] opacity-50">{signer}</span>}
 			<div className={BUTTON_PAIR}>
 				<UiButton
 					type="button"

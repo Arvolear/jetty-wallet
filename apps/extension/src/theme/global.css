@@ -162,7 +162,7 @@
 	--warning: oklch(0.279 0.077 45.635);
 	--warning-foreground: oklch(0.924 0.12 95.746);
 	--warning-accent: oklch(0.828 0.189 84.429);
-	--dapp: oklch(0.828 0.189 84.429);
+	--dapp: #fee253;
 	--font-sans:
 		"Satoshi", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
 		"Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji",
@@ -189,6 +189,8 @@
 	--color-jetty-line: #2c2f36;
 	--color-jetty-red: #ff6878;
 	--color-jetty-green: #43d69b;
+	--color-jetty-yellow: #fee253;
+	--color-jetty-blue: #83adff;
 
 	/* Satoshi's line height in the designs, instead of Tailwind's 1.5. */
 	--leading-normal: 1.35;
@@ -294,6 +296,14 @@
 			linear-gradient(#000 0 0) content-box,
 			linear-gradient(#000 0 0),
 			linear-gradient(#000 0 0) var(--notch-x) 0 / var(--notch-width) 1px no-repeat;
+		mask-composite: exclude;
+	}
+
+	/* The inner sheen draws its own top line, so the notch cuts that too. */
+	&:is([data-raised], :has(input:focus, input:not(:placeholder-shown)))::after {
+		mask:
+			linear-gradient(#000 0 0),
+			linear-gradient(#000 0 0) var(--notch-x) 0 / var(--notch-width) 4px no-repeat;
 		mask-composite: exclude;
 	}
 }

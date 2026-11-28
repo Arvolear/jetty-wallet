@@ -20,10 +20,13 @@ const MARK_COLOURS = [
 export function ConfirmationSection({
 	title,
 	aside,
+	plain = false,
 	children,
 }: {
 	title: string;
 	aside?: ReactNode;
+	/** Leaves the content off the card, as the fee picker's own track. */
+	plain?: boolean;
 	children?: ReactNode;
 }) {
 	return (
@@ -32,33 +35,26 @@ export function ConfirmationSection({
 				<h2 className="uppercase opacity-50">{title}</h2>
 				{aside}
 			</header>
-			{children === undefined ? null : (
+			{children === undefined ? null : plain ? (
+				children
+			) : (
 				<div className="glass bg-jetty-ink/60 overflow-clip rounded-2xl px-4">{children}</div>
 			)}
 		</section>
 	);
 }
 
-export function AssetMark({ asset }: { asset: ShownAsset }) {
-	if (asset.ticker !== undefined) {
-		return (
-			<span
-				aria-hidden="true"
-				className="bg-muted border-border flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-semibold"
-			>
-				{asset.ticker.charAt(0)}
-			</span>
-		);
-	}
+/** A row on a section card, its rule running edge to edge. */
+export const CARD_ROW = "border-jetty-line -mx-4 border-t py-3 pr-4 pl-3 first:border-t-0";
 
+export function AssetMark({ asset }: { asset: ShownAsset }) {
 	return (
 		<span
 			aria-hidden="true"
-			className="grid size-7 shrink-0 grid-cols-2 overflow-hidden rounded-full"
+			className="bg-jetty-line flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-medium"
+			style={asset.ticker === undefined ? { background: markColour(asset.id, 0) } : undefined}
 		>
-			{[0, 1, 2, 3].map((cell) => (
-				<span key={cell} style={{ background: markColour(asset.id, cell) }} />
-			))}
+			{asset.ticker?.charAt(0)}
 		</span>
 	);
 }
@@ -75,25 +71,16 @@ export function AmountRow({
 	const shownNote = note ?? asset.note;
 
 	return (
-		<div className="flex items-center gap-2.5 py-2.5">
+		<div className={cn(CARD_ROW, "flex items-center gap-3")}>
 			<AssetMark asset={asset} />
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span
-					className={cn(
-						"truncate text-sm font-semibold",
-						asset.ticker === undefined && "font-mono",
-					)}
-				>
-					{asset.label}
-				</span>
-				{shownNote !== undefined && (
-					<span className="text-muted-foreground text-xs">{shownNote}</span>
-				)}
+				<span className="truncate text-base font-medium">{asset.label}</span>
+				{shownNote !== undefined && <span className="text-[13px] opacity-40">{shownNote}</span>}
 			</span>
 			<span
 				className={cn(
-					"font-mono text-sm font-semibold tabular-nums",
-					units < 0n ? "text-foreground" : "text-emerald-600 dark:text-emerald-400",
+					"shrink-0 text-base font-medium tabular-nums",
+					units >= 0n && "text-jetty-green",
 				)}
 			>
 				{asset.amount(units, true)}
@@ -112,9 +99,11 @@ export function FactRow({
 	mono?: boolean;
 }) {
 	return (
-		<div className="border-border/60 flex flex-col gap-0.5 border-t py-2.5 first-of-type:border-t-0">
-			<span className="text-muted-foreground text-xs">{label}</span>
-			<span className={cn("text-sm font-semibold break-all", mono && "font-mono font-normal")}>
+		<div className={cn(CARD_ROW, "flex flex-col gap-0.5")}>
+			<span className="text-[13px] opacity-50">{label}</span>
+			<span
+				className={cn("text-base font-medium break-all", mono && "font-mono text-sm font-normal")}
+			>
 				{value}
 			</span>
 		</div>
@@ -131,14 +120,16 @@ export function TextBlock({
 	children: ReactNode;
 }) {
 	return (
-		<section className="flex flex-col gap-1.5">
-			<h2 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-				{title}
-			</h2>
-			<div className="bg-muted max-h-38 overflow-y-auto rounded-lg px-3 py-2.5 text-sm leading-5 break-words whitespace-pre-wrap">
+		<section className="flex flex-col gap-2">
+			<h2 className="px-4 py-0.5 text-[13px] uppercase opacity-50">{title}</h2>
+			<div className="glass bg-jetty-ink/60 max-h-38 overflow-y-auto rounded-2xl px-4 py-3 font-mono text-sm break-words whitespace-pre-wrap">
 				{children}
 			</div>
-			{byDapp && <DappProvided />}
+			{byDapp && (
+				<span className="px-4">
+					<DappProvided />
+				</span>
+			)}
 		</section>
 	);
 }
@@ -154,24 +145,23 @@ export function ConfirmationNote({
 		<div
 			role="note"
 			className={cn(
-				"flex gap-2.5 rounded-lg px-3 py-2.5 text-[13px] leading-[18px]",
-				tone === "info" ? "bg-info text-info-foreground" : "bg-warning text-warning-foreground",
+				"flex items-center gap-3 rounded-2xl border py-3 pr-6 pl-4 text-sm",
+				tone === "info"
+					? "border-jetty-blue/20 bg-jetty-blue/5 text-jetty-blue"
+					: "border-jetty-yellow/20 bg-jetty-yellow/5 text-jetty-yellow",
 			)}
 		>
 			<HugeiconsIcon
 				icon={tone === "info" ? InformationCircleIcon : Alert02Icon}
-				className={cn(
-					"mt-px size-4 shrink-0",
-					tone === "info" ? "text-info-accent" : "text-warning-accent",
-				)}
+				className="size-5 shrink-0"
 			/>
-			<span>{children}</span>
+			<span className="opacity-80">{children}</span>
 		</div>
 	);
 }
 
 export function DappProvided({ children = "Provided by the dapp" }: { children?: ReactNode }) {
-	return <span className="text-dapp text-xs">{children}</span>;
+	return <span className="text-dapp/80 text-xs">{children}</span>;
 }
 
 function markColour(id: string, cell: number): string {

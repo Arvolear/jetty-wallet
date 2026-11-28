@@ -2,9 +2,10 @@ import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
+import { cn } from "@/theme/utils";
 import { UiCollapsible, UiCollapsibleContent, UiCollapsibleTrigger } from "@/ui/UiCollapsible";
 
-import { DappProvided } from "./ConfirmationParts";
+import { CARD_ROW } from "./ConfirmationParts";
 
 export function ConfirmationDetails({
 	summary,
@@ -14,31 +15,25 @@ export function ConfirmationDetails({
 	children: ReactNode;
 }) {
 	return (
-		<UiCollapsible defaultOpen className="border-border rounded-lg border">
-			<UiCollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 p-3 text-left">
-				<span className="flex-1 text-sm font-semibold">Details</span>
-				{summary !== undefined && <span className="text-muted-foreground text-xs">{summary}</span>}
+		<UiCollapsible defaultOpen className="flex flex-col gap-3">
+			<UiCollapsibleTrigger className="group flex w-full cursor-pointer items-center gap-2 px-4 py-0.5 text-left text-[13px]">
+				<span className="flex-1 uppercase opacity-50">Details</span>
+				{summary !== undefined && <span className="opacity-50">{summary}</span>}
 				<HugeiconsIcon
 					icon={ArrowDown01Icon}
-					className="text-muted-foreground size-4 transition-transform group-data-[panel-open]:rotate-180"
+					className="size-3.5 transition-transform group-data-[panel-open]:rotate-180"
 				/>
 			</UiCollapsibleTrigger>
-			<UiCollapsibleContent className="flex flex-col gap-3 px-3 pb-3">
-				{children}
-			</UiCollapsibleContent>
+			<UiCollapsibleContent className="flex flex-col gap-3">{children}</UiCollapsibleContent>
 		</UiCollapsible>
 	);
 }
 
 export function DetailsGroup({ title, children }: { title?: string; children: ReactNode }) {
 	return (
-		<div className="flex flex-col">
-			{title !== undefined && (
-				<h3 className="text-muted-foreground mb-0.5 text-xs font-semibold tracking-wider uppercase">
-					{title}
-				</h3>
-			)}
-			{children}
+		<div className="flex flex-col gap-2">
+			{title !== undefined && <h3 className="px-4 text-sm">{title}</h3>}
+			<div className="glass bg-jetty-ink/60 overflow-clip rounded-2xl px-4">{children}</div>
 		</div>
 	);
 }
@@ -62,26 +57,43 @@ export function DetailsRow({
 	value?: ReactNode;
 }) {
 	return (
-		<div className="border-border/60 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 border-t py-2 first-of-type:border-t-0">
-			<span className="text-muted-foreground w-4 font-mono text-xs tabular-nums">{index}</span>
+		<div
+			className={cn(
+				CARD_ROW,
+				"grid items-center gap-x-3",
+				index === undefined
+					? "grid-cols-[minmax(0,1fr)_auto]"
+					: "grid-cols-[auto_minmax(0,1fr)_auto]",
+			)}
+		>
+			{index !== undefined && (
+				<span className="font-mono text-xs tabular-nums opacity-40">{index}</span>
+			)}
 			<span className="flex min-w-0 flex-col gap-0.5">
-				<span className="truncate text-[13px] font-semibold">{label}</span>
-				{note !== undefined &&
-					(noteByDapp ? (
-						<DappProvided>{note}</DappProvided>
-					) : (
-						<span className="text-muted-foreground truncate font-mono text-xs">{note}</span>
-					))}
+				<span className="text-base font-medium break-words">{label}</span>
+				{note !== undefined && (
+					<span
+						className={cn(
+							"truncate font-mono text-xs",
+							noteByDapp ? "text-dapp opacity-50" : "opacity-40",
+						)}
+					>
+						{note}
+					</span>
+				)}
 				{address !== undefined && (
 					<span
-						className={`font-mono text-xs break-all ${addressByDapp ? "text-dapp" : "text-muted-foreground"}`}
+						className={cn(
+							"font-mono text-xs break-all",
+							addressByDapp ? "text-dapp opacity-50" : "opacity-40",
+						)}
 					>
 						{address}
 					</span>
 				)}
 			</span>
 			{value !== undefined && (
-				<span className="text-muted-foreground font-mono text-xs tabular-nums">{value}</span>
+				<span className="text-right font-mono text-xs tabular-nums opacity-70">{value}</span>
 			)}
 		</div>
 	);

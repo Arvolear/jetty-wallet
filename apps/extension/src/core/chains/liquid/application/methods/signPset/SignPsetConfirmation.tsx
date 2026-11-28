@@ -102,9 +102,7 @@ export function SignPsetConfirmation({
 		>
 			<ConfirmationSection
 				title="Balance changes"
-				aside={
-					netEffect.length === 0 && <span className="text-muted-foreground text-xs">None</span>
-				}
+				aside={netEffect.length === 0 && <span className="opacity-50">None</span>}
 			>
 				{netEffect.length === 0
 					? undefined
@@ -118,9 +116,12 @@ export function SignPsetConfirmation({
 			</ConfirmationSection>
 			<ConfirmationSection
 				title="Network fee"
-				aside={<span className="font-mono text-sm font-semibold tabular-nums">{fee}</span>}
+				aside={<span className="tabular-nums">{fee}</span>}
+				plain
 			>
-				<p className="text-muted-foreground mb-2 text-xs">Set by the dapp</p>
+				<p className="px-4 text-xs opacity-50">
+					The dapp set this fee, so it cannot be changed here.
+				</p>
 			</ConfirmationSection>
 			{[...issuanceNotes, ...warnings].map((warning) => (
 				<ConfirmationNote key={warning} tone="warning">

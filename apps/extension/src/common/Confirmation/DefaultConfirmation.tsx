@@ -1,8 +1,7 @@
 import { useState } from "react";
 
 import type { ConfirmationRequest } from "@/helpers/background";
-import { UiField, UiFieldLabel } from "@/ui/UiField";
-import { UiInput } from "@/ui/UiInput/base";
+import { UiNotchedInput } from "@/ui/UiNotchedField";
 
 import { ConfirmationActions, ConfirmationLayout } from "./ConfirmationLayout";
 
@@ -33,23 +32,21 @@ export function DefaultConfirmation({ busy, onConfirm, onDecline, request }: Pro
 			}
 		>
 			{request.message && (
-				<p className="bg-muted rounded-lg px-3 py-2.5 text-sm leading-5 break-words whitespace-pre-wrap">
+				<p className="glass bg-jetty-ink/60 rounded-2xl px-4 py-3 text-sm break-words whitespace-pre-wrap">
 					{request.message}
 				</p>
 			)}
 			{confirmPhrase !== undefined && (
-				<UiField>
-					<UiFieldLabel htmlFor="confirm-phrase">
-						Type <span className="font-mono font-semibold">{confirmPhrase}</span> to confirm.
-					</UiFieldLabel>
-					<UiInput
+				<div className="pt-2">
+					<UiNotchedInput
 						autoComplete="off"
 						id="confirm-phrase"
+						label={`Type ${confirmPhrase} to confirm`}
 						spellCheck={false}
 						value={typed}
 						onChange={(event) => setTyped(event.target.value)}
 					/>
-				</UiField>
+				</div>
 			)}
 		</ConfirmationLayout>
 	);

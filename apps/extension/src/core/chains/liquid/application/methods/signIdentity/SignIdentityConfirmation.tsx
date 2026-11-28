@@ -2,7 +2,7 @@ import { UserCircleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
 import type { ConfirmationRenderer } from "@/common/Confirmation";
-import { ConfirmationDetails } from "@/common/Confirmation/ConfirmationDetails";
+import { ConfirmationDetails, DetailsGroup } from "@/common/Confirmation/ConfirmationDetails";
 import { ConfirmationActions, ConfirmationLayout } from "@/common/Confirmation/ConfirmationLayout";
 import { ConfirmationSection, FactRow, TextBlock } from "@/common/Confirmation/ConfirmationParts";
 
@@ -52,7 +52,7 @@ export function SignIdentityConfirmation({
 				{data.text ?? (
 					<span className="flex flex-col gap-1">
 						<span className="text-muted-foreground text-xs">
-							Not readable text. Challenge fingerprint:
+							Not readable text. The fingerprint:
 						</span>
 						<span className="font-mono font-semibold tracking-wide">
 							{data.fingerprint.match(/.{1,4}/g)?.join(" ")}
@@ -61,10 +61,10 @@ export function SignIdentityConfirmation({
 				)}
 			</TextBlock>
 			<ConfirmationDetails summary="Full challenge">
-				<div>
+				<DetailsGroup>
 					<FactRow label="Challenge, as hex" value={data.challenge} mono />
 					<FactRow label="Key type" value="NIST P-256" />
-				</div>
+				</DetailsGroup>
 			</ConfirmationDetails>
 		</ConfirmationLayout>
 	);

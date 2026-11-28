@@ -1,5 +1,5 @@
 import type { ConfirmationRenderer } from "@/common/Confirmation";
-import { ConfirmationDetails } from "@/common/Confirmation/ConfirmationDetails";
+import { ConfirmationDetails, DetailsGroup } from "@/common/Confirmation/ConfirmationDetails";
 import { ConfirmationActions, ConfirmationLayout } from "@/common/Confirmation/ConfirmationLayout";
 import { FactRow, TextBlock } from "@/common/Confirmation/ConfirmationParts";
 
@@ -36,10 +36,10 @@ export function SignMessageConfirmation({
 				{data.message}
 			</TextBlock>
 			<ConfirmationDetails summary="Signing address">
-				<div>
+				<DetailsGroup>
 					<FactRow label="Signing address" value={data.address} mono />
 					<FactRow label="Signature" value={data.protocol.toUpperCase()} />
-				</div>
+				</DetailsGroup>
 			</ConfirmationDetails>
 		</ConfirmationLayout>
 	);

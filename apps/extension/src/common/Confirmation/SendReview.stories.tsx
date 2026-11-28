@@ -115,6 +115,6 @@ export const QuietNetwork: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		await expect(canvas.getAllByText("~1 min")).toHaveLength(3);
+		await expect(canvas.getAllByText("~ 1 min")).toHaveLength(3);
 	},
 };
