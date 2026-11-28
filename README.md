@@ -5,28 +5,129 @@
 
 **The go-to Simplicity wallet for Liquid and Bitcoin.**
 
-## Overview
-
-Jetty Wallet is a browser extension wallet built around Simplicity contracts on Liquid. It shows what Simplicity UX can look like: clear approvals, private dapp access, and transactions that do exactly what the confirmation says.
+Jetty is a browser extension wallet for Liquid (and soon Bitcoin) that is specifically designed to make [Simplicity](https://github.com/BlockstreamResearch/simplicity) available to everyone.
 
 > [!WARNING]
 > This is experimental software, use at your own risk.
 
-## Goals
+## Designed for Simplicity
 
-Here are the core goals Jetty Wallet pursues:
+Most wallets sign arbitrary bytes dapps send them. Jetty takes a different approach:
 
-- Neat, fast, and minimalistic browser extension.
-- Privacy-oriented functionality limiting what dApps can see without explicit user approvals.
-- Generic dApp <> wallet communication interface via [Wallet RPC ELIP](https://github.com/ElementsProject/ELIPs/pull/36).
-- Building and signing of Simplicity transactions via [Tx Manifest ELIP](https://github.com/ElementsProject/ELIPs/pull/41).
-- Display exactly what transactions are doing via [Simplicity Clear Signing ELIP](https://github.com/ElementsProject/ELIPs/pull/40).
-- Wallet Connect infrastructure for establishing a dApp <> wallet connection.
+1. The dapp sends a [Tx Manifest](https://github.com/ElementsProject/ELIPs/pull/41) and the SimplicityHL source of every program the manifest touches.
+2. Jetty compiles each program in the extension, checks it against the hash the manifest declares, and compares the result with the chain state.
+3. Jetty selects the coins, builds and blinds the transaction, and estimates the exact fee.
+4. The review shows what every input and output does. Anything the wallet cannot establish on its own is refused outright.
+
+## Confidential first
+
+Jetty reveals as little as possible, both on-chain and to dapps:
+
+- **Confidential transactions.** Amounts and assets are blinded via Liquid Confidential Transactions, and receive addresses are confidential by default.
+- **Selective dapp access.** You decide what each dapp sees: accounts, utxos, addresses, and read-only methods it may call without asking.
+- **Blinding secrets are never shared.** Blinding keys and blinding factors never leave the wallet. Dapps receive public descriptors and commitments - enough to work with utxos but never to unblind them.
+
+## A "hello world" example
+
+The most basic Simplicity contract, a pay-to-public-key:
+
+```rust
+fn main() {
+    let sig: Signature = witness::SIGNATURE;
+    jet::bip_0340_verify((param::PUB_KEY, jet::sig_all_hash()), sig);
+}
+```
+
+The manifest tells the wallet how to use the contract. Here it describes the `Pay` action, which locks L-BTC to a public key:
+
+```json
+{
+    "manifest_version": "0.3.1",
+    "protocol": "p2pk-simplicity",
+    "chain": "liquid",
+    "requires": ["simplicity"],
+    "simplicity_hl": { "version": "0.9.0" },
+    "utxo_types": {
+        "p2pk_output": {
+            "script": {
+                "type": "simplicity",
+                "source": "./p2pk.simf",
+                "source_hash": "sha256:658bf994eac2f8dcbf5486787910513a1e4a79bd56f6e3c6c2a74dac25c0e2bf"
+            },
+            "asset": "lbtc"
+        }
+    },
+    "actions": {
+        "Pay": {
+            "params": {
+                "pubkey": { "type": "pubkey" },
+                "amount_sat": { "type": "u64" }
+            },
+            "inputs": [
+                {
+                    "id": "funding_input",
+                    "utxo_source": "wallet",
+                    "asset": "lbtc",
+                    "amount_sat": { "min_amount": "params.amount_sat" }
+                }
+            ],
+            "outputs": [
+                {
+                    "id": "p2pk_out",
+                    "destination": {
+                        "utxo_type": "p2pk_output",
+                        "compile_params": { "PUB_KEY": "params.pubkey" }
+                    },
+                    "amount_sat": "params.amount_sat",
+                    "asset": "lbtc"
+                },
+                { "id": "change_out", "destination": "change", "asset": "lbtc", "optional": true }
+            ]
+        }
+    }
+}
+```
+
+A dapp then asks Jetty to perform the action. Jetty replies with the transaction receipt once the request is approved:
+
+```ts
+const LIQUID_TESTNET = "bip122:a771da8e52ee6ad581ed1e9a99825e5b";
+
+await window.jetty.request({
+	method: "wallet_createSession",
+	params: {
+		optionalScopes: {
+			[LIQUID_TESTNET]: { methods: ["processConfidentialTransaction"], notifications: [] },
+		},
+	},
+});
+
+const { txid } = await window.jetty.request({
+	method: "wallet_invokeMethod",
+	params: {
+		scope: LIQUID_TESTNET,
+		request: {
+			method: "processConfidentialTransaction",
+			params: {
+				manifest,
+				contractSources: { "./p2pk.simf": p2pkSource },
+				action: "Pay",
+				params: { pubkey, amount_sat: 1000 },
+				broadcast: true,
+			},
+		},
+	},
+});
+```
+
+## Standards
+
+Jetty implements the [Wallet RPC ELIP](https://github.com/ElementsProject/ELIPs/pull/36) over [CAIP-25](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-25.md) sessions, builds contracts from the [Tx Manifest ELIP](https://github.com/ElementsProject/ELIPs/pull/41), and reviews them by the [Simplicity Clear Signing ELIP](https://github.com/ElementsProject/ELIPs/pull/40).
 
 ## Contributing
 
-We are open to any contributions that drive these goals forward! Please take a look at our [contributing guidelines](CONTRIBUTING.md) to get involved.
+Crazy ideas, bug reports and pull requests are warmly welcome. Please read the [contributing guidelines](CONTRIBUTING.md) before submitting one.
 
 ## License
 
-The wallet is released under the MIT License.
+Jetty Wallet is released under the MIT License.
