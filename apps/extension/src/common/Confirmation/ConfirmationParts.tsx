@@ -1,21 +1,9 @@
-import { Alert02Icon, InformationCircleIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
+import { AssetAvatar } from "@/routes/App/components/AssetAvatar";
 import { cn } from "@/theme/utils.ts";
 
 import type { ShownAsset } from "./ShownAsset";
-
-const MARK_COLOURS = [
-	"#7c3aed",
-	"#f59e0b",
-	"#0891b2",
-	"#e11d48",
-	"#10b981",
-	"#3b82f6",
-	"#f97316",
-	"#d946ef",
-];
 
 export function ConfirmationSection({
 	title,
@@ -47,18 +35,6 @@ export function ConfirmationSection({
 /** A row on a section card, its rule running edge to edge. */
 export const CARD_ROW = "border-jetty-line -mx-4 border-t py-3 pr-4 pl-3 first:border-t-0";
 
-export function AssetMark({ asset }: { asset: ShownAsset }) {
-	return (
-		<span
-			aria-hidden="true"
-			className="bg-jetty-line flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-medium"
-			style={asset.ticker === undefined ? { background: markColour(asset.id, 0) } : undefined}
-		>
-			{asset.ticker?.charAt(0)}
-		</span>
-	);
-}
-
 export function AmountRow({
 	asset,
 	units,
@@ -72,7 +48,7 @@ export function AmountRow({
 
 	return (
 		<div className={cn(CARD_ROW, "flex items-center gap-3")}>
-			<AssetMark asset={asset} />
+			<AssetAvatar id={asset.id} symbol={asset.ticker} />
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 				<span className="truncate text-base font-medium">{asset.label}</span>
 				{shownNote !== undefined && <span className="text-[13px] opacity-40">{shownNote}</span>}
@@ -134,6 +110,13 @@ export function TextBlock({
 	);
 }
 
+/** Filled shapes with the mark cut out, as the free icon set draws outlines only. */
+const NOTE_ICONS = {
+	info: "M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20Z M12 6.5a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5Z M10.9 11.6a1.1 1.1 0 0 1 2.2 0v5a1.1 1.1 0 0 1-2.2 0Z",
+	warning:
+		"M10.27 3.5a2 2 0 0 1 3.46 0l8.03 13.9a2 2 0 0 1-1.73 3H3.97a2 2 0 0 1-1.73-3Z M10.9 9a1.1 1.1 0 0 1 2.2 0v4.5a1.1 1.1 0 0 1-2.2 0Z M12 15.5a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5Z",
+};
+
 export function ConfirmationNote({
 	tone = "info",
 	children,
@@ -151,10 +134,9 @@ export function ConfirmationNote({
 					: "border-jetty-yellow/20 bg-jetty-yellow/5 text-jetty-yellow",
 			)}
 		>
-			<HugeiconsIcon
-				icon={tone === "info" ? InformationCircleIcon : Alert02Icon}
-				className="size-5 shrink-0"
-			/>
+			<svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 fill-current">
+				<path fillRule="evenodd" d={NOTE_ICONS[tone]} />
+			</svg>
 			<span className="opacity-80">{children}</span>
 		</div>
 	);
@@ -162,9 +144,4 @@ export function ConfirmationNote({
 
 export function DappProvided({ children = "Provided by the dapp" }: { children?: ReactNode }) {
 	return <span className="text-dapp/80 text-xs">{children}</span>;
-}
-
-function markColour(id: string, cell: number): string {
-	const byte = Number.parseInt(id.slice(cell * 2, cell * 2 + 2), 16) || 0;
-	return MARK_COLOURS[byte % MARK_COLOURS.length]!;
 }

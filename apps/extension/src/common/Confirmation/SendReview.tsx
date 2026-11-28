@@ -95,7 +95,7 @@ export function SendReview({
 				</ConfirmationNote>
 			)}
 			<FeeSpeedPicker value={targetBlocks} fees={review.quotes} onChange={setTargetBlocks} />
-			{error !== null && <p className="text-destructive text-sm break-words">{error}</p>}
+			{error !== null && <p className="text-destructive px-4 text-sm break-words">{error}</p>}
 		</ConfirmationLayout>
 	);
 }

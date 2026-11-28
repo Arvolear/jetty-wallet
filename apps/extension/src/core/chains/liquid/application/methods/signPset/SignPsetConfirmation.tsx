@@ -119,9 +119,7 @@ export function SignPsetConfirmation({
 				aside={<span className="tabular-nums">{fee}</span>}
 				plain
 			>
-				<p className="px-4 text-xs opacity-50">
-					The dapp set this fee, so it cannot be changed here.
-				</p>
+				<p className="px-4 text-sm opacity-70">The fee is set by the dapp and is fixed.</p>
 			</ConfirmationSection>
 			{[...issuanceNotes, ...warnings].map((warning) => (
 				<ConfirmationNote key={warning} tone="warning">

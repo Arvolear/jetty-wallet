@@ -1,19 +1,12 @@
-import {
-	Copy01Icon,
-	LinkSquare02Icon,
-	SquareArrowUpRightIcon,
-	Tick02Icon,
-} from "@hugeicons/core-free-icons";
+import { Copy01Icon, LinkSquare02Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
 import { UiCopyButton } from "@/ui/UiCopyButton";
-import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
-import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
+import { OUTLINE_PILL, UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { ConfirmationLayout, hostOf } from "./ConfirmationLayout";
-import { AmountRow, ConfirmationSection } from "./ConfirmationParts";
+import { AmountRow, ConfirmationNote, ConfirmationSection } from "./ConfirmationParts";
 import { ShownAsset } from "./ShownAsset";
 
 export type TransactionReceiptData = {
@@ -59,96 +52,77 @@ export function TransactionReceipt({
 	const holder = origin === undefined ? "The dapp" : hostOf(origin);
 
 	return (
-		<div className="bg-background text-foreground flex size-full flex-col">
-			<main className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pt-6 pb-4">
-				<div className="flex flex-col items-center gap-3 text-center">
-					<div className="flex flex-col gap-1">
-						<h1 className="flex items-center justify-center gap-2 text-xl leading-7 font-bold">
-							<span
-								aria-hidden="true"
-								className={cn(
-									"flex size-8 items-center justify-center rounded-full",
-									sent ? "bg-info text-info-accent" : "bg-muted text-foreground",
-								)}
-							>
-								<HugeiconsIcon
-									icon={sent ? Tick02Icon : SquareArrowUpRightIcon}
-									className="size-4"
-								/>
-							</span>
-							{sent ? "Transaction sent" : "Signed and returned"}
-						</h1>
-						<p className="text-foreground/80 text-sm leading-5">
-							{sent
-								? `Sent to ${receipt.network}. Waiting for the confirmation.`
-								: `${holder} now holds the signature and decides when the transaction goes out.`}
-						</p>
-					</div>
-				</div>
-				<ConfirmationSection title={sent ? "Balance changes" : "If the dapp sends the transaction"}>
-					{receipt.changes.map((change) => {
-						const known = receipt.assets[change.asset];
-
-						return (
-							<AmountRow
-								key={change.asset}
-								asset={new ShownAsset(change.asset, known?.ticker, known?.decimals)}
-								units={BigInt(change.amount)}
-							/>
-						);
-					})}
-					<div className="border-border/60 flex items-center justify-between border-t py-2.5 text-sm">
-						<span className="text-muted-foreground">Network fee</span>
-						<span className="font-mono tabular-nums">{receipt.fee}</span>
-					</div>
-				</ConfirmationSection>
-				{receipt.txid === undefined ? (
-					<p className="text-muted-foreground text-[13px] leading-[18px]">
-						The transaction shows up in the account activity once the dapp sends the transaction.
-					</p>
-				) : (
-					<section className="flex flex-col gap-1.5">
-						<header className="flex items-center justify-between gap-2">
-							<h2 className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-								Transaction ID
-							</h2>
-							{receipt.explorerUrl !== undefined && (
-								<a
-									className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-xs font-medium"
-									href={receipt.explorerUrl}
-									rel="noreferrer"
-									target="_blank"
-								>
-									View on explorer
-									<HugeiconsIcon icon={LinkSquare02Icon} className="size-3.5" />
-								</a>
-							)}
-						</header>
-						<UiCopyButton
-							className="border-border hover:bg-accent flex items-start gap-2 rounded-lg border px-3 py-2.5 text-left transition-colors"
-							value={receipt.txid}
-						>
-							{(copied) => (
-								<>
-									<span className="min-w-0 flex-1 font-mono text-xs leading-[18px] break-all">
-										{receipt.txid}
-									</span>
-									<HugeiconsIcon
-										icon={copied ? Tick02Icon : Copy01Icon}
-										className="text-muted-foreground mt-px size-4 shrink-0"
-									/>
-								</>
-							)}
-						</UiCopyButton>
-					</section>
-				)}
-			</main>
-			<footer className="flex flex-col px-6 pt-3 pb-6">
+		<ConfirmationLayout
+			origin={origin}
+			network={receipt.network}
+			title={sent ? "Transaction sent" : "Signed and returned"}
+			statement={
+				sent
+					? `Sent to ${receipt.network}. Waiting for the confirmation.`
+					: `${holder} now holds the signature and decides when the transaction goes out.`
+			}
+			footer={
 				<UiPrimaryButton type="button" onClick={onDone}>
 					Done
 				</UiPrimaryButton>
-			</footer>
-		</div>
+			}
+		>
+			<ConfirmationSection title={sent ? "Balance changes" : "If the dapp sends the transaction"}>
+				{receipt.changes.map((change) => {
+					const known = receipt.assets[change.asset];
+
+					return (
+						<AmountRow
+							key={change.asset}
+							asset={new ShownAsset(change.asset, known?.ticker, known?.decimals)}
+							units={BigInt(change.amount)}
+						/>
+					);
+				})}
+			</ConfirmationSection>
+			<ConfirmationSection
+				title="Network fee"
+				aside={<span className="tabular-nums">{receipt.fee}</span>}
+			/>
+			{receipt.txid === undefined ? (
+				<ConfirmationNote>
+					The transaction shows up in the account activity once the dapp sends the transaction.
+				</ConfirmationNote>
+			) : (
+				<ConfirmationSection
+					title="Transaction ID"
+					aside={
+						receipt.explorerUrl !== undefined && (
+							<a
+								className="flex items-center gap-1 opacity-50 transition-opacity hover:opacity-100"
+								href={receipt.explorerUrl}
+								rel="noreferrer"
+								target="_blank"
+							>
+								View on explorer
+								<HugeiconsIcon icon={LinkSquare02Icon} className="size-3.5" />
+							</a>
+						)
+					}
+					plain
+				>
+					<UiCopyButton
+						className="glass bg-jetty-ink/60 hover:bg-jetty-paper/5 flex items-start gap-3 rounded-2xl px-4 py-3 text-left transition-colors"
+						value={receipt.txid}
+					>
+						{(copied) => (
+							<>
+								<span className="min-w-0 flex-1 font-mono text-sm break-all">{receipt.txid}</span>
+								<HugeiconsIcon
+									icon={copied ? Tick02Icon : Copy01Icon}
+									className="mt-0.5 size-4 shrink-0 opacity-50"
+								/>
+							</>
+						)}
+					</UiCopyButton>
+				</ConfirmationSection>
+			)}
+		</ConfirmationLayout>
 	);
 }
 
