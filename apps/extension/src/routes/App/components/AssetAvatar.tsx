@@ -10,7 +10,7 @@ export function AssetAvatar({
 	id: string;
 	symbol?: string;
 }) {
-	const hue = [...id].reduce((sum, char) => (sum * 31 + char.charCodeAt(0)) % 360, 0);
+	const hue = Math.round(((Number.parseInt(id.slice(0, 2), 16) || 0) * 360) / 256);
 	const face = `oklch(0.24 0.05 ${hue})`;
 
 	return (

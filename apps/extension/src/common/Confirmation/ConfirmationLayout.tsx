@@ -50,7 +50,7 @@ export function ConfirmationLayout({
 							<span className="min-w-0 flex-1 truncate text-[13px] opacity-50">{account}</span>
 						)}
 						{network !== undefined && (
-							<span className="bg-jetty-line/70 ml-auto shrink-0 rounded-full px-2 pt-1 pb-[5px] text-xs font-medium">
+							<span className="bg-jetty-paper/10 ml-auto shrink-0 rounded-full px-2 pt-1 pb-[5px] text-xs font-medium">
 								{network}
 							</span>
 						)}

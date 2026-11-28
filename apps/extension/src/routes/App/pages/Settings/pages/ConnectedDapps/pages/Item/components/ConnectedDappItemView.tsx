@@ -9,8 +9,7 @@ import { SETTINGS_CARD, SETTINGS_CHIP } from "@/routes/App/pages/Settings/compon
 import { connectedDappsTrail } from "@/routes/App/pages/Settings/components/settingsTrails";
 import { LIST_SUBTITLE, SECTION_LABEL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
-import { UiButton } from "@/ui/UiButton/base";
-import { DANGER_PILL } from "@/ui/UiPrimaryButton";
+import { UiDangerButton } from "@/ui/UiPrimaryButton";
 import { UiSwitch } from "@/ui/UiSwitch";
 
 type ConnectedDappItemViewProps = {
@@ -36,16 +35,14 @@ export function ConnectedDappItemView({
 		<Page
 			title={<PageCrumbs current={dapp.label} trail={connectedDappsTrail(accountGroupId)} />}
 			footer={
-				<UiButton
+				<UiDangerButton
 					aria-label={`Disconnect ${dapp.label}`}
-					className={cn(DANGER_PILL, "w-full")}
 					disabled={isRevoking}
 					onClick={onRevoke}
 					type="button"
-					variant="outline"
 				>
 					{isRevoking ? "Disconnecting…" : "Disconnect"}
-				</UiButton>
+				</UiDangerButton>
 			}
 		>
 			<div className="flex flex-col gap-4 px-6 pt-1 pb-6">

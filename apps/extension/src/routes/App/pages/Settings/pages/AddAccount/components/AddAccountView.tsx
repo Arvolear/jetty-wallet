@@ -88,8 +88,8 @@ export function AddAccountView({
 						: "Adds an account from a different recovery phrase."}
 				</p>
 
-				<div className={SETTINGS_CARD}>
-					<div className={SETTINGS_ROW}>
+				<div className={cn(SETTINGS_CARD, "rounded-full")}>
+					<div className={cn(SETTINGS_ROW, "h-[50px] pr-3 pl-6")}>
 						<span className="flex h-[26px] flex-1 items-center text-base font-medium opacity-90">
 							Account type
 						</span>

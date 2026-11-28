@@ -186,7 +186,7 @@
 	--color-jetty-orange: #ff5400;
 	--color-jetty-ink: #030303;
 	--color-jetty-paper: #faf7f4;
-	--color-jetty-line: #2c2f36;
+	--color-jetty-line: rgb(250 247 244 / 0.1);
 	--color-jetty-red: #ff6878;
 	--color-jetty-green: #43d69b;
 	--color-jetty-yellow: #fee253;

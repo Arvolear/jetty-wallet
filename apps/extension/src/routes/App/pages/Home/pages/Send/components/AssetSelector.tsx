@@ -54,7 +54,7 @@ export function AssetSelector({
 			</UiDropdownMenuTrigger>
 			<UiDropdownMenuContent
 				align="start"
-				className="bg-jetty-paper/10 rounded-2xl p-0 shadow-none"
+				className="bg-jetty-paper/5 rounded-2xl p-0 shadow-none"
 				sideOffset={8}
 			>
 				<UiDropdownMenuRadioGroup value={selected?.rawAssetId} onValueChange={onSelect}>
@@ -63,7 +63,7 @@ export function AssetSelector({
 							key={asset.rawAssetId}
 							closeOnClick
 							value={asset.rawAssetId}
-							className="border-muted-foreground/50 data-highlighted:bg-jetty-paper/5 focus:bg-jetty-paper/5 gap-3 rounded-none border-b py-2 pr-6 pl-1.5 last:border-b-0 [&_[data-slot$=indicator]]:right-6"
+							className="border-jetty-line data-highlighted:bg-jetty-paper/5 focus:bg-jetty-paper/5 gap-3 rounded-none border-b py-2 pr-6 pl-1.5 last:border-b-0 [&_[data-slot$=indicator]]:right-6"
 						>
 							<AssetAvatar className="size-[34px]" id={asset.rawAssetId} symbol={asset.symbol} />
 							<span className="text-base font-medium">{asset.symbol}</span>
