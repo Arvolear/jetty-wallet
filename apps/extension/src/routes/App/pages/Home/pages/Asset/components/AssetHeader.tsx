@@ -7,7 +7,6 @@ import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 import { SHEET_BODY } from "@/core/chains/liquid/presentation/TransactionSheet";
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
-import { AssetAvatar } from "@/routes/App/components/AssetAvatar";
 import { UiDrawer, UiDrawerContent, UiDrawerHeader, UiDrawerTitle } from "@/ui/UiDrawer";
 
 export function AssetHeader({ chain, token }: { chain: ChainRecord; token: PortfolioViewAsset }) {
@@ -17,12 +16,7 @@ export function AssetHeader({ chain, token }: { chain: ChainRecord; token: Portf
 	return (
 		<PageHeader
 			back={{ label: "Back", to: "/app" }}
-			title={
-				<>
-					<AssetAvatar className="size-8 text-sm" id={token.id} symbol={token.symbol} />
-					<h1 className="truncate text-[22px] font-medium">{token.name}</h1>
-				</>
-			}
+			title={<h1 className="truncate text-[22px] font-medium">{token.name}</h1>}
 			aside={
 				AssetAbout && (
 					<>

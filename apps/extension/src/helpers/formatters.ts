@@ -35,6 +35,37 @@ export function formatTimeAgo(timestamp: number, now: number = Date.now()): stri
 	return `${Math.floor(hours / 24)}d ago`;
 }
 
+/** Whole days between an activity entry and now, by calendar day. */
+function daysAgo(at: dayjs.Dayjs, now: number): number {
+	return dayjs(now).startOf("day").diff(at.startOf("day"), "day");
+}
+
+/** The group an activity entry falls in: Today, Yesterday, Last week, then its month. */
+export function activityDay(timestamp: number, now: number = Date.now()): string {
+	const at = handleTimestamp(timestamp);
+	const days = daysAgo(at, now);
+
+	if (days <= 0) return "Today";
+	if (days === 1) return "Yesterday";
+	if (days < 7) return "Last week";
+
+	return at.format(at.year() === dayjs(now).year() ? "MMMM" : "MMMM YYYY");
+}
+
+/** When an activity entry happened, as "Today at 14:07" or "Feb 2 at 14:07". */
+export function activityTime(timestamp: number, now: number = Date.now()): string {
+	const at = handleTimestamp(timestamp);
+	const days = daysAgo(at, now);
+	const day =
+		days <= 0
+			? "Today"
+			: days === 1
+				? "Yesterday"
+				: at.format(at.year() === dayjs(now).year() ? "MMM D" : "MMM D, YYYY");
+
+	return `${day} at ${at.format("HH:mm")}`;
+}
+
 export function formatByteLength(length: number) {
 	const units = ["B", "KB", "MB", "GB", "TB"];
 

@@ -46,7 +46,7 @@ function AssetContent({
 		<div className="flex size-full min-h-0 flex-col">
 			<AssetHeader chain={chain} token={token} />
 			<UiScrollArea className="min-h-0 flex-1">
-				<div className="flex flex-col gap-8 px-6 pt-4 pb-6">
+				<div className="flex flex-col gap-6 px-6 pt-4 pb-6">
 					{AssetView ? (
 						<AssetView
 							actions={<QuickActions assetId={token.id} />}

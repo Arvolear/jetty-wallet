@@ -8,7 +8,6 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import dayjs from "dayjs";
 import {
 	type ReactNode,
 	useCallback,
@@ -19,6 +18,7 @@ import {
 	useState,
 } from "react";
 
+import { DayHeader } from "@/common/DayHeader";
 import { EmptyState } from "@/common/EmptyState";
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type {
@@ -26,7 +26,8 @@ import type {
 	PortfolioViewActivityFeed,
 	PortfolioViewAsset,
 } from "@/core/chains/application/PortfolioView";
-import { formatUnits, groupThousands, handleTimestamp } from "@/helpers/formatters";
+import { activityDay, activityTime, formatUnits, groupThousands } from "@/helpers/formatters";
+import { HideAmountsToggle } from "@/routes/App/components/HideAmountsToggle";
 import {
 	LIST_AMOUNT,
 	LIST_CARD,
@@ -57,22 +58,27 @@ export function LiquidAssetView({
 }) {
 	return (
 		<>
-			<div className="flex flex-col items-center gap-3">
-				<LiquidBalanceHeadline maxSize={48} native={token} />
+			<div className="flex flex-col gap-3">
+				<div className="flex flex-col items-center gap-1">
+					<HideAmountsToggle label="Balance" />
+					<LiquidBalanceHeadline maxSize={36} native={token} withSymbol={false} />
+				</div>
 				<UiCopyButton
-					className="glass text-muted-foreground hover:text-foreground flex items-center gap-2 rounded-2xl px-4 py-2 font-mono text-[11px] leading-4 transition-colors"
+					className="bg-jetty-ink/50 hover:bg-jetty-paper/5 flex items-center gap-3 rounded-2xl py-3 pr-4 pl-3 text-left transition-colors"
 					value={token.id}
 				>
 					{(copied) => (
 						<>
-							<span className="flex flex-col text-left" aria-label="Asset ID">
-								<span>{token.id.slice(0, token.id.length / 2)}</span>
-								<span>{token.id.slice(token.id.length / 2)}</span>
+							<span
+								aria-label="Asset ID"
+								className="min-w-0 flex-1 font-mono text-xs break-all opacity-40"
+							>
+								{token.id}
 							</span>
 							<HugeiconsIcon
-								className="shrink-0"
+								className="shrink-0 opacity-70"
 								icon={copied ? CheckmarkCircle02Icon : Copy01Icon}
-								size={14}
+								size={16}
 							/>
 						</>
 					)}
@@ -80,8 +86,8 @@ export function LiquidAssetView({
 				{(token.metadata as LiquidAssetMetadata).verified ? null : (
 					<p className="text-muted-foreground text-center text-[13px]">{UNLISTED_ASSET_NOTE}</p>
 				)}
+				{actions}
 			</div>
-			{actions}
 			<LiquidActivityList chain={chain} feed={activity} token={token} />
 		</>
 	);
@@ -97,7 +103,7 @@ function LiquidActivityList({
 	token: PortfolioViewAsset;
 }) {
 	return (
-		<div className="flex flex-col gap-2">
+		<div className="flex flex-col gap-1">
 			<p className={SECTION_LABEL}>Activity</p>
 			<LiquidActivityBody chain={chain} feed={feed} token={token} />
 		</div>
@@ -112,21 +118,8 @@ type ActivityRow =
 	| { item: PortfolioViewActivity; kind: "item" };
 
 function buildActivityRows(items: PortfolioViewActivity[]): ActivityRow[] {
-	const now = dayjs();
-	const todayKey = now.format("YYYY-MM-DD");
-	const yesterdayKey = now.subtract(1, "day").format("YYYY-MM-DD");
-
-	const labelFor = (item: PortfolioViewActivity): string => {
-		if (item.status === "pending" || item.timestamp === null) return "Pending";
-
-		const day = handleTimestamp(item.timestamp);
-		const dayKey = day.format("YYYY-MM-DD");
-
-		if (dayKey === todayKey) return "Today";
-		if (dayKey === yesterdayKey) return "Yesterday";
-
-		return day.format("MMM D, YYYY");
-	};
+	const labelFor = (item: PortfolioViewActivity): string =>
+		item.status === "pending" || item.timestamp === null ? "Pending" : activityDay(item.timestamp);
 
 	const rows: ActivityRow[] = [];
 	let currentLabel: string | null = null;
@@ -143,10 +136,6 @@ function buildActivityRows(items: PortfolioViewActivity[]): ActivityRow[] {
 	}
 
 	return rows;
-}
-
-function ActivitySectionHeader({ label }: { label: string }) {
-	return <p className={cn(SECTION_LABEL, "pt-4 pb-2")}>{label}</p>;
 }
 
 function LiquidActivityBody({
@@ -269,7 +258,7 @@ function LiquidActivityBody({
 							style={{ transform: `translateY(${virtualItem.start - scrollMargin}px)` }}
 						>
 							{row.kind === "header" ? (
-								<ActivitySectionHeader label={row.label} />
+								<DayHeader className="py-2" label={row.label} />
 							) : (
 								<LiquidActivityRow
 									decimals={decimals}
@@ -327,10 +316,13 @@ function LiquidActivityRow({
 					{isSent ? "To" : "From"}: {item.counterparty}
 				</p>
 			</div>
-			<p className={cn(LIST_AMOUNT, "text-base")}>
-				{isSent ? "−" : "+"}
-				{groupThousands(formatUnits(item.amount, decimals))} {symbol}
-			</p>
+			<div className="flex shrink-0 flex-col items-end gap-1">
+				<p className={cn(LIST_AMOUNT, "text-base leading-[22px]")}>
+					{isSent ? "−" : "+"}
+					{groupThousands(formatUnits(item.amount, decimals))} {symbol}
+				</p>
+				{item.timestamp !== null && <p className={LIST_SUBTITLE}>{activityTime(item.timestamp)}</p>}
+			</div>
 		</button>
 	);
 }

@@ -6,9 +6,9 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { Link } from "@tanstack/react-router";
-import dayjs from "dayjs";
 import { type ReactNode, useState } from "react";
 
+import { DayHeader } from "@/common/DayHeader";
 import { Page } from "@/common/Page";
 import type {
 	ActivityEntry,
@@ -24,20 +24,15 @@ import {
 	type TransactionSheetContent,
 } from "@/core/chains/liquid/presentation/TransactionSheet";
 import {
+	activityDay,
+	activityTime,
 	formatTimeAgo,
 	formatUnits,
 	groupThousands,
 	handleTimestamp,
 	truncateMiddle,
 } from "@/helpers/formatters";
-import {
-	LIST_AMOUNT,
-	LIST_CARD,
-	LIST_GLYPH,
-	LIST_SUBTITLE,
-	LIST_TITLE,
-	SECTION_LABEL,
-} from "@/theme/surfaces";
+import { LIST_AMOUNT, LIST_CARD, LIST_GLYPH, LIST_SUBTITLE, LIST_TITLE } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
 import { UiButton, UiButtonVariants } from "@/ui/UiButton/base";
 import { OUTLINE_PILL, PRIMARY_LAYOUT, PrimaryArrow, SMALL_PILL } from "@/ui/UiPrimaryButton";
@@ -69,6 +64,7 @@ export function ActivityView({
 			assets={assets}
 			entry={entry}
 			key={entry.txid}
+			now={now}
 			onOpen={() => setSelected({ entry })}
 		/>
 	);
@@ -172,8 +168,8 @@ function BackHome() {
 
 function Section({ children, label }: { children: ReactNode; label: string }) {
 	return (
-		<section className="flex flex-col gap-2">
-			<p className={SECTION_LABEL}>{label}</p>
+		<section className="flex flex-col gap-3">
+			<DayHeader label={label} />
 			<div className="flex flex-col gap-1">{children}</div>
 		</section>
 	);
@@ -205,10 +201,12 @@ function HeldRow({
 function TransactionRow({
 	assets,
 	entry,
+	now,
 	onOpen,
 }: {
 	assets: AssetNames;
 	entry: ActivityEntry;
+	now: number;
 	onOpen: () => void;
 }) {
 	const primary = assets.primary(entry.changes);
@@ -221,7 +219,7 @@ function TransactionRow({
 			subtitle={
 				entry.timestamp === null
 					? "Waiting for the confirmation"
-					: handleTimestamp(entry.timestamp).format("HH:mm")
+					: activityTime(entry.timestamp, now)
 			}
 			title={entry.label ? titleOf(entry.label) : spends(entry) ? "Sent" : "Received"}
 		/>
@@ -435,15 +433,10 @@ function hostOf(origin: string): string {
 }
 
 function byDay(entries: ActivityEntry[], now: number): [string, ActivityEntry[]][] {
-	const today = dayjs(now).format("YYYY-MM-DD");
-	const yesterday = dayjs(now).subtract(1, "day").format("YYYY-MM-DD");
 	const days = new Map<string, ActivityEntry[]>();
 
 	for (const entry of entries) {
-		const day = handleTimestamp(entry.timestamp ?? 0);
-		const key = day.format("YYYY-MM-DD");
-		const label =
-			key === today ? "Today" : key === yesterday ? "Yesterday" : day.format("MMM D, YYYY");
+		const label = activityDay(entry.timestamp ?? 0, now);
 
 		days.set(label, [...(days.get(label) ?? []), entry]);
 	}

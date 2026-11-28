@@ -72,7 +72,6 @@ export const UnknownAsset: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByText("1,500,000")).toBeVisible();
-		await expect(canvas.getByText("9a8b…3f2c")).toBeVisible();
 		await expect(canvas.getByLabelText("Asset ID")).toHaveTextContent(issuedUnverifiedToken.id);
 		await expect(canvas.getByText(/^Not in the asset registry/)).toBeVisible();
 	},

@@ -1,10 +1,7 @@
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
+import { HideAmountsToggle } from "@/routes/App/components/HideAmountsToggle";
 import { useHome } from "@/routes/App/pages/Home/HomeContext";
-import { useHiddenAmounts } from "@/store/amounts";
-import eyeClosed from "@/ui/assets/eye-closed.svg";
 import { UiSpinner } from "@/ui/UiSpinner";
-
-import eye from "../../../assets/eye.svg";
 
 export function BalanceSummary({
 	error,
@@ -39,27 +36,8 @@ export function BalanceSummary({
 
 	return (
 		<div className="flex flex-col items-center gap-1">
-			<HideAmountsToggle />
+			<HideAmountsToggle label="Wallet balance" />
 			<BalanceHeadline native={native} />
 		</div>
-	);
-}
-
-function HideAmountsToggle() {
-	const { hidden, toggle } = useHiddenAmounts();
-
-	return (
-		<button
-			type="button"
-			aria-label={hidden ? "Show balances" : "Hide balances"}
-			aria-pressed={hidden}
-			className="text-muted-foreground flex items-center gap-2 text-sm opacity-70 transition-opacity hover:opacity-100"
-			onClick={toggle}
-		>
-			Wallet balance
-			<span className="flex size-4 items-center justify-center">
-				<img alt="" className={hidden ? "size-4" : "w-[14.33px]"} src={hidden ? eyeClosed : eye} />
-			</span>
-		</button>
 	);
 }
