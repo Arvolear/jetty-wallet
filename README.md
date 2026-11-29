@@ -96,29 +96,29 @@ A dapp then asks Jetty to perform the action. Jetty replies with the transaction
 const LIQUID_TESTNET = "bip122:a771da8e52ee6ad581ed1e9a99825e5b";
 
 await window.jetty.request({
-	method: "wallet_createSession",
-	params: {
-		optionalScopes: {
-			[LIQUID_TESTNET]: { methods: ["processConfidentialTransaction"], notifications: [] },
-		},
-	},
+  method: "wallet_createSession",
+  params: {
+    optionalScopes: {
+      [LIQUID_TESTNET]: { methods: ["processConfidentialTransaction"], notifications: [] },
+    },
+  },
 });
 
 const { txid } = await window.jetty.request({
-	method: "wallet_invokeMethod",
-	params: {
-		scope: LIQUID_TESTNET,
-		request: {
-			method: "processConfidentialTransaction",
-			params: {
-				manifest,
-				contractSources: { "./p2pk.simf": p2pkSource },
-				action: "Pay",
-				params: { pubkey, amount_sat: 1000 },
-				broadcast: true,
-			},
-		},
-	},
+  method: "wallet_invokeMethod",
+  params: {
+    scope: LIQUID_TESTNET,
+    request: {
+      method: "processConfidentialTransaction",
+      params: {
+        manifest,
+        contractSources: { "./p2pk.simf": p2pkSource },
+        action: "Pay",
+        params: { pubkey, amount_sat: 1000 },
+        broadcast: true,
+      },
+    },
+  },
 });
 ```
 
