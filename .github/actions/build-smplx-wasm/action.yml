@@ -30,7 +30,7 @@ runs:
     - name: Restore built smplx pkg
       id: pkg-cache
       if: inputs.cache == 'true'
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: smplx/crates/wasm/pkg
         key: smplx-wasm-${{ runner.os }}-${{ steps.smplx.outputs.sha }}
@@ -49,7 +49,7 @@ runs:
     - name: Restore cargo registry + build
       id: cargo-cache
       if: inputs.cache == 'true' && steps.pkg-cache.outputs.cache-hit != 'true'
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.cargo/registry/index
@@ -83,7 +83,7 @@ runs:
 
     - name: Save cargo registry + build
       if: inputs.cache == 'true' && steps.pkg-cache.outputs.cache-hit != 'true' && steps.cargo-cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: |
           ~/.cargo/registry/index
@@ -94,7 +94,7 @@ runs:
 
     - name: Save built smplx pkg
       if: inputs.cache == 'true' && steps.pkg-cache.outputs.cache-hit != 'true'
-      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: smplx/crates/wasm/pkg
         key: ${{ steps.pkg-cache.outputs.cache-primary-key }}
