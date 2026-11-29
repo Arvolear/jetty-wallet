@@ -19,6 +19,10 @@ export type TransactionReceiptData = {
 	txid?: string;
 };
 
+function spent(sats: bigint): string {
+	return (-sats).toString();
+}
+
 export function transferChanges({
 	amount,
 	asset,
@@ -30,8 +34,6 @@ export function transferChanges({
 	feeAsset: string;
 	feeSats: string;
 }): TransactionReceiptData["changes"] {
-	const spent = (sats: bigint) => (-sats).toString();
-
 	return asset === feeAsset
 		? [{ amount: spent(BigInt(amount) + BigInt(feeSats)), asset }]
 		: [

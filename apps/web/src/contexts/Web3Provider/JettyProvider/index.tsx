@@ -15,6 +15,7 @@ import {
 import { useAppKitAccount, useDisconnect } from "@reown/appkit/react";
 import {
 	createContext,
+	useCallback,
 	useContext,
 	useEffect,
 	useMemo,
@@ -155,7 +156,7 @@ export const JettyProvider = ({ children }: PropsWithChildren) => {
 	);
 
 	const { session, policy, refresh: refreshSession } = useJettySession(provider, chainId);
-	const isSilent = (method: string) => policy[method] === true;
+	const isSilent = useCallback((method: string) => policy[method] === true, [policy]);
 
 	const {
 		balance,
@@ -176,46 +177,67 @@ export const JettyProvider = ({ children }: PropsWithChildren) => {
 
 	useWalletEvents(provider);
 
-	const value: JettyContextValue = {
-		hasProvider: provider !== null,
-		isConnected,
-		accountId: accountId ?? "",
-		connect: async () => {
-			await connectAsync(LIQUID_NAMESPACE);
-		},
-		disconnect: async () => {
-			await disconnect({ namespace: LIQUID_NAMESPACE });
-		},
+	const value = useMemo<JettyContextValue>(
+		() => ({
+			hasProvider: provider !== null,
+			isConnected,
+			accountId: accountId ?? "",
+			connect: async () => {
+				await connectAsync(LIQUID_NAMESPACE);
+			},
+			disconnect: async () => {
+				await disconnect({ namespace: LIQUID_NAMESPACE });
+			},
 
-		chainId,
-		supportedChains: liquidNetworks,
-		switchNetwork: setChainId,
+			chainId,
+			supportedChains: liquidNetworks,
+			switchNetwork: setChainId,
 
-		session,
-		policy,
-		isSilent,
-		createSession: async () => {
-			if (!provider) throw new Error("Jetty Wallet provider was not found on the page.");
-			await createCaipSession(provider, buildAllScopes());
-			refreshSession();
-		},
-		revokeSession: async () => {
-			if (!provider) return;
-			await revokeCaipSession(provider);
-			refreshSession();
-		},
-		refreshSession,
+			session,
+			policy,
+			isSilent,
+			createSession: async () => {
+				if (!provider) throw new Error("Jetty Wallet provider was not found on the page.");
+				await createCaipSession(provider, buildAllScopes());
+				refreshSession();
+			},
+			revokeSession: async () => {
+				if (!provider) return;
+				await revokeCaipSession(provider);
+				refreshSession();
+			},
+			refreshSession,
 
-		identity,
-		identityStatus,
-		refreshIdentity,
+			identity,
+			identityStatus,
+			refreshIdentity,
 
-		balance,
-		balanceStatus,
-		refreshBalance,
+			balance,
+			balanceStatus,
+			refreshBalance,
 
-		wallet,
-	};
+			wallet,
+		}),
+		[
+			accountId,
+			balance,
+			balanceStatus,
+			chainId,
+			connectAsync,
+			disconnect,
+			identity,
+			identityStatus,
+			isConnected,
+			isSilent,
+			policy,
+			provider,
+			refreshBalance,
+			refreshIdentity,
+			refreshSession,
+			session,
+			wallet,
+		],
+	);
 
 	return <jettyContext.Provider value={value}>{children}</jettyContext.Provider>;
 };

@@ -27,13 +27,15 @@ export type ConfirmationRenderer = {
 
 type View = { busy: boolean; outcome?: ConfirmationOutcome; request?: ConfirmationRequest };
 
+const NO_RENDERERS: ConfirmationRenderer[] = [];
+
 const ConfirmContext = createContext<{ confirm: Confirm; showOutcome: ShowOutcome } | undefined>(
 	undefined,
 );
 
 export function ConfirmProvider({
 	children,
-	renderers = [],
+	renderers = NO_RENDERERS,
 	idle,
 }: {
 	children: ReactNode;

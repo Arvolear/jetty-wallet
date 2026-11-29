@@ -1,3 +1,5 @@
+![Jetty Wallet](assets/brand/jetty-banner.png)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Community](https://img.shields.io/endpoint?color=neon&logo=telegram&label=Chat&url=https%3A%2F%2Ftg.sumanjay.workers.dev%2Fsimplicity_community)](https://t.me/simplicity_community)
 
@@ -123,6 +125,33 @@ const { txid } = await window.jetty.request({
 ## Standards
 
 Jetty implements the [Wallet RPC ELIP](https://github.com/ElementsProject/ELIPs/pull/36) over [CAIP-25](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-25.md) sessions, builds contracts from the [Tx Manifest ELIP](https://github.com/ElementsProject/ELIPs/pull/41), and reviews them by the [Simplicity Clear Signing ELIP](https://github.com/ElementsProject/ELIPs/pull/40).
+
+## Getting started
+
+First check that [Bun](https://bun.sh), [Rust](https://rustup.rs) with [wasm-pack](https://github.com/drager/wasm-pack), and LLVM's clang (`brew install llvm` on macOS) are installed.
+
+Clone the repository with its submodules:
+
+```bash
+git clone --recursive https://github.com/Arvolear/jetty-wallet.git
+cd jetty-wallet
+```
+
+Build the WASM packages first, as `bun install` depends on them:
+
+```bash
+bun run build:wasm:lwk
+bun run build:wasm:smplx
+```
+
+Then install and build the extension:
+
+```bash
+bun install
+bun run build
+```
+
+Load `apps/extension/dist` as an unpacked extension on `chrome://extensions` with developer mode on.
 
 ## Contributing
 

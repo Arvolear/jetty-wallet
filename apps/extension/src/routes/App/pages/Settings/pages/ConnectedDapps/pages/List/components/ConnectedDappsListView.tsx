@@ -53,11 +53,11 @@ function DappRows({
 			{...rows}
 			isLoading={false}
 			className={SETTINGS_CARD}
-			row={(dapp, key) => (
+			renderRow={(dapp) => (
 				<Link
-					key={key}
+					key={dapp.sessionId}
 					className={SETTINGS_ROW}
-					params={{ accountGroupId, dappKey: key }}
+					params={{ accountGroupId, dappKey: dapp.sessionId }}
 					to="/app/settings/account/$accountGroupId/connected-dapps/$dappKey"
 				>
 					<DappIdentity className="flex-1" dapp={dapp} />

@@ -101,10 +101,13 @@ type ActivityRow =
 	| { kind: "header"; label: string }
 	| { item: PortfolioViewActivity; kind: "item" };
 
-function buildActivityRows(items: PortfolioViewActivity[]): ActivityRow[] {
-	const labelFor = (item: PortfolioViewActivity): string =>
-		item.status === "pending" || item.timestamp === null ? "Pending" : activityDay(item.timestamp);
+function labelFor(item: PortfolioViewActivity): string {
+	return item.status === "pending" || item.timestamp === null
+		? "Pending"
+		: activityDay(item.timestamp);
+}
 
+function buildActivityRows(items: PortfolioViewActivity[]): ActivityRow[] {
 	const rows: ActivityRow[] = [];
 	let currentLabel: string | null = null;
 

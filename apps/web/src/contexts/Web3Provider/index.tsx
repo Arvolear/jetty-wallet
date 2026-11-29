@@ -6,6 +6,7 @@ import {
 	createContext,
 	useContext,
 	useEffect,
+	useMemo,
 	useRef,
 	useState,
 	type PropsWithChildren,
@@ -129,10 +130,12 @@ export const Web3Provider = ({ children }: PropsWithChildren) => {
 		}
 	}, [appKitEvent]);
 
+	const context = useMemo(() => ({ isInitialized, connectAsync }), [isInitialized, connectAsync]);
+
 	if (!isInitialized) return null;
 
 	return (
-		<web3Context.Provider value={{ isInitialized, connectAsync }}>
+		<web3Context.Provider value={context}>
 			<QueryClientProvider client={queryClient}>
 				<JettyProvider>{children}</JettyProvider>
 			</QueryClientProvider>

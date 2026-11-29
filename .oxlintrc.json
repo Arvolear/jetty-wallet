@@ -8,7 +8,19 @@
 	"plugins": ["react", "jsx-a11y", "typescript", "unicorn", "oxc", "import"],
 	"rules": {
 		"react/react-in-jsx-scope": "off",
-		"eslint/no-console": ["warn", { "allow": ["warn", "error"] }]
+		"eslint/no-console": [
+			"warn",
+			{
+				"allow": ["warn", "error"]
+			}
+		],
+		"import/no-unassigned-import": [
+			"warn",
+			{
+				"allow": ["**/*.css", "dayjs/locale/*"]
+			}
+		],
+		"oxc/no-map-spread": "off"
 	},
 	"overrides": [
 		{
@@ -27,6 +39,18 @@
 				"jsx-a11y/anchor-has-content": "warn",
 				"jsx-a11y/anchor-is-valid": "warn",
 				"jsx-a11y/control-has-associated-label": "warn"
+			}
+		},
+		{
+			"files": ["apps/extension/src/core/chains/liquid/adapters/lwk/sync-worker/**"],
+			"rules": {
+				"unicorn/require-post-message-target-origin": "off"
+			}
+		},
+		{
+			"files": ["e2e/**"],
+			"rules": {
+				"eslint/no-await-in-loop": "off"
 			}
 		}
 	],

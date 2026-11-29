@@ -10,13 +10,13 @@ export function ConnectedDappRows({
 	dapps,
 	isError,
 	isLoading,
-	row,
+	renderRow,
 }: {
 	className?: string;
 	dapps: ConnectedDappView[];
 	isError: boolean;
 	isLoading: boolean;
-	row: (dapp: ConnectedDappView, key: string) => ReactNode;
+	renderRow: (dapp: ConnectedDappView) => ReactNode;
 }) {
 	if (isLoading) {
 		return <UiPageSpinner className="py-6" />;
@@ -42,5 +42,5 @@ export function ConnectedDappRows({
 		);
 	}
 
-	return <div className={className}>{dapps.map((dapp) => row(dapp, dapp.sessionId))}</div>;
+	return <div className={className}>{dapps.map(renderRow)}</div>;
 }

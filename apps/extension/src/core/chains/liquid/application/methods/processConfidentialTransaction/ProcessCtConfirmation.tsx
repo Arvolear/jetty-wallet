@@ -230,11 +230,13 @@ export function ProcessCtConfirmation({
 			>
 				<DetailsGroup title="Inputs">
 					{shown.inputs.map((row, at) => (
+						// oxlint-disable-next-line react/no-array-index-key -- a transaction's inputs are identified by position
 						<FlowDetailsRow key={at} index={at + 1} row={row} assetOf={assetOf} />
 					))}
 				</DetailsGroup>
 				<DetailsGroup title="Outputs">
 					{shown.outputs.map((row, at) => (
+						// oxlint-disable-next-line react/no-array-index-key -- a transaction's outputs are identified by position
 						<FlowDetailsRow key={at} index={at + 1} row={row} assetOf={assetOf} />
 					))}
 				</DetailsGroup>
