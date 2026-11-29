@@ -1,8 +1,7 @@
 name: Build Extension
 
-# Manual only. Trigger from the Actions tab → "Run workflow", and pick the branch or tag
-# to build from with the ref selector (the standard workflow_dispatch "Use workflow from"
-# dropdown). The chosen ref is what gets checked out and built.
+# Manual only. Run from the Actions tab → "Run workflow", and pick the branch or tag
+# to build with the "Use workflow from" dropdown. That ref is checked out and built.
 on:
   workflow_dispatch:
     inputs:
