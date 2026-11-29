@@ -1,8 +1,9 @@
 import { type FormEvent, useState } from "react";
 
 import { MnemonicInputGrid } from "@/common/MnemonicGrid";
-import { MnemonicNotice, MnemonicPasteRow, useMnemonicEntry } from "@/common/MnemonicImport";
+import { MnemonicClearButton, MnemonicNotice } from "@/common/MnemonicImport";
 import { Page, PageCrumbs } from "@/common/Page";
+import { useMnemonicImport } from "@/common/useMnemonicImport";
 import {
 	SETTINGS_CARD,
 	SETTINGS_CHIP,
@@ -36,7 +37,7 @@ export function AddAccountView({
 }: AddAccountViewProps) {
 	const [mode, setMode] = useState<Mode>("create");
 	const [name, setName] = useState("");
-	const entry = useMnemonicEntry();
+	const entry = useMnemonicImport();
 
 	const trimmedName = name.trim();
 
@@ -116,7 +117,7 @@ export function AddAccountView({
 						<div className="flex flex-col gap-4">
 							<MnemonicInputGrid words={entry.words} getInputProps={entry.getInputProps} />
 							<MnemonicNotice entry={entry} />
-							<MnemonicPasteRow entry={entry} />
+							<MnemonicClearButton entry={entry} />
 						</div>
 					</div>
 				) : null}

@@ -1,12 +1,13 @@
 import { MnemonicInputGrid } from "@/common/MnemonicGrid";
-import { MnemonicNotice, MnemonicPasteRow, useMnemonicEntry } from "@/common/MnemonicImport";
+import { MnemonicClearButton, MnemonicNotice } from "@/common/MnemonicImport";
+import { useMnemonicImport } from "@/common/useMnemonicImport";
 import { UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { OnboardingFooter } from "../../../../../components/Onboarding";
 import { useAuthCreateContext } from "../../../index";
 
 export function ImportSeedTab({ onComplete }: { onComplete: (mnemonic: string) => void }) {
-	const entry = useMnemonicEntry(useAuthCreateContext().importedSeed);
+	const entry = useMnemonicImport(useAuthCreateContext().importedSeed);
 
 	return (
 		<div className="flex flex-1 flex-col gap-4">
@@ -14,7 +15,7 @@ export function ImportSeedTab({ onComplete }: { onComplete: (mnemonic: string) =
 			<MnemonicNotice entry={entry} />
 
 			<OnboardingFooter>
-				<MnemonicPasteRow entry={entry} />
+				<MnemonicClearButton entry={entry} />
 				<UiPrimaryButton
 					type="button"
 					disabled={!entry.isValid}

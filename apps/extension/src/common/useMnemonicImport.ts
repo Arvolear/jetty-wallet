@@ -8,13 +8,12 @@ import {
 } from "react";
 
 import { keyManagerSecretMaterial, MNEMONIC_WORD_COUNT } from "@/core/key-manager/secret-material";
-import { readClipboardText } from "@/helpers/clipboard";
 
 function createEmptyWords(): string[] {
 	return Array.from({ length: MNEMONIC_WORD_COUNT }, () => "");
 }
 
-export function useMnemonicImport(initial: string) {
+export function useMnemonicImport(initial = "") {
 	const [words, setWords] = useState<string[]>(() =>
 		initial ? keyManagerSecretMaterial.splitMnemonicWords(initial) : createEmptyWords(),
 	);
@@ -71,21 +70,6 @@ export function useMnemonicImport(initial: string) {
 		[words, fillWords],
 	);
 
-	const pasteFromClipboard = useCallback(async (): Promise<{ error?: string; ok: boolean }> => {
-		try {
-			const text = await readClipboardText();
-
-			if (text) {
-				fillWords(text, 0, true);
-				return { ok: true };
-			}
-
-			return { ok: false };
-		} catch (error) {
-			return { error: error instanceof Error ? error.message : String(error), ok: false };
-		}
-	}, [fillWords]);
-
 	const clear = useCallback(() => {
 		setWords(createEmptyWords());
 		requestAnimationFrame(() => inputRefs.current[0]?.focus());
@@ -106,7 +90,6 @@ export function useMnemonicImport(initial: string) {
 		isEmpty,
 		isValid,
 		mnemonic,
-		pasteFromClipboard,
 		words,
 	};
 }

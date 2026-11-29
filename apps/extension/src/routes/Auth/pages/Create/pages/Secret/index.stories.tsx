@@ -46,3 +46,18 @@ export const Import: Story = {
 		await userEvent.click(canvas.getByRole("tab", { name: /import/i }));
 	},
 };
+
+export const ImportPasted: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await userEvent.click(canvas.getByRole("tab", { name: /import/i }));
+		await expect(canvas.getByRole("button", { name: /clear phrase/i })).toBeDisabled();
+		await userEvent.click(canvas.getAllByRole("textbox")[0]);
+		await userEvent.paste(
+			"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+		);
+		await expect(canvas.getByRole("button", { name: /continue/i })).toBeEnabled();
+		await expect(canvas.getByRole("button", { name: /clear phrase/i })).toBeEnabled();
+	},
+};

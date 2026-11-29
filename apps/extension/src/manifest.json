@@ -31,6 +31,6 @@
 			"matches": ["<all_urls>"]
 		}
 	],
-	"permissions": ["storage", "alarms", "clipboardRead", "clipboardWrite", "offscreen"],
+	"permissions": ["storage", "alarms", "offscreen"],
 	"host_permissions": ["http://*/*", "https://*/*"]
 }

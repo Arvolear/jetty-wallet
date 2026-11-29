@@ -1,9 +1,11 @@
+import { CheckmarkCircle02Icon, Copy01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { UiCopyButton } from "./UiCopyButton";
+import { cn } from "@/theme/utils";
 
-const TRIGGER_CLASS =
-	"inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm transition-colors hover:bg-accent";
+import { UiCopyButton } from "./UiCopyButton";
+import { OUTLINE_LINK } from "./UiPrimaryButton";
 
 const meta = {
 	title: "Components/UI/Copy button",
@@ -14,7 +16,7 @@ const meta = {
 		</div>
 	),
 	args: {
-		className: TRIGGER_CLASS,
+		className: cn(OUTLINE_LINK, "gap-2.5"),
 		value: "lq1qqw8re6enadhd82hk9m445kr78e7rlddcu58vypmk9mqa7e989ph30xe8ag",
 	},
 	argTypes: {
@@ -29,21 +31,16 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 
 export const CustomLabel: Story = {
-	args: { label: "Copy address" },
-};
-
-export const NodeChildren: Story = {
-	args: {
-		children: <span className="text-primary font-medium underline">Copy transaction id</span>,
-	},
+	args: { label: "Copy transaction id" },
 };
 
 export const RenderChildren: Story = {
 	args: {
 		children: (copied: boolean) => (
-			<span className={copied ? "font-medium text-emerald-500" : "font-medium"}>
-				{copied ? "Copied to clipboard" : "Copy secret"}
-			</span>
+			<>
+				<HugeiconsIcon icon={copied ? CheckmarkCircle02Icon : Copy01Icon} size={20} />
+				{copied ? "Copied" : "Copy address"}
+			</>
 		),
 	},
 };

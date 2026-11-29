@@ -21,6 +21,15 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
 
+export const Import: Story = {
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await userEvent.click(canvas.getByRole("tab", { name: "Import" }));
+		await expect(canvas.getByRole("button", { name: /clear phrase/i })).toBeDisabled();
+	},
+};
+
 export const ImportError: Story = {
 	args: {
 		errors: { create: null, import: "Enter a valid 12-word recovery phrase." },

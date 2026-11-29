@@ -1,7 +1,6 @@
 import type { FormEvent } from "react";
 
 import { Page } from "@/common/Page";
-import { readClipboardText } from "@/helpers/clipboard";
 import { formatAmount } from "@/helpers/formatters";
 import { FIELD_LABEL_ROW, FIELD_PILL, SECTION_LABEL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
@@ -51,12 +50,6 @@ export function SendForm({
 		if (canContinue) onContinue();
 	};
 
-	const paste = async () => {
-		const text = await readClipboardText().catch(() => "");
-
-		if (text) onRecipientChange(text.replace(/\s/g, ""));
-	};
-
 	return (
 		<Page
 			back={{ label: "Back", to: "/app" }}
@@ -85,10 +78,10 @@ export function SendForm({
 						<label className={SECTION_LABEL} htmlFor="send-recipient">
 							Recipient address
 						</label>
-						<div className={cn(FIELD_PILL, "relative")}>
+						<div className={FIELD_PILL}>
 							<textarea
 								autoComplete="off"
-								className="placeholder:text-jetty-paper/50 field-sizing-content min-h-12 w-full resize-none bg-transparent py-[13px] pr-[76px] pl-6 font-mono text-sm leading-[22px] break-all outline-none placeholder:font-sans placeholder:text-base"
+								className="placeholder:text-jetty-paper/50 field-sizing-content min-h-12 w-full resize-none bg-transparent px-6 py-[13px] font-mono text-sm leading-[22px] break-all outline-none placeholder:font-sans placeholder:text-base"
 								id="send-recipient"
 								onChange={(event) => onRecipientChange(event.target.value.replace(/\s/g, ""))}
 								onKeyDown={(event) => {
@@ -102,13 +95,6 @@ export function SendForm({
 								spellCheck={false}
 								value={recipient}
 							/>
-							<button
-								className="bg-jetty-ink border-jetty-line hover:bg-jetty-line absolute top-3 right-3 rounded-2xl border px-3 py-1 text-xs font-bold transition-colors"
-								onClick={() => void paste()}
-								type="button"
-							>
-								Paste
-							</button>
 						</div>
 					</div>
 
