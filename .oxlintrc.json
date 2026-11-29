@@ -63,10 +63,7 @@
 		"lwk/**",
 		"smplx/**",
 		"**/dist/**",
-		"build/**",
 		"node_modules/**",
-		"apps/extension/public/**",
-		"apps/extension/src/api/modules/**/types.ts",
-		"apps/extension/src/assets/**"
+		"apps/extension/public/**"
 	]
 }

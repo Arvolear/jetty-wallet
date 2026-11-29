@@ -45,7 +45,7 @@ export function AuthIntroPage() {
 					Welcome to <span className="font-light italic">Jetty Wallet</span>
 				</h1>
 				<p className="text-lg text-balance opacity-60">
-					The go-to Simplicity wallet for Liquid and Bitcoin.
+					The go-to Simplicity wallet for Liquid (and soon Bitcoin).
 				</p>
 			</div>
 			<div className="relative mt-auto flex w-full flex-col gap-2">

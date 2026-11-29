@@ -14,7 +14,7 @@ export default defineConfig({
 	reporter: [["list"]],
 	webServer: [
 		{
-			command: "bun --filter=./apps/web run dev -- --port 5199 --strictPort",
+			command: "bun --filter=@jetty/web run dev -- --port 5199 --strictPort",
 			cwd: "..",
 			reuseExistingServer: true,
 			url: DAPP_URL,

@@ -1,7 +1,7 @@
 {
 	"name": "@jetty/wallet-rpc",
 	"private": true,
-	"description": "Jetty Wallet's dapp-facing RPC contract: CAIP-25 session envelope, Liquid chains, method names, params and results. Types and constants only.",
+	"description": "Jetty Wallet's dapp RPC types and constants.",
 	"type": "module",
 	"types": "./src/index.ts",
 	"exports": {

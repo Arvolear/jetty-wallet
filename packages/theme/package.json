@@ -1,7 +1,7 @@
 {
 	"name": "@jetty/theme",
 	"private": true,
-	"description": "Jetty's fonts, colours and glass surfaces, shared by the extension and the demo dapp.",
+	"description": "Jetty's fonts, colours and surfaces.",
 	"type": "module",
 	"exports": {
 		"./avatar": "./avatar.ts",
