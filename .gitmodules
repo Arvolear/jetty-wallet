@@ -4,4 +4,3 @@
 [submodule "smplx"]
 	path = smplx
 	url = https://github.com/BlockstreamResearch/smplx.git
-	branch = dev
