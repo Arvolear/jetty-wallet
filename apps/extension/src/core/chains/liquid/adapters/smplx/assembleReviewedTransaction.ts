@@ -96,7 +96,7 @@ export function assembleReviewedTransaction<Builder extends AssemblingBuilder, F
 	finish: (builder: Builder) => Finished,
 ): Finished {
 	if (draft.inputOrder.length === 0) {
-		throw new Refusal(`"${draft.action}" has nothing funding it.`, "shortfall");
+		throw new Refusal(`Nothing funds "${draft.action}".`, "shortfall");
 	}
 
 	if (draft.outputs.length === 0) {

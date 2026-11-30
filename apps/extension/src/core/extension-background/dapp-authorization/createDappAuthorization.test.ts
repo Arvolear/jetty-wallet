@@ -156,6 +156,37 @@ test("only a connected dapp may ask to add a network", async () => {
 	expect(asked.at(-1)).toMatchObject({ kind: "dappAddChain", name: "Dapp regtest", origin });
 });
 
+test("a session lists each account by the identifier scoped to the dapp's origin", async () => {
+	const chain = "liquid:testnet";
+	const origin = "https://example.org";
+	const registry = new AccountRegistry();
+	let model = registry.createLocalRootAccountModel().accountModel;
+	const authorization = createDappAuthorization({
+		registry,
+		getAccountModel: () => model,
+		confirm: async <T>() => ({
+			approved: true,
+			result: {
+				grantedAccountGroupIds: Object.keys(model.accountGroups),
+				grantedMethods: ["getBalance"],
+			} as T,
+		}),
+		dispatch: async () => null,
+		resolveConnectedAccountIds: async () => ["liquid:testnet:global"],
+		resolveSupportedScope: () => ({ chains: [chain], events: [], methods: ["getBalance"] }),
+		scopeAccountIdentifier: (accountIdentifier, scopedTo) => `${accountIdentifier}@${scopedTo}`,
+		updateAccountModel: async (update) => (model = update(model)),
+		waitForUnlock: async () => {},
+	});
+
+	const session = await authorization.createSession({
+		origin,
+		params: { requiredScopes: { [chain]: { methods: ["getBalance"], notifications: [] } } },
+	});
+
+	expect(session.sessionScopes[chain]?.accounts).toEqual([`liquid:testnet:global@${origin}`]);
+});
+
 function grantingEverything(model: AccountModelState): AccountModelState {
 	return {
 		...model,

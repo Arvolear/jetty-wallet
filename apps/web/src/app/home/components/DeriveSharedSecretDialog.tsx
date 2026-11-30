@@ -26,21 +26,19 @@ type OverlayProps = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function DeriveSharedSecretDialog({ open, onOpenChange }: OverlayProps) {
 	const { wallet } = useJettyContext();
-	const [identity, setIdentity] = useState(DEFAULT_IDENTITY);
 	const [index, setIndex] = useState("0");
 	const [theirPublicKey, setTheirPublicKey] = useState("");
 	const [kdfInfo, setKdfInfo] = useState(DEFAULT_KDF_INFO);
 	const [kdfSalt, setKdfSalt] = useState("");
 	const action = useAsyncAction<LiquidGetIdentitySharedKeyResult>();
 
-	const canDerive = identity.trim().length > 0 && theirPublicKey.trim().length > 0;
+	const canDerive = theirPublicKey.trim().length > 0;
 	const pending = action.status === "pending";
 
 	const handleOpenChange = (next: boolean) => {
 		onOpenChange(next);
 		if (!next) {
 			window.setTimeout(() => {
-				setIdentity(DEFAULT_IDENTITY);
 				setIndex("0");
 				setTheirPublicKey("");
 				setKdfInfo(DEFAULT_KDF_INFO);
@@ -54,7 +52,7 @@ export function DeriveSharedSecretDialog({ open, onOpenChange }: OverlayProps) {
 		const result = await action.run(() =>
 			wallet.getIdentitySharedKey({
 				curve: LIQUID_IDENTITY_CURVE,
-				identity: identity.trim(),
+				identity: DEFAULT_IDENTITY,
 				index: Number(index),
 				kdf: LIQUID_IDENTITY_SHARED_KEY_KDF,
 				kdfInfo: kdfInfo.trim(),
@@ -72,15 +70,13 @@ export function DeriveSharedSecretDialog({ open, onOpenChange }: OverlayProps) {
 				<DialogHeader>
 					<DialogTitle>Derive shared secret</DialogTitle>
 					<DialogDescription>
-						SLIP-0017 ECDH → HKDF-SHA256 with a peer&apos;s nist256p1 public key.
+						SLIP-0017 ECDH → HKDF-SHA256 with a peer&apos;s nist256p1 public key, for the identity{" "}
+						<code className="text-xs">{DEFAULT_IDENTITY}</code>.
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="flex flex-col gap-4">
-					<div className="grid gap-4 sm:grid-cols-2">
-						<TextField label="Identity URI" value={identity} onChange={setIdentity} />
-						<TextField label="Index" mono={false} value={index} onChange={setIndex} />
-					</div>
+					<TextField label="Index" mono={false} value={index} onChange={setIndex} />
 					<TextField
 						label="Their public key (uncompressed hex)"
 						value={theirPublicKey}

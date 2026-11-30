@@ -8,7 +8,7 @@ import { PAGE_PORT_NAME, parsePageRequest, type WalletReply } from "./protocol";
 export type PageRequestHandler = (params: unknown, origin: string) => Promise<unknown>;
 
 export type PagePorts = {
-	emit: (event: string, payload: unknown) => void;
+	emit: (event: string, payload: unknown, origins: ReadonlySet<string>) => void;
 };
 
 /**
@@ -16,7 +16,7 @@ export type PagePorts = {
  * origin is read once from the browser's own sender record and cannot be swapped mid-request.
  */
 export function servePagePorts(handlers: Promise<Record<string, PageRequestHandler>>): PagePorts {
-	const ports = new Set<Runtime.Port>();
+	const ports = new Map<Runtime.Port, string>();
 
 	browser.runtime.onConnect.addListener((port) => {
 		if (port.name !== PAGE_PORT_NAME) return;
@@ -24,7 +24,7 @@ export function servePagePorts(handlers: Promise<Record<string, PageRequestHandl
 		const origin = originOf(port.sender);
 
 		if (origin !== null) {
-			ports.add(port);
+			ports.set(port, origin);
 			port.onDisconnect.addListener(() => ports.delete(port));
 		}
 
@@ -53,8 +53,10 @@ export function servePagePorts(handlers: Promise<Record<string, PageRequestHandl
 	});
 
 	return {
-		emit(event, payload) {
-			for (const port of ports) post(port, { event, payload });
+		emit(event, payload, origins) {
+			for (const [port, origin] of ports) {
+				if (origins.has(origin)) post(port, { event, payload });
+			}
 		},
 	};
 }

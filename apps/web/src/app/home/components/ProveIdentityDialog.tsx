@@ -66,7 +66,7 @@ export function ProveIdentityDialog({ open, onOpenChange }: OverlayProps) {
 
 				<div className="flex flex-col gap-4">
 					<TextAreaField
-						label="Challenge (hex)"
+						label="Challenge digest (32-byte hex)"
 						value={challenge}
 						onChange={setChallenge}
 						placeholder="Hex challenge"

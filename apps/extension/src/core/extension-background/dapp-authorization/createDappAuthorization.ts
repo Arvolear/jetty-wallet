@@ -72,6 +72,7 @@ export type DappAuthorizationDependencies = {
 		chainId: string,
 		accountGroupIds: readonly string[],
 	) => Promise<string[]>;
+	scopeAccountIdentifier?: (accountIdentifier: string, origin: string) => string;
 	updateAccountModel: (
 		update: (accountModel: AccountModelState) => AccountModelState,
 	) => Promise<AccountModelState>;
@@ -104,6 +105,7 @@ export function createDappAuthorization(
 		resolveConnectedAccountIds,
 		resolveKnownChain,
 		resolveSupportedScope,
+		scopeAccountIdentifier = (accountIdentifier) => accountIdentifier,
 		updateAccountModel,
 		now = () => Date.now(),
 		sessionTtlMs = null,
@@ -200,7 +202,9 @@ export function createDappAuthorization(
 					await Promise.all(
 						supported.chains.map(async (chainId) => [
 							chainId,
-							await resolveConnectedAccountIds(chainId, scope.accountGroupIds).catch(() => []),
+							await resolveConnectedAccountIds(chainId, scope.accountGroupIds)
+								.then((ids) => ids.map((id) => scopeAccountIdentifier(id, requestingOrigin)))
+								.catch(() => []),
 						]),
 					),
 				)
@@ -232,13 +236,15 @@ export function createDappAuthorization(
 		const accountModel = origin ? getAccountModel() : null;
 		const session = accountModel && origin ? findSession(accountModel, origin) : null;
 
-		if (!session || !accountModel) return { sessionScopes: {} };
+		if (!session || !accountModel || !origin) return { sessionScopes: {} };
 
 		return {
 			scopedProperties: toCaip25ScopedProperties(session.scope),
 			sessionScopes: toCaip25Scopes(
 				session.scope,
-				resolveSessionAccountsByChain(accountModel, session.scope),
+				resolveSessionAccountsByChain(accountModel, session.scope, (id) =>
+					scopeAccountIdentifier(id, origin),
+				),
 			),
 		};
 	};
@@ -487,6 +493,7 @@ function requireUnlocked(accountModel: AccountModelState | null): AccountModelSt
 function resolveSessionAccountsByChain(
 	accountModel: AccountModelState,
 	scope: DappSessionScope,
+	present: (accountIdentifier: string) => string,
 ): Record<string, string[]> {
 	const accountsByChain: Record<string, string[]> = {};
 
@@ -498,7 +505,7 @@ function resolveSessionAccountsByChain(
 				(candidate) => candidate.chainId === chainId && candidate.accountGroupId === accountGroupId,
 			);
 
-			if (chainAccount) accountIds.push(chainAccount.accountIdentifier);
+			if (chainAccount) accountIds.push(present(chainAccount.accountIdentifier));
 		}
 
 		accountsByChain[chainId] = accountIds;

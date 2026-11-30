@@ -29,7 +29,11 @@ export function SignIdentityCard() {
 				<TextField label="Identity URI" onChange={setIdentity} value={identity} />
 				<TextField label="Index" onChange={setIndex} value={index} />
 			</div>
-			<TextAreaField label="Challenge hex" onChange={setChallenge} value={challenge} />
+			<TextAreaField
+				label="Challenge digest (32-byte hex)"
+				onChange={setChallenge}
+				value={challenge}
+			/>
 			<CallButton
 				disabled={pending}
 				onClick={() =>

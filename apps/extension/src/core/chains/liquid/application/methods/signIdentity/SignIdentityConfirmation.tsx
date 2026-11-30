@@ -1,10 +1,9 @@
-import { UserCircleIcon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-
 import type { ConfirmationRenderer } from "@/common/Confirmation";
 import { ConfirmationDetails, DetailsGroup } from "@/common/Confirmation/ConfirmationDetails";
 import { ConfirmationActions, ConfirmationLayout } from "@/common/Confirmation/ConfirmationLayout";
-import { ConfirmationSection, FactRow, TextBlock } from "@/common/Confirmation/ConfirmationParts";
+import { FactRow, TextBlock } from "@/common/Confirmation/ConfirmationParts";
+
+import { Fingerprint, IdentitySection } from "../IdentityParts";
 
 export const SIGN_IDENTITY_CONFIRMATION_KIND = "liquid.signIdentity";
 
@@ -37,26 +36,14 @@ export function SignIdentityConfirmation({
 			statement="The dapp asks for a challenge signed with the identity key. Signing moves no funds."
 			footer={<ConfirmationActions confirmLabel="Sign" onReject={onReject} onConfirm={onConfirm} />}
 		>
-			<ConfirmationSection title="Identity">
-				<div className="flex items-center gap-2.5 py-2.5">
-					<HugeiconsIcon icon={UserCircleIcon} className="text-muted-foreground size-5 shrink-0" />
-					<span className="flex min-w-0 flex-col gap-0.5">
-						<span className="text-sm font-semibold break-all">{data.identity}</span>
-						<span className="text-muted-foreground text-xs">
-							Key {data.index} for this identity
-						</span>
-					</span>
-				</div>
-			</ConfirmationSection>
+			<IdentitySection identity={data.identity} index={data.index} />
 			<TextBlock title="Challenge" byDapp>
 				{data.text ?? (
 					<span className="flex flex-col gap-1">
 						<span className="text-muted-foreground text-xs">
 							Not readable text. The fingerprint:
 						</span>
-						<span className="font-mono font-semibold tracking-wide">
-							{data.fingerprint.match(/.{1,4}/g)?.join(" ")}
-						</span>
+						<Fingerprint value={data.fingerprint} />
 					</span>
 				)}
 			</TextBlock>
