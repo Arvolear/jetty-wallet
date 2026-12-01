@@ -41,6 +41,9 @@ export const Default: Story = {
 		await expect(canvas.getByText("Not this account")).toBeVisible();
 		await expect(canvas.getByText("dapp: Lender payout")).toBeVisible();
 		await expect(canvas.getByText(PAYEE_ADDRESS)).toBeVisible();
+		await expect(
+			canvas.getByText("3f9a8d6c2b1e4f7a9c0d5e3b8a6f1c2d4e7b9a0c3d5f8e1b2a4c6d9f0e3c21e"),
+		).toBeVisible();
 
 		await userEvent.click(canvas.getByRole("button", { name: /sign and send/i }));
 		await expect(args.onConfirm).toHaveBeenCalledWith({ targetBlocks: 60 });

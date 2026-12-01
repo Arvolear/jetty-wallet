@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import type { ConfirmationRenderer } from "@/common/Confirmation";
 import {
+	AssetsGroup,
 	ConfirmationDetails,
 	count,
 	DetailsGroup,
@@ -163,11 +164,7 @@ export function ProcessCtConfirmation({
 	const [targetBlocks, setTargetBlocks] = useState(DEFAULT_TARGET_BLOCKS);
 	const { shown } =
 		data.speeds.find((speed) => speed.targetBlocks === targetBlocks) ?? data.speeds.at(-1)!;
-	const assetOf = (id: string) => {
-		const known = data.assets[id];
-
-		return new ShownAsset(id, known?.ticker, known?.decimals);
-	};
+	const assetOf = (id: string) => ShownAsset.of(id, data.assets);
 	const amountOf = ({ value }: { value: string }, asset: { value: string }) =>
 		assetOf(asset.value).amountWithLabel(BigInt(value));
 
@@ -252,6 +249,13 @@ export function ProcessCtConfirmation({
 						))}
 					</DetailsGroup>
 				)}
+				<AssetsGroup
+					assets={[
+						...shown.netEffect.map((effect) => effect.asset.value),
+						...[...shown.inputs, ...shown.outputs].map((row) => row.asset.value),
+						...shown.issuances.flatMap((issuance) => [issuance.asset.value, issuance.token.value]),
+					].map(assetOf)}
+				/>
 			</ConfirmationDetails>
 		</ConfirmationLayout>
 	);

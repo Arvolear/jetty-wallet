@@ -8,7 +8,7 @@ import { UiCopyCard } from "@/ui/UiCopyButton";
 import { UiDrawer, UiDrawerContent, UiDrawerHeader, UiDrawerTitle } from "@/ui/UiDrawer";
 import { OUTLINE_LINK } from "@/ui/UiPrimaryButton";
 
-export const SHEET_BODY = "flex min-h-0 flex-col gap-6 overflow-y-auto px-6 pt-6 pb-6";
+export const SHEET_BODY = "flex min-h-0 flex-col gap-6 overflow-y-auto px-6 pt-2 pb-6";
 
 export type TransactionSheetContent = {
 	actions?: ReactNode;

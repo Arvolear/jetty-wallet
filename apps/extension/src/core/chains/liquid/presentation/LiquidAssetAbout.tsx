@@ -26,7 +26,7 @@ export function LiquidAssetAbout({
 						label: "Registry",
 						value: metadata.verified ? (
 							<span className={cn(STATUS_PILL, "bg-jetty-green/20 text-jetty-green")}>
-								In registry
+								Verified
 							</span>
 						) : (
 							<span className={cn(STATUS_PILL, "bg-jetty-paper/10 text-muted-foreground")}>

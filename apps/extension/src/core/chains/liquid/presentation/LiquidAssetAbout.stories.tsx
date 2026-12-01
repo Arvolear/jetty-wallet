@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
+import { cn } from "@/theme/utils";
+
 import { LiquidAssetAbout } from "./LiquidAssetAbout";
 import {
 	issuedUnverifiedToken,
@@ -9,12 +11,13 @@ import {
 	mockLiquidChainNoExplorer,
 	nativeToken,
 } from "./liquidStoryFixtures";
+import { SHEET_BODY } from "./TransactionSheet";
 
 const meta = {
 	title: "Components/Liquid/Asset about",
 	component: LiquidAssetAbout,
 	render: (args) => (
-		<div className="p-5">
+		<div className={cn(SHEET_BODY, "pt-6")}>
 			<LiquidAssetAbout {...args} />
 		</div>
 	),
@@ -41,7 +44,7 @@ export const IssuedUnverified: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByText(issuedUnverifiedToken.id)).toBeVisible();
-		await expect(canvas.getByText(/^Not in the asset registry/)).toBeVisible();
+		await expect(canvas.getByText(/^No verified registry entry/)).toBeVisible();
 	},
 };
 

@@ -17,7 +17,7 @@ Jetty is a browser extension wallet for Liquid (and soon Bitcoin) that is specif
 Most wallets sign arbitrary bytes dapps send them. Jetty takes a different approach:
 
 1. The dapp sends a [Tx Manifest](https://github.com/ElementsProject/ELIPs/pull/41) and the SimplicityHL source of every program the manifest touches.
-2. Jetty compiles each program in the extension, checks it against the hash the manifest declares, and compares the result with the chain state.
+2. Jetty checks each source against the hash the manifest declares, compiles the program in the extension, and compares the result with the chain state.
 3. Jetty selects the coins, builds and blinds the transaction, and estimates the exact fee.
 4. The review shows what every input and output does. Anything the wallet cannot establish on its own is refused outright.
 
@@ -124,7 +124,7 @@ const { txid } = await window.jetty.request({
 
 ## Standards
 
-Jetty implements the [Wallet RPC ELIP](https://github.com/ElementsProject/ELIPs/blob/main/elip-0207.mediawiki) over [CAIP-25](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-25.md) sessions, builds contracts from the [Tx Manifest ELIP](https://github.com/ElementsProject/ELIPs/pull/41), and reviews them by the [Simplicity Clear Signing ELIP](https://github.com/ElementsProject/ELIPs/pull/40).
+Jetty implements the [Wallet RPC ELIP](https://github.com/ElementsProject/ELIPs/blob/main/elip-0207.mediawiki) over [CAIP-25](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-25.md) sessions, builds contracts from the [Tx Manifest ELIP](https://github.com/ElementsProject/ELIPs/pull/41), and reviews them by the [Clear Signing ELIP](https://github.com/ElementsProject/ELIPs/pull/40).
 
 ## Getting started
 

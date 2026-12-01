@@ -81,6 +81,20 @@ export const TokenToExplicit: Story = {
 
 		await expect(canvas.getByText("Network fee", { selector: "span" })).toBeVisible();
 		await expect(canvas.getByRole("note")).toHaveTextContent(/explicit/);
+		await expect(canvas.getByText(USDT.id)).toBeVisible();
+		await expect(canvas.getByText(LBTC.id)).toBeVisible();
+	},
+};
+
+export const UnknownToken: Story = {
+	args: {
+		asset: new ShownAsset(`8c2d${"7e".repeat(28)}04ab`),
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(canvas.getByText("Unknown asset", { selector: "span" })).toBeVisible();
+		await expect(canvas.getByText(`8c2d${"7e".repeat(28)}04ab`)).toBeVisible();
 	},
 };
 

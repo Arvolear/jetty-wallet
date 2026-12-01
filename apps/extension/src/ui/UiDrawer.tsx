@@ -53,7 +53,7 @@ function DrawerContent({
 				)}
 				{...props}
 			>
-				<div className="bg-jetty-line mx-auto mt-4 hidden h-2 w-16 shrink-0 rounded-lg group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
+				<div className="bg-jetty-line mx-auto mt-4 mb-4 hidden h-2 w-16 shrink-0 rounded-lg group-data-[vaul-drawer-direction=bottom]/drawer-content:block" />
 				{children}
 			</DrawerPrimitive.Content>
 		</DrawerPortal>

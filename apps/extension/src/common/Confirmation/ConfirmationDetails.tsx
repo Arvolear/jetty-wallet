@@ -7,6 +7,7 @@ import { cn } from "@/theme/utils";
 import { UiCollapsible, UiCollapsibleContent, UiCollapsibleTrigger } from "@/ui/UiCollapsible";
 
 import { CARD_ROW } from "./ConfirmationParts";
+import type { ShownAsset } from "./ShownAsset";
 
 export function ConfirmationDetails({
 	summary,
@@ -102,4 +103,16 @@ export function DetailsRow({
 
 export function count(amount: number, noun: string): string {
 	return `${amount} ${noun}${amount === 1 ? "" : "s"}`;
+}
+
+export function AssetsGroup({ assets }: { assets: readonly ShownAsset[] }) {
+	const unique = [...new Map(assets.map((asset) => [asset.id, asset])).values()];
+
+	return (
+		<DetailsGroup title="Assets">
+			{unique.map((asset) => (
+				<DetailsRow key={asset.id} label={asset.ticker ?? "Unknown asset"} address={asset.id} />
+			))}
+		</DetailsGroup>
+	);
 }

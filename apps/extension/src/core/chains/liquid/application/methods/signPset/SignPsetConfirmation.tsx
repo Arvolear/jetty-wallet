@@ -1,5 +1,6 @@
 import type { ConfirmationRenderer } from "@/common/Confirmation";
 import {
+	AssetsGroup,
 	ConfirmationDetails,
 	count,
 	DetailsGroup,
@@ -52,11 +53,7 @@ export function SignPsetConfirmation({
 }) {
 	const { inputs, issuances, outputs, netEffect, fees } = data.transaction;
 	const signs = new Set(data.signInputs);
-	const assetOf = (id: string) => {
-		const known = data.assets[id];
-
-		return new ShownAsset(id, known?.ticker, known?.decimals);
-	};
+	const assetOf = (id: string) => ShownAsset.of(id, data.assets);
 	const amountOf = (amount?: string, asset?: string) =>
 		amount === undefined || asset === undefined
 			? "Confidential"
@@ -163,6 +160,18 @@ export function SignPsetConfirmation({
 						/>
 					))}
 				</DetailsGroup>
+				<AssetsGroup
+					assets={[
+						...netEffect.map((effect) => effect.asset),
+						...fees.map((row) => row.asset),
+						...[...inputs, ...outputs].flatMap((row) =>
+							row.asset === undefined ? [] : [row.asset],
+						),
+						...issuances.flatMap((issuance) =>
+							[issuance.asset, issuance.token].filter((id) => id !== undefined),
+						),
+					].map(assetOf)}
+				/>
 			</ConfirmationDetails>
 		</ConfirmationLayout>
 	);

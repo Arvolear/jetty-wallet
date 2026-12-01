@@ -8,10 +8,10 @@ import { OUTLINE_PILL, UiPrimaryButton } from "@/ui/UiPrimaryButton";
 
 import { ConfirmationLayout } from "./ConfirmationLayout";
 import { AmountRow, ConfirmationNote, ConfirmationSection } from "./ConfirmationParts";
-import { ShownAsset } from "./ShownAsset";
+import { type KnownAssets, ShownAsset } from "./ShownAsset";
 
 export type TransactionReceiptData = {
-	assets: Record<string, { decimals: number; ticker: string }>;
+	assets: KnownAssets;
 	changes: { amount: string; asset: string }[];
 	explorerUrl?: string;
 	fee: string;
@@ -71,17 +71,13 @@ export function TransactionReceipt({
 			}
 		>
 			<ConfirmationSection title={sent ? "Balance changes" : "If the dapp sends the transaction"}>
-				{receipt.changes.map((change) => {
-					const known = receipt.assets[change.asset];
-
-					return (
-						<AmountRow
-							key={change.asset}
-							asset={new ShownAsset(change.asset, known?.ticker, known?.decimals)}
-							units={BigInt(change.amount)}
-						/>
-					);
-				})}
+				{receipt.changes.map((change) => (
+					<AmountRow
+						key={change.asset}
+						asset={ShownAsset.of(change.asset, receipt.assets)}
+						units={BigInt(change.amount)}
+					/>
+				))}
 			</ConfirmationSection>
 			<ConfirmationSection
 				title="Network fee"
