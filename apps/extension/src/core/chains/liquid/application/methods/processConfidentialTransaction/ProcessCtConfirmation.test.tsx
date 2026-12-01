@@ -135,6 +135,18 @@ describe("the payload this surface accepts", () => {
 			false,
 		);
 	});
+
+	test("refuses a summary whose asset is not an asset id", () => {
+		expect(
+			isProcessCtConfirmationData(payload(spoiled("summary", fromDapp([{ asset: "L-BTC" }])))),
+		).toBe(false);
+	});
+
+	test("refuses a leg label that is not the dapp's text", () => {
+		const outputs = MODEL.outputs.map((row) => ({ ...row, label: "Collateral" }));
+
+		expect(isProcessCtConfirmationData(payload(spoiled("outputs", outputs)))).toBe(false);
+	});
 });
 
 const rendered = (data: unknown, onConfirm: () => void = () => {}) =>

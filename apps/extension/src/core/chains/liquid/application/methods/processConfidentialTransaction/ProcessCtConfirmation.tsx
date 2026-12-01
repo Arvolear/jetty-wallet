@@ -1,4 +1,4 @@
-import type { ShownConfirmation, ShownFlowRow } from "@jetty/tx-manifest";
+import type { IntentPart, ShownConfirmation, ShownFlowRow } from "@jetty/tx-manifest";
 import { useState } from "react";
 
 import type { ConfirmationRenderer } from "@/common/Confirmation";
@@ -131,7 +131,17 @@ function isShown(shown: unknown): boolean {
 			shown.publishedAmounts,
 			(row) => isRecord(row) && provenancedString(row.id) && provenancedString(row.reason),
 		) &&
-		(shown.summary === undefined || provenancedString(shown.summary))
+		(shown.summary === undefined || provenanced(shown.summary, isIntent))
+	);
+}
+
+function isIntent(parts: unknown): boolean {
+	return everyRow(
+		parts,
+		(part) =>
+			isRecord(part) &&
+			(typeof part.text === "string" ||
+				(typeof part.asset === "string" && /^[0-9a-f]{64}$/.test(part.asset))),
 	);
 }
 
@@ -141,6 +151,7 @@ function isFlowRow(row: unknown): boolean {
 		ROW_KINDS.has(row.kind as string) &&
 		provenancedString(row.asset) &&
 		provenancedAmount(row.sats, UNSIGNED) &&
+		(row.label === undefined || provenancedString(row.label)) &&
 		(row.name === undefined || provenancedString(row.name)) &&
 		(row.address === undefined || provenancedString(row.address)) &&
 		(row.outputKey === undefined || provenancedString(row.outputKey)) &&
@@ -173,7 +184,7 @@ export function ProcessCtConfirmation({
 			origin={origin}
 			network={data.network}
 			title={readable(shown.action.value)}
-			statement={shown.summary?.value}
+			statement={shown.summary && intentText(shown.summary.value, assetOf)}
 			statementByDapp={shown.summary === undefined ? undefined : "Described by the dapp"}
 			footer={
 				<ConfirmationActions
@@ -227,13 +238,13 @@ export function ProcessCtConfirmation({
 			>
 				<DetailsGroup title="Inputs">
 					{shown.inputs.map((row, at) => (
-						// oxlint-disable-next-line react/no-array-index-key -- a transaction's inputs are identified by position
+						// oxlint-disable-next-line react/no-array-index-key
 						<FlowDetailsRow key={at} index={at + 1} row={row} assetOf={assetOf} />
 					))}
 				</DetailsGroup>
 				<DetailsGroup title="Outputs">
 					{shown.outputs.map((row, at) => (
-						// oxlint-disable-next-line react/no-array-index-key -- a transaction's outputs are identified by position
+						// oxlint-disable-next-line react/no-array-index-key
 						<FlowDetailsRow key={at} index={at + 1} row={row} assetOf={assetOf} />
 					))}
 				</DetailsGroup>
@@ -271,14 +282,16 @@ function FlowDetailsRow({
 	assetOf: (id: string) => ShownAsset;
 }) {
 	const amount = assetOf(row.asset.value).amountWithLabel(BigInt(row.sats.value));
+	const labelled =
+		row.label === undefined ? {} : { note: `dapp: ${row.label.value}`, noteByDapp: true };
 
 	switch (row.kind) {
 		case "wallet": {
-			return <DetailsRow index={index} label="This account" value={amount} />;
+			return <DetailsRow index={index} label="This account" value={amount} {...labelled} />;
 		}
 
 		case "change": {
-			return <DetailsRow index={index} label="This account, change" value={amount} />;
+			return <DetailsRow index={index} label="This account, change" value={amount} {...labelled} />;
 		}
 
 		case "taproot": {
@@ -289,6 +302,7 @@ function FlowDetailsRow({
 					index={index}
 					label="Taproot output"
 					value={amount}
+					{...labelled}
 				/>
 			);
 		}
@@ -297,7 +311,7 @@ function FlowDetailsRow({
 			return (
 				<DetailsRow
 					index={index}
-					label={readable(row.name?.value ?? "Data")}
+					label={row.label?.value ?? readable(row.name?.value ?? "Data")}
 					note="Provided by the dapp"
 					noteByDapp
 					value={`${row.dataBytes ?? 0} bytes`}
@@ -305,15 +319,16 @@ function FlowDetailsRow({
 			);
 		}
 
-		// The dapp names its outputs, so a payment elsewhere gets a label only the wallet writes.
 		case "address": {
+			const named = row.label?.value ?? (row.name && readable(row.name.value));
+
 			return (
 				<DetailsRow
 					address={row.address?.value}
 					addressByDapp={row.address?.origin === "dapp"}
 					index={index}
 					label="Not this account"
-					note={row.name === undefined ? undefined : `dapp: ${readable(row.name.value)}`}
+					note={named === undefined ? undefined : `dapp: ${named}`}
 					noteByDapp
 					value={amount}
 				/>
@@ -328,10 +343,15 @@ function FlowDetailsRow({
 					index={index}
 					label={readable(row.name?.value ?? "")}
 					value={amount}
+					{...labelled}
 				/>
 			);
 		}
 	}
+}
+
+function intentText(parts: IntentPart[], assetOf: (id: string) => ShownAsset): string {
+	return parts.map((part) => ("text" in part ? part.text : assetOf(part.asset).label)).join("");
 }
 
 export function ProcessCtUnreadable({
@@ -362,7 +382,6 @@ function sentence(clause: string): string {
 	return `${clause.charAt(0).toUpperCase()}${clause.slice(1)}.`;
 }
 
-// Terms written as they are, separators included.
 const KEPT_TERM = /(op_return)/i;
 
 export function readable(name: string): string {

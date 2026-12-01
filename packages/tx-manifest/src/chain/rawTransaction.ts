@@ -11,7 +11,6 @@ const WITNESS_PRESENT = 0x01;
 
 type FieldForm = "commitment" | "explicit" | "null";
 
-/** Each output field as serialized: a commitment, or a 0x01-prefixed explicit value, or 0x00 for no nonce. */
 export type TxOutCommitments = { asset: string; nonce: string; value: string };
 
 type ParsedTxOut = {

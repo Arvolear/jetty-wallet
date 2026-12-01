@@ -76,8 +76,8 @@ export function DetailsRow({
 				{note !== undefined && (
 					<span
 						className={cn(
-							"truncate font-mono text-xs",
-							noteByDapp ? "text-dapp opacity-50" : "opacity-40",
+							"font-mono text-xs",
+							noteByDapp ? "text-dapp/80 break-words" : "truncate opacity-40",
 						)}
 					>
 						{note}
@@ -87,7 +87,7 @@ export function DetailsRow({
 					<span
 						className={cn(
 							"font-mono text-xs break-all",
-							addressByDapp ? "text-dapp opacity-50" : "opacity-40",
+							addressByDapp ? "text-dapp/80" : "opacity-40",
 						)}
 					>
 						{address}

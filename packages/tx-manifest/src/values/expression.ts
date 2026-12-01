@@ -1,8 +1,11 @@
 import { integerOf } from "../chain/integers";
 import { Refusal } from "../refusal";
+import { REFERENCE_TEXT } from "./references";
 
 const I64_MAX = 2n ** 63n - 1n;
 const I64_MIN = -(2n ** 63n);
+
+const NAME_TOKEN = new RegExp(`^${REFERENCE_TEXT}`);
 
 const SYMBOLS = new Set(["+", "-", "*", "/", "%", "(", ")", ","]);
 
@@ -195,7 +198,7 @@ function tokenise(text: string): Token[] | undefined {
 			continue;
 		}
 
-		const name = /^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?/.exec(text.slice(at));
+		const name = NAME_TOKEN.exec(text.slice(at));
 
 		if (name) {
 			tokens.push({ kind: "name", text: name[0] });

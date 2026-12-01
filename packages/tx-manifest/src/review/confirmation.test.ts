@@ -107,8 +107,57 @@ describe("what the dapp merely said", () => {
 
 		expect((await shown(manifest)).summary).toMatchObject({
 			origin: "dapp",
-			value: `spend to ${PUBKEY}`,
+			value: [{ text: `spend to ${PUBKEY}` }],
 		});
+	});
+
+	test("and an asset it marks with :symbol is handed over as the asset, for the wallet to name", async () => {
+		const manifest = p2pk.editedAction("Receive", (action) => {
+			(action.params as Record<string, Document>).paid_in = {
+				default: POLICY_ASSET,
+				type: "liquid.asset_id",
+			};
+			action.intent = "reclaim {params.paid_in:symbol} from a key";
+		}).manifest;
+
+		expect((await shown(manifest)).summary?.value).toEqual([
+			{ text: "reclaim " },
+			{ asset: POLICY_ASSET },
+			{ text: " from a key" },
+		]);
+	});
+
+	test("and a reference nothing resolves stays as the dapp wrote it", async () => {
+		const manifest = p2pk.editedAction("Receive", (action) => {
+			action.intent = "spend to {params.nobody:symbol}";
+		}).manifest;
+
+		expect((await shown(manifest)).summary?.value).toEqual([
+			{ text: "spend to {params.nobody:symbol}" },
+		]);
+	});
+
+	test("each leg's ui label is the dapp's, in either spelling", async () => {
+		const manifest = p2pk.editedAction("Receive", (action) => {
+			((action.inputs as Document[])[0] ?? {}).ui = { label: "the locked output", role: "spend" };
+			((action.outputs as Document[])[0] ?? {}).ui = "reclaimed funds";
+		}).manifest;
+		const model = await shown(manifest);
+
+		expect(model.inputs.find((row) => row.kind === "program")?.label).toMatchObject({
+			origin: "dapp",
+			value: "the locked output",
+		});
+		expect(model.outputs.find((row) => row.kind === "wallet")?.label).toMatchObject({
+			origin: "dapp",
+			value: "reclaimed funds",
+		});
+	});
+
+	test("and a leg without one carries no label, whatever its description says", async () => {
+		const model = await shown();
+
+		expect([...model.inputs, ...model.outputs].every((row) => row.label === undefined)).toBe(true);
 	});
 
 	test("and there is no summary where the action states no intent", async () => {
