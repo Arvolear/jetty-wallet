@@ -1,4 +1,4 @@
-import { createHashHistory, createRoute, createRouter, Navigate } from "@tanstack/react-router";
+import { createBrowserHistory, createRoute, createRouter, Navigate } from "@tanstack/react-router";
 
 import { rootRoute } from "./__root";
 import { appTree } from "./App/route.tree";
@@ -18,6 +18,16 @@ const catchAllRoute = createRoute({
 	component: () => <Navigate replace to={getDefaultRoute()} />,
 });
 
+const hashHistory = createBrowserHistory({
+	parseLocation: () => {
+		const href = location.hash.slice(1) || "/";
+		const { pathname, search, hash } = new URL(href, location.origin);
+
+		return { href, pathname, search, hash, state: history.state };
+	},
+	createHref: (href) => `${location.pathname}${location.search}#${href}`,
+});
+
 const routeTree = rootRoute.addChildren([
 	rootIndexRoute,
 	appTree,
@@ -28,7 +38,7 @@ const routeTree = rootRoute.addChildren([
 
 export const router = createRouter({
 	routeTree,
-	history: createHashHistory(),
+	history: hashHistory,
 	defaultPreload: "intent",
 	defaultPreloadStaleTime: 0,
 	defaultStructuralSharing: true,

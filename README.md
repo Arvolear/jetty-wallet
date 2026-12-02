@@ -124,7 +124,7 @@ const { txid } = await window.jetty.request({
 
 ## Standards
 
-Jetty implements the [Wallet RPC ELIP](https://github.com/ElementsProject/ELIPs/blob/main/elip-0207.mediawiki) over [CAIP-25](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-25.md) sessions, builds contracts from the [Tx Manifest ELIP](https://github.com/ElementsProject/ELIPs/pull/41), and reviews them by the [Clear Signing ELIP](https://github.com/ElementsProject/ELIPs/pull/40).
+Jetty implements the [Wallet RPC ELIP](https://github.com/ElementsProject/ELIPs/blob/main/elip-0207.mediawiki) over [CAIP-25](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-25.md) sessions, builds contracts from the [Tx Manifest ELIP](https://github.com/ElementsProject/ELIPs/pull/41), and reviews them by the [Clear Signing ELIP](https://github.com/ElementsProject/ELIPs/blob/main/elip-0206.mediawiki).
 
 ## Getting started
 
