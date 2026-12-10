@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.2]
+
+- Simplex updated to 0.3.1: contracts compile with SimplicityHL 0.10.0 and manifests written for 0.9.0 are still accepted.
+- LWK updated to 0.21.0.
+- Blinding factors can be full 32-byte values from params or deployment fields, in hex or decimal, including arithmetic such as `instance.FACTOR + 1` in blinding fields and hooks.
+- Params sent as JSON numbers work in program arguments and contract state.
+- The local regtest mines with Simplex's built-in auto-mining.
+
 ## [0.1.1]
 
 - Dapp identity requests follow the Wallet RPC ELIP, with a confirmation before sharing the identity public key or a shared key.
