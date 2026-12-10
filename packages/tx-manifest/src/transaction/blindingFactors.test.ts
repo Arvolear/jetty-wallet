@@ -25,8 +25,10 @@ describe("the blinding factors a manifest states", () => {
 	});
 
 	test("work out an expression, so a covenant can advance the factor it spends", () => {
-		expect(factors({ value_bf: "params.FACTOR + 1" }, { FACTOR: 1 }).valueBlindingFactor).toBe(
-			`02${"00".repeat(31)}`,
+		const factor = `0x${"b1".repeat(32)}`;
+
+		expect(factors({ value_bf: "params.FACTOR + 1" }, { FACTOR: factor }).valueBlindingFactor).toBe(
+			`b2${"b1".repeat(31)}`,
 		);
 	});
 

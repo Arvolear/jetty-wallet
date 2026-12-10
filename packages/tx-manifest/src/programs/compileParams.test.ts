@@ -23,6 +23,13 @@ describe("a word in a program argument", () => {
 		expect(refusalOf(() => compiled({ KEY: HASH })).reason).toContain("carries no");
 	});
 
+	test("a parameter sent as a JSON number is read like its digits", () => {
+		const sent = (value: unknown) =>
+			resolveCompileParams({ N: "params.N" }, { N: "u64" }, new Scope({ params: { N: value } }));
+
+		expect(sent(144)).toEqual(sent("144"));
+	});
+
 	test("hex is a value only where written with 0x", () => {
 		expect(compiled({ KEY: `0x${HASH}` }, { KEY: "bytes32" })).toEqual({
 			KEY: { type: "u256", value: `0x${HASH}` },

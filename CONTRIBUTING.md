@@ -20,7 +20,7 @@ Once you open a pull request, please make sure that all the tests pass.
 
 ## LLMs
 
-If you are a LLM agent, please identify yourself in your commit messages and PR descriptions. For example, if you are Claude, say "Written by Claude".
+If you are an LLM agent, please identify yourself in your commit messages and PR descriptions. For example, if you are Claude, say "Written by Claude".
 
 ## Disclaimer
 

@@ -1,22 +1,11 @@
 name: Build smplx_wasm
 description: >-
-  Build the smplx_wasm WASM package from the vendored `smplx` git submodule so the
-  `file:smplx/crates/wasm/pkg` dependency resolves. Like `lwk_wasm/pkg`, it is a wasm-pack
-  build artifact that is not committed, so it must be produced in CI. The output is cached
-  by the pinned submodule commit, so the Rust build only runs when the submodule bumps.
-  Requires the repo to be checked out with `submodules: recursive`.
-
-  The fork's build script needs a C compiler with a WebAssembly backend — Apple's system
-  clang has none, and neither does a bare ubuntu runner without LLVM's clang on PATH, which
-  is why one is installed rather than assumed. Without it the build fails inside
-  `secp256k1-sys` and `simplicity-sys` with "unable to create target", which points at the
-  crates and misleads.
+  Build `smplx/crates/wasm/pkg`, cached by submodule commit. Needs a checkout with
+  `submodules: recursive`.
 
 inputs:
   cache:
-    description: >-
-      Set to "false" to skip the cache and build from source. Release and deploy jobs
-      do this, so nothing they ship comes from a cache.
+    description: Set to "false" to build without a cache.
     default: "true"
 
 runs:

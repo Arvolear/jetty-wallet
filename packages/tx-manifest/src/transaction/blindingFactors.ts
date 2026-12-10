@@ -1,7 +1,7 @@
 import { reverseHex } from "../chain/hex";
 import type { Blinding } from "../document/schema";
 import { Refusal } from "../refusal";
-import { parseReference } from "../values/references";
+import { Expression } from "../values/expression";
 import type { Scope } from "../values/scope";
 
 export type BlindingFactors = {
@@ -10,7 +10,6 @@ export type BlindingFactors = {
 };
 
 const SCALAR_LIMIT = 2n ** 256n;
-const SCALAR_LITERAL = /^(0x[0-9a-fA-F]{1,64}|\d+)$/;
 
 export function resolveBlindingFactors(declared: Blinding, scope: Scope): BlindingFactors {
 	return {
@@ -34,11 +33,7 @@ function factorOf(declared: string | number, name: string, scope: Scope): string
 
 function scalarOf(declared: string | number, scope: Scope): bigint {
 	const text = String(declared).trim();
-	const value =
-		typeof declared === "string" && parseReference(text) !== undefined
-			? String(scope.reference(text, "expression")).trim()
-			: text;
-	const scalar = SCALAR_LITERAL.test(value) ? BigInt(value) : scope.integer(declared, "expression");
+	const scalar = scope.integer(declared, "expression", Expression.SCALAR);
 
 	if (scalar < 0n || scalar >= SCALAR_LIMIT) {
 		throw new Refusal(`is ${text}, which does not fit in 32 bytes.`);

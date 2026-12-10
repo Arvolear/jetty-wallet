@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "lwk_wasm build profile (release = small optimized wasm; dev = faster build, large wasm)"
+        description: "lwk_wasm build profile"
         type: choice
         options:
           - release
           - dev
         default: release
       publish_release:
-        description: "Also publish a GitHub Release with the built extension attached (only takes effect when run on a tag)"
+        description: "Publish a draft GitHub Release with the extension (tags only)"
         type: boolean
         default: false
 

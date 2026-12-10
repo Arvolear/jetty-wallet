@@ -47,7 +47,7 @@ export function LiquidTxDetailSheet({
 						{ label: "Date", value: item.date },
 						{
 							label: "Network fee",
-							value: item.fee === null ? "—" : `${formatAmount(item.fee, L_BTC_DECIMALS)} L-BTC`,
+							value: item.fee === null ? "-" : `${formatAmount(item.fee, L_BTC_DECIMALS)} L-BTC`,
 						},
 					],
 				}

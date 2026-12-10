@@ -1,14 +1,10 @@
 name: Install dependencies
 description: >-
-  Install the workspace dependencies with the frozen lockfile. Requires Bun to be set
-  up first (see the setup-bun action) and the lwk_wasm/pkg to already be built (see the
-  build-lwk-wasm action) — the `lwk_wasm` package is a local `file:` dependency.
+  Run `bun install --frozen-lockfile`. Needs Bun and both WASM packages built first.
 
 inputs:
   cache:
-    description: >-
-      Set to "false" to skip the cache and install from scratch. Release and deploy jobs
-      do this, so nothing they ship comes from a cache.
+    description: Set to "false" to install without a cache.
     default: "true"
 
 runs:
