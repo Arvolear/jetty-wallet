@@ -7,27 +7,28 @@
 
 **The go-to Simplicity wallet for Liquid (and soon Bitcoin).**
 
-Jetty is a browser extension wallet for Liquid (and soon Bitcoin) that is specifically designed to make [Simplicity](https://github.com/BlockstreamResearch/simplicity) available to everyone.
+Jetty is a self-custodial, browser extension wallet for Liquid (and soon Bitcoin) that is specifically designed to make [Simplicity](https://github.com/BlockstreamResearch/simplicity) available to everyone.
 
 > [!WARNING]
-> This is experimental software, use at your own risk.
+> This is experimental software. Use at your own risk.
 
 ## Designed for Simplicity
 
-Most wallets sign arbitrary bytes dapps send them. Jetty takes a different approach:
+Jetty works with Simplicity through the [Tx Manifest](https://github.com/ElementsProject/ELIPs/pull/41), a JSON document that describes a dapp's protocol down to every input and output.
 
-1. The dapp sends a [Tx Manifest](https://github.com/ElementsProject/ELIPs/pull/41) and the SimplicityHL source of every program the manifest touches.
-2. Jetty checks each source against the hash the manifest declares, compiles the program in the extension, and compares the result with the chain state.
-3. Jetty selects the coins, builds and blinds the transaction, and estimates the exact fee.
-4. The review shows what every input and output does. Anything the wallet cannot establish on its own is refused outright.
+1. The dapp sends the manifest along with the SimplicityHL sources and the action to perform, such as "Pay" or "Repay loan".
+2. Jetty compiles each program, checks it against the manifest, selects coins, builds, blinds, and renders the transaction.
+3. That means no blind signing. You see the action by name, the balance changes, and every contract the transaction creates or spends.
+
+Anything Jetty can't verify is rejected outright.
 
 ## Confidential first
 
-Jetty reveals as little as possible, both on-chain and to dapps:
+Privacy is the default, both onchain and for dapps.
 
-- **Confidential transactions.** Amounts and assets are blinded via Liquid Confidential Transactions, and receive addresses are confidential by default.
-- **Selective dapp access.** You decide what each dapp sees: accounts, utxos, addresses, and read-only methods it may call without asking.
-- **Blinding secrets are never shared.** Blinding keys and blinding factors never leave the wallet. Dapps receive public descriptors and commitments - enough to work with utxos but never to unblind them.
+- Jetty uses Liquid Confidential Transactions wherever possible. Amounts and assets are blinded, and receive addresses are confidential by default.
+- Dapps see only what you allow. When a dapp connects, you choose which accounts it can use and which reads require approval: addresses, balances, coins, descriptors.
+- Blinding keys and blinding factors never leave the wallet. Dapps get public descriptors and commitments: enough to work with coins but never to unblind them.
 
 ## A "hello world" example
 
@@ -124,7 +125,11 @@ const { txid } = await window.jetty.request({
 
 ## Standards
 
-Jetty implements the [Wallet RPC ELIP](https://github.com/ElementsProject/ELIPs/blob/main/elip-0207.mediawiki) over [CAIP-25](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-25.md) sessions, builds contracts from the [Tx Manifest ELIP](https://github.com/ElementsProject/ELIPs/pull/41), and reviews them by the [Clear Signing ELIP](https://github.com/ElementsProject/ELIPs/blob/main/elip-0206.mediawiki).
+Jetty is built on open standards that any dapp or wallet can implement:
+
+- Wallet RPC ([ELIP 207](https://github.com/ElementsProject/ELIPs/blob/main/elip-0207.mediawiki)): how dapps talk to Liquid wallets over [CAIP-25](https://github.com/ChainAgnostic/CAIPs/blob/main/CAIPs/caip-25.md) sessions.
+- Tx Manifest ([ELIP draft](https://github.com/ElementsProject/ELIPs/pull/41)): how dapps describe Simplicity contracts and their actions.
+- Clear Signing ([ELIP 206](https://github.com/ElementsProject/ELIPs/blob/main/elip-0206.mediawiki)): how wallets show what a transaction does before signing.
 
 ## Getting started
 
@@ -155,7 +160,7 @@ Load `apps/extension/dist` as an unpacked extension on `chrome://extensions` wit
 
 ## Contributing
 
-Crazy ideas, bug reports and pull requests are warmly welcome. Please read the [contributing guidelines](CONTRIBUTING.md) before submitting one.
+Crazy ideas, bug reports, and pull requests are warmly welcome. Please read the [contributing guidelines](CONTRIBUTING.md) before submitting one.
 
 ## License
 

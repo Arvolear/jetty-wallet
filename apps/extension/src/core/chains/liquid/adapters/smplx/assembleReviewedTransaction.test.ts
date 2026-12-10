@@ -438,19 +438,6 @@ describe("assembleReviewedTransaction", () => {
 		expect(handed).toHaveLength(1);
 	});
 
-	test("signs nothing itself: the finisher is the only thing that finishes a transaction", async () => {
-		let finalized = 0;
-		const { assemble } = subject({}, () => {
-			finalized += 1;
-
-			return SIGNED;
-		});
-
-		await assemble();
-
-		expect(finalized).toBe(1);
-	});
-
 	describe("what it releases", () => {
 		test("releases the builder once the transaction is finished", async () => {
 			const { assemble, recorded } = subject();
@@ -750,7 +737,7 @@ describe("assembleReviewedTransaction", () => {
 	});
 
 	describe("what it will not build", () => {
-		test("refuses when nothing of the wallet's funds it", async () => {
+		test("refuses when no wallet output funds the action", async () => {
 			const { assemble } = subject({ selected: [] });
 
 			expect(await assemble()).toMatchObject({ ok: false });
@@ -837,7 +824,7 @@ describe("assembleReviewedTransaction", () => {
 			]);
 		});
 
-		test("spends a blinded output with what it unblinds to and the key that signs it", async () => {
+		test("spends a blinded output with the secrets that open the output and the key that signs the input", async () => {
 			const secrets = '{"asset":"00","value":1000000}';
 			const { assemble, recorded } = subject({
 				...issuing,

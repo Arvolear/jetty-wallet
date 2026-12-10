@@ -34,7 +34,7 @@ export function ConnectionCard() {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Jetty Wallet Liquid RPC — debug dashboard</CardTitle>
+				<CardTitle>Jetty Wallet Liquid RPC - debug dashboard</CardTitle>
 				<CardDescription>
 					Injected window.jetty, CAIP-25/27. Every authorized method is callable. Reads run without
 					a prompt when jetty_methodPolicy allows; signing and sending always prompt (decline yields

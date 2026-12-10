@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 
 for bin in rsvg-convert magick; do
 	command -v "$bin" >/dev/null || {
-		echo "missing $bin — brew install librsvg imagemagick" >&2
+		echo "missing $bin - brew install librsvg imagemagick" >&2
 		exit 1
 	}
 done

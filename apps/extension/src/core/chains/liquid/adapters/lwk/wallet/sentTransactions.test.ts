@@ -155,7 +155,7 @@ describe("a transaction the wallet sent", () => {
 		expect(await sentTransactions.signedFor(chain, "account-group:1")).toEqual([]);
 	});
 
-	test("is labelled with the dapp and action that asked for it", async () => {
+	test("is labelled with the dapp and action that asked for the transaction", async () => {
 		const wallet = walletScanning([]);
 		const note = { action: "Pay", origin: "https://dapp.example" };
 

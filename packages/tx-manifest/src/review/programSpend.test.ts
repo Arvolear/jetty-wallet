@@ -207,7 +207,7 @@ describe("the transaction-level facts a program spend needs", () => {
 		expect(refusal.reason).toContain("404");
 	});
 
-	test("carries the sequence the action declares on the input that declares it", async () => {
+	test("carries the sequence an input declares on that same input", async () => {
 		const inputs = receiveInputs();
 
 		inputs[0] = { ...inputs[0], sequence: 4_294_967_294 };
@@ -402,7 +402,7 @@ describe("a blinded program output the manifest states no factors for", () => {
 		expect(refusal.reject).toBe("program-mismatch");
 	});
 
-	test("and refused where the wallet's key does not open it", async () => {
+	test("and refused where the wallet's key does not open the output", async () => {
 		const refusal = await refused(spending(), { readTxOut: readRaw, unblind: () => undefined });
 
 		expect(refusal.reason).toContain("blinded to a key this wallet does not hold");

@@ -23,7 +23,7 @@ import {
 	createSmplxProgramAbi,
 	createSmplxScriptHasher,
 } from "./compileProgramWithSmplx";
-import { SMPLX_COMPILER_VERSION } from "./compilerVersion";
+import { SMPLX_COMPILER_VERSIONS } from "./compilerVersion";
 import { smplx } from "./smplxWasmForTests";
 
 const NETWORK = "liquidtestnet";
@@ -157,7 +157,7 @@ class ReferenceExample {
 						return compiled;
 					},
 					scriptHashOf: createSmplxScriptHasher(smplx, NETWORK),
-					version: SMPLX_COMPILER_VERSION,
+					versions: SMPLX_COMPILER_VERSIONS,
 				},
 				estimateFee: simplexFee,
 				wallet: {

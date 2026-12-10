@@ -75,7 +75,7 @@ const A = "aa".repeat(32);
 const B = "bb".repeat(32);
 
 describe("the wallet's own outputs that are not blinded", () => {
-	test("the public UTXO response includes an explicit redemption reserve", () => {
+	test("reports an explicit output of the asset asked for, with its commitments", () => {
 		const account = {
 			chainId: "bip122:" + "11".repeat(16),
 			implementation: {
@@ -147,7 +147,7 @@ describe("the wallet's own outputs that are not blinded", () => {
 		expect(utxos.map((utxo) => utxo.txid)).toEqual([B]);
 	});
 
-	test("order does not decide it", () => {
+	test("a spent output is gone whatever order the transactions arrive in", () => {
 		const utxos = readExplicitWalletUtxos(
 			wollet([
 				walletTx(

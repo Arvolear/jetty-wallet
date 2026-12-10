@@ -5,7 +5,7 @@ import {
 	createSmplxProgramCompiler,
 	createSmplxScriptHasher,
 } from "./compileProgramWithSmplx";
-import { SMPLX_COMPILER_VERSION } from "./compilerVersion";
+import { SMPLX_COMPILER_VERSIONS } from "./compilerVersion";
 import { loadSmplxWasm } from "./loadSmplxWasm";
 
 // Any valid key sizes a confidential output; fee estimates never sign.
@@ -20,7 +20,7 @@ export function smplxContractTools(load = loadSmplxWasm) {
 				abi: createSmplxProgramAbi(smplx),
 				compile: createSmplxProgramCompiler(smplx),
 				scriptHashOf: createSmplxScriptHasher(smplx, network),
-				version: SMPLX_COMPILER_VERSION,
+				versions: SMPLX_COMPILER_VERSIONS,
 			},
 
 			estimateFee: (draft, feeRateSatsPerKvb, signingDerivationPath) =>

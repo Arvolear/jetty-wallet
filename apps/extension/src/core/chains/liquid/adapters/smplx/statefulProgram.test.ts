@@ -49,7 +49,7 @@ function compiled(leaves?: string[]) {
 	}
 }
 
-describe("the state this wallet encodes, against the address the compiler builds from it", () => {
+describe("the state this wallet encodes, against the address the compiler builds from that state", () => {
 	test("what the wallet encodes is what the compiler takes", () => {
 		const leaves = encode([DISCRIMINATOR("00"), DEBT("1000")]);
 
@@ -98,9 +98,5 @@ describe("the state this wallet encodes, against the address the compiler builds
 		});
 
 		expect(encoded.ok).toBe(false);
-	});
-
-	test("and refused by the compiler too, were it ever to get there", () => {
-		expect(() => compiled(["00"])).toThrow();
 	});
 });

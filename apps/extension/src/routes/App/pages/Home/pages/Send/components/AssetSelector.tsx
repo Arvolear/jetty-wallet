@@ -33,7 +33,7 @@ export function AssetSelector({
 					id={selected?.rawAssetId ?? ""}
 					symbol={selected?.symbol}
 				/>
-				<span>{selected?.symbol ?? "—"}</span>
+				<span>{selected?.symbol ?? "-"}</span>
 				{selected ? <span className="truncate text-sm opacity-50">{selected.name}</span> : null}
 			</div>
 		);

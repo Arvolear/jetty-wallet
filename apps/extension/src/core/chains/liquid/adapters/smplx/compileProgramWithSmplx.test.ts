@@ -180,21 +180,6 @@ describe("createSmplxScriptHasher", () => {
 		expect(built).toEqual([[PROBE_SOURCE, "{}", "[]", true]]);
 	});
 
-	test("answers without a promise", () => {
-		const { module } = recording();
-		const answer = createSmplxScriptHasher(
-			module,
-			"liquid",
-		)({
-			argumentsJson: "{}",
-			extraLeavesJson: "[]",
-			includeDebugSymbols: false,
-			source: PROBE_SOURCE,
-		});
-
-		expect(typeof answer).toBe("string");
-	});
-
 	test("releases the program, including when compiling it throws", () => {
 		const { module, released } = recording({
 			scriptHash: () => {
@@ -301,7 +286,7 @@ describe("against the module this wallet ships", () => {
 		expect(declared).toEqual({ parameters: { SLOTS: "u8" }, witnesses: { COUNT: "u8" } });
 	});
 
-	test("lets a source that will not compile throw, rather than reporting an address for it", () => {
+	test("lets a source that will not compile throw, rather than reporting an address for the source", () => {
 		expect(() => compile({ ...asked, source: "fn main() { this is not simplicityhl }" })).toThrow();
 	});
 

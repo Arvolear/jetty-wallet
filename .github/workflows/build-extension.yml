@@ -1,19 +1,17 @@
 name: Build Extension
 
-# Manual only. Run from the Actions tab → "Run workflow", and pick the branch or tag
-# to build with the "Use workflow from" dropdown. That ref is checked out and built.
 on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "lwk_wasm build profile (release = small optimized wasm; dev = faster build, large wasm)"
+        description: "lwk_wasm build profile"
         type: choice
         options:
           - release
           - dev
         default: release
       publish_release:
-        description: "Also publish a GitHub Release with the built extension attached (only takes effect when run on a tag)"
+        description: "Publish a draft GitHub Release with the extension (tags only)"
         type: boolean
         default: false
 
@@ -32,16 +30,13 @@ jobs:
       - name: Setup Bun
         uses: ./.github/actions/setup-bun
 
-      # No caches here: a release builds everything from source, so nothing another run
-      # wrote into a cache can reach what ships.
+      # No caches, so nothing from another run reaches what ships.
       - name: Build lwk_wasm
         uses: ./.github/actions/build-lwk-wasm
         with:
           cache: "false"
           profile: ${{ inputs.profile }}
 
-      # The manifest runtime compiles Simplicity programs and assembles transactions with
-      # this module, so the extension does not build without the package either.
       - name: Build smplx_wasm
         uses: ./.github/actions/build-smplx-wasm
         with:
@@ -63,10 +58,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # Optional, manual-only: attach the built extension to a GitHub Release for the tag.
-  # Runs only when `publish_release` is checked AND the workflow was dispatched on a tag
-  # (a Release must target a tag); otherwise this job is skipped. Published as a DRAFT so
-  # it can be reviewed before going public.
+  # Draft release with the built extension, only when dispatched on a tag.
   release:
     needs: build
     if: ${{ inputs.publish_release && github.ref_type == 'tag' }}
