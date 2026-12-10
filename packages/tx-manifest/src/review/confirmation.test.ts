@@ -127,7 +127,7 @@ describe("what the dapp merely said", () => {
 		]);
 	});
 
-	test("and a reference nothing resolves stays as the dapp wrote it", async () => {
+	test("and a reference nothing resolves stays as the dapp wrote the reference", async () => {
 		const manifest = p2pk.editedAction("Receive", (action) => {
 			action.intent = "spend to {params.nobody:symbol}";
 		}).manifest;

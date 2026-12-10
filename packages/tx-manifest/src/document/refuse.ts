@@ -12,7 +12,7 @@ const CAPABILITIES = new Set(["simplicity"]);
 
 export function refuseUnsupported(
 	manifest: Manifest,
-	input: { compilerVersion?: string; contractSources: Record<string, string> },
+	input: { compilerVersions?: string[]; contractSources: Record<string, string> },
 ): Refusal | undefined {
 	return (
 		refuseReservedInputIds(manifest) ??
@@ -88,11 +88,11 @@ function refuseSourceMismatch(
 
 function refuseForeignCompiler(
 	manifest: Manifest,
-	input: { compilerVersion?: string; contractSources: Record<string, string> },
+	input: { compilerVersions?: string[]; contractSources: Record<string, string> },
 ): Refusal | undefined {
-	const shipped = input.compilerVersion;
+	const shipped = input.compilerVersions;
 
-	if (shipped === undefined) {
+	if (shipped === undefined || shipped.length === 0) {
 		return undefined;
 	}
 
@@ -101,9 +101,9 @@ function refuseForeignCompiler(
 		const directive = source === undefined ? undefined : simcDirective(source);
 
 		for (const required of [range ?? manifest.simplicityHl.version, directive]) {
-			if (required !== undefined && !satisfies(shipped, required)) {
+			if (required !== undefined && !shipped.some((version) => satisfies(version, required))) {
 				return new Refusal(
-					`The contract at ${path}, used by ${at}, asks for SimplicityHL ${required}, and this wallet compiles with ${shipped}.`,
+					`The contract at ${path}, used by ${at}, asks for SimplicityHL ${required}, and this wallet accepts ${shipped.join(" or ")}.`,
 					"foreign-compiler",
 				);
 			}

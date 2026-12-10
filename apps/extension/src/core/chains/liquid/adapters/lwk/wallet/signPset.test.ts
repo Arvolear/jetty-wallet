@@ -253,7 +253,7 @@ async function exerciseSigning() {
 			data: { reason: WALLET_RPC_ERROR_REASONS.INVALID_PSET_REQUEST },
 		});
 
-		// Issue #69: a key path the dapp writes for the same seed, here another account, is never signed.
+		// A key path the dapp writes for the same seed, here another account, is never signed.
 		const otherAccount = HDKey.fromExtendedKey(
 			signer.deriveXpub(own(new lwk.DerivationPath("m/84'/1'/7'"))).split("]")[1]!,
 			{ private: 0x04_35_83_94, public: 0x04_35_87_cf },

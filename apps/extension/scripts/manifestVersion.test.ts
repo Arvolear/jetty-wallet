@@ -30,7 +30,7 @@ describe("manifestVersion", () => {
 		expect(() => manifestVersion("1.1.x")).toThrow(/not one to four dot-separated integers/);
 	});
 
-	it("refuses a pre-release with no number, which would collide with the one before it", () => {
+	it("refuses a pre-release with no number, which would collide with the previous one", () => {
 		expect(() => manifestVersion("1.1.0-rc")).toThrow(/ends in no number/);
 	});
 

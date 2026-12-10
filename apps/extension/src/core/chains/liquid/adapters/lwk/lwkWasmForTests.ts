@@ -1,4 +1,4 @@
-// oxlint-disable no-underscore-dangle -- these are wasm-bindgen's own exported names; renaming them would stop the module loading
+// oxlint-disable no-underscore-dangle -- wasm-bindgen export names
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 

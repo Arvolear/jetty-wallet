@@ -30,6 +30,22 @@ describe("the blinding factors a manifest states", () => {
 		);
 	});
 
+	test("read a referenced 32-byte factor like the equal literal", () => {
+		const hex = `0x${"b1".repeat(32)}`;
+		const decimal = (2n ** 255n + 7n).toString();
+
+		expect(factors({ asset_bf: "params.ABF" }, { ABF: hex })).toEqual(factors({ asset_bf: hex }));
+		expect(factors({ value_bf: "params.VBF" }, { VBF: decimal })).toEqual(
+			factors({ value_bf: decimal }),
+		);
+	});
+
+	test("refuse a referenced factor that does not fit in 32 bytes", () => {
+		expect(
+			refusalOf(() => factors({ asset_bf: "params.ABF" }, { ABF: (2n ** 256n).toString() })).reject,
+		).toBe("document-fault");
+	});
+
 	test("leave a factor the manifest does not state to the signer", () => {
 		expect(factors({ asset_bf: "1" })).toEqual({ assetBlindingFactor: ONE });
 	});

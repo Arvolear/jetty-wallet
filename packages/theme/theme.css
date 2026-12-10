@@ -50,7 +50,7 @@
 	--text-2xl--line-height: 1.35;
 }
 
-/* Figma glass: frost 4, depth 20, dispersion 50. Refraction would need an SVG filter. */
+/* Figma glass: frost 4, depth 20, dispersion 50. */
 :root {
 	--glass-edge: linear-gradient(
 		135deg,

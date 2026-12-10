@@ -15,7 +15,7 @@
 		"analyze": "bun --filter=@jetty/extension run analyze",
 		"storybook": "bun --filter=@jetty/extension run storybook",
 		"build-storybook": "bun --filter=@jetty/extension run build-storybook",
-		"regtest": "bun scripts/regtest.ts",
+		"regtest": "cd regtest && ulimit -n 4096 && simplex regtest",
 		"web:dev": "bun --filter=@jetty/web run dev",
 		"web:build": "bun --filter=@jetty/web run build",
 		"web:preview": "bun --filter=@jetty/web run preview",

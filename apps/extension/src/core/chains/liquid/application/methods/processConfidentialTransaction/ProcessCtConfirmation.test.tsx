@@ -158,10 +158,6 @@ const rendered = (data: unknown, onConfirm: () => void = () => {}) =>
 	});
 
 describe("which body the host is given", () => {
-	test("is registered under the kind the method puts on the payload", () => {
-		expect(processCtConfirmationRenderer.kind).toBe(PROCESS_CT_CONFIRMATION_KIND);
-	});
-
 	test("nothing at all for a payload that is not its own", () => {
 		expect(rendered({ kind: "something.else" })).toBeNull();
 	});

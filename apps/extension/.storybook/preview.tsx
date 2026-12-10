@@ -17,8 +17,7 @@ import { configureVaultMock, resetVaultMock, type VaultMockConfig } from "./mock
 document.documentElement.classList.add("dark");
 document.documentElement.style.colorScheme = "dark";
 
-// Routes referenced by the pages. Registering them as stubs lets <Link> build
-// hrefs and <Navigate> resolve without crashing in isolation.
+// Stub routes so <Link> and <Navigate> resolve in isolation.
 const KNOWN_PATHS = [
 	"/app",
 	"/app/settings",
@@ -150,7 +149,6 @@ const preview: Preview = {
 			},
 		},
 	},
-	// Outermost first. The story renders inside the router (innermost).
 	decorators: [withVault, withPopupFrame, withQueryClient, withRouter],
 };
 

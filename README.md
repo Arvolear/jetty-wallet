@@ -7,7 +7,7 @@
 
 **The go-to Simplicity wallet for Liquid (and soon Bitcoin).**
 
-Jetty is a browser extension wallet for Liquid (and soon Bitcoin) that is specifically designed to make [Simplicity](https://github.com/BlockstreamResearch/simplicity) available to everyone.
+Jetty is a self-custodial, browser extension wallet for Liquid (and soon Bitcoin) that is specifically designed to make [Simplicity](https://github.com/BlockstreamResearch/simplicity) available to everyone.
 
 > [!WARNING]
 > This is experimental software. Use at your own risk.
