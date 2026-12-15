@@ -13,7 +13,7 @@ const SIZING_BLINDING_KEY = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d95
 
 export function smplxContractTools(load = loadSmplxWasm) {
 	return async (network: string): Promise<LiquidContractTools> => {
-		const smplx = await load();
+		const smplx = (await load()).elements;
 
 		return {
 			compiler: {
@@ -27,18 +27,18 @@ export function smplxContractTools(load = loadSmplxWasm) {
 				assembleReviewedTransaction(
 					draft,
 					{ blindingPublicKeyHex: SIZING_BLINDING_KEY, signingDerivationPath, smplx },
-					(builder) => smplx.Signer.estimateStrictFee(builder, network, feeRateSatsPerKvb),
+					(builder) => smplx.Wallet.estimateStrictFee(builder, network, feeRateSatsPerKvb),
 				),
 
 			sign(mnemonic, review, signingDerivationPath) {
-				const signer = new smplx.Signer(mnemonic, network);
+				const wallet = new smplx.Wallet(mnemonic, network);
 
 				try {
 					return assembleReviewedTransaction(
 						review,
-						{ blindingPublicKeyHex: signer.blindingPublicKey(), signingDerivationPath, smplx },
+						{ blindingPublicKeyHex: wallet.blindingPublicKey(), signingDerivationPath, smplx },
 						(builder) => {
-							const result = signer.finalizeStrictFee(builder, review.feeRateSatsPerKvb);
+							const result = wallet.finalizeStrictFee(builder, review.feeRateSatsPerKvb);
 
 							try {
 								return { feeSats: result.feeSats, hex: result.hex, txid: result.txid };
@@ -48,7 +48,7 @@ export function smplxContractTools(load = loadSmplxWasm) {
 						},
 					);
 				} finally {
-					signer.free();
+					wallet.free();
 				}
 			},
 		};

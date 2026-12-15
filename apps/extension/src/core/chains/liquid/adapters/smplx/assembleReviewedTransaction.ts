@@ -5,7 +5,7 @@ import {
 	type TransactionDraft,
 } from "@jetty/tx-manifest";
 
-import type { SmplxWasmModule } from "./loadSmplxWasm";
+import type { SmplxElements } from "./loadSmplxWasm";
 
 export type AssembledIssuanceReport = {
 	assetId: string;
@@ -15,7 +15,7 @@ export type AssembledIssuanceReport = {
 };
 
 export type AssemblingBuilder = Pick<
-	InstanceType<SmplxWasmModule["TransactionBuilder"]>,
+	InstanceType<SmplxElements["TransactionBuilder"]>,
 	"addOutput" | "addInput" | "free"
 > & {
 	addProgramInput: (

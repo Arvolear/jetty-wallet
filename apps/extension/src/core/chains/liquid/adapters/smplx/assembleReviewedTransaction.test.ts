@@ -566,7 +566,7 @@ describe("assembleReviewedTransaction", () => {
 			);
 		});
 
-		test("signs the program with the wallet's signing key, not the signer's default", async () => {
+		test("signs the program with the account's signing key, not the wallet's default", async () => {
 			const { assemble, recorded } = subject(spendingPlan(), spent);
 
 			expect(await assemble()).toMatchObject({ ok: true });
