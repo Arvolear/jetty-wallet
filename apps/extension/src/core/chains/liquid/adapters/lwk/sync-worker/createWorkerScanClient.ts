@@ -7,7 +7,7 @@ import type {
 } from "../../../application/backends/LiquidWalletBackend";
 import type { SyncWorkerRequest, SyncWorkerResponse } from "./protocol";
 
-export type ScanInput = { chain: SyncWorkerRequest["chain"]; descriptor: string };
+export type ScanInput = Pick<SyncWorkerRequest, "chain" | "descriptor" | "pq">;
 export type ScanResult = { updateBytes: Uint8Array | null };
 export type ScanAndReadResult = {
 	assets: LiquidAssetBalance[];

@@ -2,7 +2,11 @@ import type {
 	AccountGroupId,
 	KeySourceId,
 } from "@/core/accounts/application/account-registry/model/identifiers";
-import type { KeyManagerState, UpdateKeyManagerState } from "@/core/key-manager/types";
+import type {
+	KeyManagerState,
+	ShrincsScript,
+	UpdateKeyManagerState,
+} from "@/core/key-manager/types";
 
 import type { LiquidChainRecord } from "../../chains/LiquidChainRecord";
 import type { LiquidAssetId, LiquidAssetMetadata } from "../../domain/LiquidAsset";
@@ -84,12 +88,15 @@ export type LiquidBlindingSecrets = {
 	valueBlindingFactor: string;
 };
 
+export type LiquidPqScript = ShrincsScript;
+
 export type LiquidUtxoSnapshot = {
 	address: string;
 	amountSats: string;
 	blindingSecrets?: LiquidBlindingSecrets;
 	confidential: boolean;
 	derivationPath?: string;
+	lock: "descriptor" | "pq";
 	rawAssetId: string;
 	scriptPubKey: string;
 	spendable: boolean;

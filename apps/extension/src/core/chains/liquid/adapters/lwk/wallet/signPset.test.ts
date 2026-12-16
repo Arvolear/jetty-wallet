@@ -422,6 +422,7 @@ function holding(
 				}
 			: undefined,
 		confidential,
+		lock: "descriptor",
 		rawAssetId: secrets.asset().toString(),
 		scriptPubKey: script.toString(),
 		spendable,

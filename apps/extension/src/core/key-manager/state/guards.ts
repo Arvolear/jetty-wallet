@@ -139,6 +139,13 @@ const secretMaterialRecordSchema = z.object({
 
 const shrincsStateSchema = z.object({
 	nextLeaves: z.record(z.string(), z.number().int().nonnegative()),
+	scripts: z.record(
+		accountGroupIdSchema,
+		z.record(
+			z.string(),
+			z.object({ address: z.string().min(1), scriptPubKey: z.string().regex(/^[0-9a-f]+$/u) }),
+		),
+	),
 	statefulKeySources: z.array(keySourceIdSchema),
 });
 

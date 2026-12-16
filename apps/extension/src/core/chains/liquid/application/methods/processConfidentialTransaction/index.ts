@@ -20,7 +20,11 @@ import type { KeyManagerState } from "@/core/key-manager/types";
 import { createWalletMethod } from "@/core/wallet-methods/createWalletMethod";
 import { WALLET_RPC_ERROR_REASONS, WalletRpcInvalidParamsError } from "@/core/wallet-rpc/errors";
 
-import { type LiquidChainRecord, liquidChainLabel } from "../../../chains/LiquidChainRecord";
+import {
+	type LiquidChainRecord,
+	liquidChainLabel,
+	smplxNetworkOf,
+} from "../../../chains/LiquidChainRecord";
 import { LIQUID_WALLET_RPC_METHODS } from "../../../domain/LiquidRpc";
 import type { LiquidFundingUtxo, LiquidWalletAccount } from "../../backends/LiquidWalletBackend";
 import { accountNameOf, readKnownAssets, transactionReceipt } from "../../confirmationFacts";
@@ -54,12 +58,6 @@ export type LiquidProcessCtResult = {
 };
 
 const EXTERNAL_CHAIN = 0;
-
-const SMPLX_NETWORKS: Record<string, string> = {
-	mainnet: "liquid",
-	regtest: "elements-regtest",
-	testnet: "liquid-testnet",
-};
 
 export type LiquidContractTools = {
 	compiler: ReviewDependencies["compiler"];
@@ -329,7 +327,7 @@ function signingDerivationPathOf(
 }
 
 function requireNetwork(context: LiquidProcessCtContext): string {
-	const network = SMPLX_NETWORKS[context.chain.settings.network];
+	const network = smplxNetworkOf(context.chain);
 
 	if (!network) {
 		throw new WalletRpcInvalidParamsError(

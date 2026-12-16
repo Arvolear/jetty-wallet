@@ -1,6 +1,7 @@
 import type {
 	LiquidActivityEntry,
 	LiquidAssetBalance,
+	LiquidPqScript,
 	LiquidUtxoSnapshot,
 } from "../../../application/backends/LiquidWalletBackend";
 import type { LiquidChainRecord } from "../../../chains/LiquidChainRecord";
@@ -9,6 +10,7 @@ type BaseScanRequest = {
 	chain: LiquidChainRecord;
 	descriptor: string;
 	id: number;
+	pq?: LiquidPqScript;
 };
 
 export type ScanRequest = BaseScanRequest & { op: "scan" };

@@ -2,7 +2,14 @@ export { type ActionRequest, parseActionRequest } from "./request/request";
 
 export type { EsploraEndpoint, ReadChainTip, ReadFeeRate, ReadTxOut } from "./chain/chainRead";
 export { createEsploraFeeRateReader, createEsploraTxOutReader } from "./chain/chainRead";
-export { parseTxOut, txOutAt, type TxOutCommitments } from "./chain/rawTransaction";
+export {
+	type ParsedTransaction,
+	type ParsedTxOut,
+	parseTransaction,
+	parseTxOut,
+	txOutAt,
+	type TxOutCommitments,
+} from "./chain/rawTransaction";
 
 export {
 	type EstimateFee,

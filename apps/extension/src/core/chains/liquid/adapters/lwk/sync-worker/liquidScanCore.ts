@@ -1,8 +1,10 @@
 import { logger } from "@/core/logger";
 
 import type {
+	LiquidActivityEntry,
 	LiquidActivityPage,
 	LiquidAssetBalance,
+	LiquidPqScript,
 	LiquidWalletSnapshot,
 } from "../../../application/backends/LiquidWalletBackend";
 import type { LiquidChainRecord } from "../../../chains/LiquidChainRecord";
@@ -13,6 +15,8 @@ import { loadLwkWasm, type LwkWasmModule } from "../loadLwkWasm";
 import { readOwnedWalletUtxos, sumByAsset } from "../wallet/readOwnedWalletUtxos";
 import { readWalletActivity } from "../wallet/readWalletData";
 import { type AssetMetadata, resolveIssuedAssetMetadata } from "../wallet/resolveAssetMetadata";
+import { fetchPqTransactions } from "./fetchPqTransactions";
+import { mergeActivity, readPqWallet } from "./readPqWallet";
 
 type LwkWollet = InstanceType<LwkWasmModule["Wollet"]>;
 
@@ -20,6 +24,7 @@ export type LiquidScanInput = {
 	chain: LiquidChainRecord;
 	descriptor: string;
 	id: number;
+	pq?: LiquidPqScript;
 };
 
 export type LiquidReadActivityInput = LiquidScanInput & {
@@ -32,6 +37,7 @@ export type LiquidReadActivityInput = LiquidScanInput & {
 const UNKNOWN_ASSET_DECIMALS = 0;
 
 const wolletCache = new Map<string, LwkWollet>();
+const pqActivityCache = new Map<string, LiquidActivityEntry[]>();
 
 function wolletCacheKey(input: { chain: LiquidChainRecord; descriptor: string }): string {
 	return `${input.chain.id}:${input.chain.settings.policyAsset ?? ""}:${input.descriptor}`;
@@ -97,7 +103,13 @@ export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletS
 	update?.free();
 	client.free();
 
-	const utxos = readOwnedWalletUtxos(wollet);
+	const pqWallet = input.pq
+		? readPqWallet(input.pq, await fetchPqTransactions(input.chain, input.pq.address))
+		: { activity: [], utxos: [] };
+
+	pqActivityCache.set(cacheKey, pqWallet.activity);
+
+	const utxos = [...readOwnedWalletUtxos(wollet), ...pqWallet.utxos];
 	const rawPolicyAssetId = network.policyAsset().toString();
 	const assets = await buildAssetBalances(lwk, network, sumByAsset(utxos), rawPolicyAssetId);
 
@@ -116,7 +128,11 @@ export function readActivity(input: LiquidReadActivityInput): LiquidActivityPage
 
 	if (!wollet) return { items: [], nextCursor: null };
 
-	const all = readWalletActivity(wollet, input.rawAssetId);
+	const all = mergeActivity(
+		readWalletActivity(wollet, input.rawAssetId),
+		pqActivityCache.get(wolletCacheKey(input)) ?? [],
+		input.rawAssetId,
+	);
 	const offset = parseActivityCursor(input.cursor);
 	const items = all.slice(offset, offset + input.limit);
 	const nextOffset = offset + items.length;

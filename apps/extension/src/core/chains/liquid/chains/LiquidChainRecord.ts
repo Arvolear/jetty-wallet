@@ -112,3 +112,14 @@ export function liquidChainLabel(chain: LiquidChainRecord): string {
 		? chain.name
 		: `${chain.name} · ${chain.settings.network}`;
 }
+
+const SMPLX_NETWORKS: Record<string, string> = {
+	mainnet: "liquid",
+	regtest: "elements-regtest",
+	testnet: "liquid-testnet",
+};
+
+/** The network name smplx takes, if smplx supports the chain's network. */
+export function smplxNetworkOf(chain: LiquidChainRecord): string | undefined {
+	return SMPLX_NETWORKS[chain.settings.network];
+}

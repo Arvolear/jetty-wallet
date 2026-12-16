@@ -8,7 +8,7 @@ import { addImportedSeedToKeyManagerState } from "../state/import-seed";
 import { createLocalRootKeyManagerState } from "../state/local-root";
 import { removeWalletFromKeyManagerState } from "../state/remove-wallet";
 import type { KeyManagerState } from "../types";
-import { reserveShrincsLeaf, takeShrincsLeaf } from "./shrincsLeaves";
+import { reserveShrincsLeaf, takeShrincsLeaf } from "./shrincsState";
 
 const FINGERPRINT = "73c5da0a";
 const KEY_SOURCE = "key-source:test" as KeySourceId;
@@ -42,7 +42,11 @@ describe("SHRINCS leaves", () => {
 		const state = wallet("generated");
 		const usedUp = {
 			...state,
-			shrincs: { statefulKeySources: [KEY_SOURCE], nextLeaves: { [FINGERPRINT]: STATEFUL_LEAVES } },
+			shrincs: {
+				nextLeaves: { [FINGERPRINT]: STATEFUL_LEAVES },
+				scripts: {},
+				statefulKeySources: [KEY_SOURCE],
+			},
 		};
 
 		expect(reserve(usedUp).leaf).toBeNull();
@@ -54,7 +58,11 @@ describe("SHRINCS leaves", () => {
 		const withSecond = addImportedSeedToKeyManagerState(state, { seedMaterial: "zoo wrong" });
 		const removed = removeWalletFromKeyManagerState(withSecond, { walletId });
 
-		expect(removed.shrincs).toEqual({ nextLeaves: { [FINGERPRINT]: 1 }, statefulKeySources: [] });
+		expect(removed.shrincs).toEqual({
+			nextLeaves: { [FINGERPRINT]: 1 },
+			scripts: {},
+			statefulKeySources: [],
+		});
 	});
 
 	test("taken leaf is persisted before it is returned", async () => {

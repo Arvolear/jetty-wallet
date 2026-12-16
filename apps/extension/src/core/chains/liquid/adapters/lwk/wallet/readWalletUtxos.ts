@@ -35,6 +35,7 @@ export function readWalletUtxos(wollet: LwkWollet): LiquidUtxoSnapshot[] {
 			amountSats: unblinded.value().toString(),
 			confidential,
 			derivationPath: `${utxo.extInt()}/${utxo.wildcardIndex()}`,
+			lock: "descriptor",
 			rawAssetId: unblinded.asset().toString(),
 			scriptPubKey: utxo.scriptPubkey().toString(),
 			spendable,
