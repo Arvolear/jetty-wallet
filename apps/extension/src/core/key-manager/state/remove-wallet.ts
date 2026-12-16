@@ -27,6 +27,12 @@ export function removeWalletFromKeyManagerState(
 		...state,
 		accountModel,
 		secretMaterials,
+		...(state.shrincs && {
+			shrincs: {
+				...state.shrincs,
+				statefulKeySources: state.shrincs.statefulKeySources.filter((id) => id !== keySourceId),
+			},
+		}),
 		updatedAt: now,
 	};
 }

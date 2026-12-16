@@ -14,10 +14,19 @@ export type SecretMaterialRecord = {
 	value: string;
 };
 
+/** SHRINCS signing state. Only key sources listed here sign stateful, so a state without it signs stateless. */
+export type ShrincsState = {
+	/** The next unused leaf of each account key, by the fingerprint of the account's mnemonic. */
+	nextLeaves: Record<string, number>;
+	/** Key sources whose mnemonic this install generated. */
+	statefulKeySources: KeySourceId[];
+};
+
 export type KeyManagerState = {
 	accountModel: AccountModelState;
 	createdAt: TimestampMs;
 	secretMaterials: Record<KeySourceId, SecretMaterialRecord>;
+	shrincs?: ShrincsState;
 	updatedAt: TimestampMs;
 	version: 2;
 };
@@ -31,5 +40,5 @@ export type CreateLocalRootKeyManagerStateInput = {
 	keySourceId?: KeySourceId;
 	name?: string;
 	seedMaterial: string;
-	source?: "generated" | "imported";
+	source: "generated" | "imported";
 };

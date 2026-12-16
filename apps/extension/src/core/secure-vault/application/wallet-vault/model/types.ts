@@ -10,6 +10,8 @@ export type WalletVaultStatus = {
 export type WalletVaultCreateInput = {
 	passphrase: string;
 	seedMaterial: string;
+	/** Whether this install generated the mnemonic or the user imported one: only a generated one signs SHRINCS stateful. */
+	source: "generated" | "imported";
 };
 
 export type WalletVaultUnlockInput = {
