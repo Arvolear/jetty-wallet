@@ -1,0 +1,37 @@
+name: Build shrincs.wasm
+description: >-
+  Build `packages/shrincs/dist/shrincs.wasm` with the pinned wasi-sdk, cached by submodule commit and
+  build inputs. Needs a checkout with `submodules: recursive`.
+
+inputs:
+  cache:
+    description: Set to "false" to build without a cache.
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve pinned shrincs-cpp commit
+      id: shrincs
+      shell: bash
+      run: echo "sha=$(git rev-parse HEAD:shrincs-cpp)" >> "$GITHUB_OUTPUT"
+
+    - name: Restore built shrincs.wasm
+      id: wasm-cache
+      if: inputs.cache == 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: packages/shrincs/dist/shrincs.wasm
+        key: shrincs-wasm-${{ runner.os }}-${{ steps.shrincs.outputs.sha }}-${{ hashFiles('scripts/buildShrincsWasm.sh', 'packages/shrincs/wasm/**') }}
+
+    - name: Build shrincs.wasm
+      if: steps.wasm-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: scripts/buildShrincsWasm.sh
+
+    - name: Save built shrincs.wasm
+      if: inputs.cache == 'true' && steps.wasm-cache.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: packages/shrincs/dist/shrincs.wasm
+        key: ${{ steps.wasm-cache.outputs.cache-primary-key }}

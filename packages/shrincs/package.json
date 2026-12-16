@@ -6,7 +6,8 @@
 	"types": "./src/index.ts",
 	"exports": {
 		".": "./src/index.ts",
-		"./shrincs.simf": "./src/shrincs.simf"
+		"./shrincs.simf": "./src/shrincs.simf",
+		"./shrincs.wasm": "./dist/shrincs.wasm"
 	},
 	"dependencies": {
 		"@noble/hashes": "1.8.0"

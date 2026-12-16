@@ -62,6 +62,7 @@
 	"ignorePatterns": [
 		"lwk/**",
 		"smplx/**",
+		"shrincs-cpp/**",
 		"**/dist/**",
 		"node_modules/**",
 		"apps/extension/public/**"
