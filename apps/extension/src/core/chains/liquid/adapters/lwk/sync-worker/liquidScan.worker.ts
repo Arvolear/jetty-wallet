@@ -1,5 +1,6 @@
 import { logger } from "@/core/logger";
 
+import { signShrincs } from "../../shrincs/signShrincs";
 import { readActivity, scanAndRead, scanFresh } from "./liquidScanCore";
 import type { SyncWorkerRequest, SyncWorkerResponse } from "./protocol";
 
@@ -21,6 +22,13 @@ async function handle(request: SyncWorkerRequest): Promise<void> {
 				ok: true,
 				op: "scan",
 				updateBytes: await scanFresh(request),
+			});
+		} else if (request.op === "signShrincs") {
+			ctx.postMessage({
+				id: request.id,
+				ok: true,
+				op: "signShrincs",
+				signatureHex: await signShrincs(request),
 			});
 		} else if (request.op === "readActivity") {
 			const page = readActivity(request);

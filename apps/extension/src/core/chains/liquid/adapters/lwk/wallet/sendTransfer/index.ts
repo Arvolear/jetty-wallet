@@ -231,7 +231,7 @@ function isSendAll(
 	return params.sendAll === true && rawAssetId === account.rawPolicyAssetId;
 }
 
-function validateRecipientNetwork(
+export function validateRecipientNetwork(
 	account: LiquidWalletAccount,
 	recipientAddress: { isMainnet: () => boolean; toString: () => string },
 ): void {

@@ -24,7 +24,7 @@
 		"typecheck:packages": "tsc -p packages/tsconfig.json --noEmit",
 		"typecheck:e2e": "tsc -p e2e/tsconfig.json --noEmit",
 		"web:typecheck": "bun --filter=@jetty/web run typecheck",
-		"lint": "oxlint .",
+		"lint": "oxlint . --deny-warnings",
 		"lint:fix": "oxlint . --fix",
 		"format": "oxfmt . --write",
 		"format:check": "oxfmt . --check",

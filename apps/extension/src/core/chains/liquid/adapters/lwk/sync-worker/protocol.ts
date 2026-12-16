@@ -5,6 +5,7 @@ import type {
 	LiquidUtxoSnapshot,
 } from "../../../application/backends/LiquidWalletBackend";
 import type { LiquidChainRecord } from "../../../chains/LiquidChainRecord";
+import type { ShrincsSignInput } from "../../shrincs/signShrincs";
 
 type BaseScanRequest = {
 	chain: LiquidChainRecord;
@@ -24,7 +25,13 @@ export type ReadActivityRequest = BaseScanRequest & {
 	rawAssetId: string | null;
 };
 
-export type SyncWorkerRequest = ReadActivityRequest | ScanRequest | ScanAndReadRequest;
+export type SignShrincsRequest = ShrincsSignInput & { id: number; op: "signShrincs" };
+
+export type SyncWorkerRequest =
+	| ReadActivityRequest
+	| ScanRequest
+	| ScanAndReadRequest
+	| SignShrincsRequest;
 
 export type SyncWorkerResponse =
 	| { id: number; ok: true; op: "scan"; updateBytes: Uint8Array | null }
@@ -42,4 +49,5 @@ export type SyncWorkerResponse =
 			ok: true;
 			op: "readActivity";
 	  }
+	| { id: number; ok: true; op: "signShrincs"; signatureHex: string }
 	| { id: number; ok: false; error: string };

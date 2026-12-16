@@ -62,18 +62,21 @@ export type TransferFee = {
 
 export type TransferQuote = TransferFee & {
 	amount: string;
+	pqSigning?: ("stateful" | "stateless")[];
 	targetBlocks: number;
 };
 
 export type SendTransferInput = {
 	amount: string;
 	fee?: TransferFee;
+	from?: "descriptor" | "pq";
 	rawAssetId?: string;
 	recipientAddress: string;
 	sendAll?: boolean;
 };
 
 export type EstimateMaxSendInput = {
+	from?: "descriptor" | "pq";
 	rawAssetId?: string;
 	recipientAddress: string;
 };

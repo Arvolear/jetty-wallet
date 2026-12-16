@@ -143,7 +143,11 @@ const shrincsStateSchema = z.object({
 		accountGroupIdSchema,
 		z.record(
 			z.string(),
-			z.object({ address: z.string().min(1), scriptPubKey: z.string().regex(/^[0-9a-f]+$/u) }),
+			z.object({
+				address: z.string().min(1),
+				publicKey: z.string().regex(/^[0-9a-f]{96}$/u),
+				scriptPubKey: z.string().regex(/^[0-9a-f]+$/u),
+			}),
 		),
 	),
 	statefulKeySources: z.array(keySourceIdSchema),

@@ -20,6 +20,8 @@ export type SecretMaterialRecord = {
 /** The explicit taproot output of `shrincs.simf` with an account's SHRINCS public key. */
 export type ShrincsScript = {
 	address: string;
+	/** The SHRINCS public key, so a spend compiles the program without signing anything. */
+	publicKey: string;
 	scriptPubKey: string;
 };
 

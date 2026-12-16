@@ -1,4 +1,5 @@
 import { type ShrincsSigner, shrincsArguments } from "@jetty/shrincs";
+import { bytesToHex } from "@noble/hashes/utils.js";
 
 import { deriveShrincsKey } from "@/core/key-manager/shrincs/shrincsKey";
 import type { ShrincsScript } from "@/core/key-manager/types";
@@ -24,7 +25,11 @@ export function deriveShrincsScript(
 		const program = new tools.smplx.Program(tools.source, shrincsArguments(publicKey));
 
 		try {
-			return { address: program.trAddress(network), scriptPubKey: program.scriptPubkey(network) };
+			return {
+				address: program.trAddress(network),
+				publicKey: bytesToHex(publicKey),
+				scriptPubKey: program.scriptPubkey(network),
+			};
 		} finally {
 			program.free();
 		}

@@ -1,3 +1,4 @@
+import { signShrincs } from "../../shrincs/signShrincs";
 import type { SyncWorkerClient } from "./createWorkerScanClient";
 import {
 	readActivity as runReadActivity,
@@ -18,5 +19,6 @@ export function createInlineScanClient(): SyncWorkerClient {
 		async scanAndRead(input) {
 			return runScanAndRead({ ...input, id: (seq += 1) });
 		},
+		signShrincs,
 	};
 }

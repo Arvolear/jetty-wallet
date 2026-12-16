@@ -5,14 +5,21 @@ import shrincsWasmUrl from "@jetty/shrincs/shrincs.wasm?url";
 import { loadSmplxWasm } from "../smplx/loadSmplxWasm";
 import type { ShrincsTools } from "./shrincsScript";
 
-let tools: Promise<ShrincsTools> | null = null;
+export { shrincsSource };
 
-export function loadShrincsTools(): Promise<ShrincsTools> {
-	tools ??= (async () => ({
-		signer: await ShrincsSigner.load(await WebAssembly.compileStreaming(fetch(shrincsWasmUrl))),
+let signer: Promise<ShrincsSigner> | null = null;
+
+export function loadShrincsSigner(): Promise<ShrincsSigner> {
+	signer ??= (async () =>
+		ShrincsSigner.load(await WebAssembly.compileStreaming(fetch(shrincsWasmUrl))))();
+
+	return signer;
+}
+
+export async function loadShrincsTools(): Promise<ShrincsTools> {
+	return {
+		signer: await loadShrincsSigner(),
 		smplx: (await loadSmplxWasm()).elements,
 		source: shrincsSource,
-	}))();
-
-	return tools;
+	};
 }

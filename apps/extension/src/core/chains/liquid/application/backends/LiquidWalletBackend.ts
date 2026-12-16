@@ -90,13 +90,15 @@ export type LiquidBlindingSecrets = {
 
 export type LiquidPqScript = ShrincsScript;
 
+export type LiquidCoinLock = "descriptor" | "pq";
+
 export type LiquidUtxoSnapshot = {
 	address: string;
 	amountSats: string;
 	blindingSecrets?: LiquidBlindingSecrets;
 	confidential: boolean;
 	derivationPath?: string;
-	lock: "descriptor" | "pq";
+	lock: LiquidCoinLock;
 	rawAssetId: string;
 	scriptPubKey: string;
 	spendable: boolean;

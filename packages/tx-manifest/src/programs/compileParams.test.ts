@@ -12,6 +12,9 @@ const SCOPE = new Scope({ instance: { STORED: HASH }, params: {} });
 const compiled = (wiring: Record<string, string>, declaredAtUse?: Record<string, string>) =>
 	resolveCompileParams(wiring, { STORED: "bytes32" }, SCOPE, CONTRACT, declaredAtUse);
 
+const sent = (value: unknown) =>
+	resolveCompileParams({ N: "params.N" }, { N: "u64" }, new Scope({ params: { N: value } }));
+
 describe("a word in a program argument", () => {
 	test("true and false are values, never names", () => {
 		expect(parseReference("true")).toBeUndefined();
@@ -24,9 +27,6 @@ describe("a word in a program argument", () => {
 	});
 
 	test("a parameter sent as a JSON number is read like its digits", () => {
-		const sent = (value: unknown) =>
-			resolveCompileParams({ N: "params.N" }, { N: "u64" }, new Scope({ params: { N: value } }));
-
 		expect(sent(144)).toEqual(sent("144"));
 	});
 

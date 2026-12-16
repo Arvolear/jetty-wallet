@@ -4,6 +4,7 @@ import { mergeActivity, readPqWallet } from "./readPqWallet";
 
 const PQ = {
 	address: "ert1pqq",
+	publicKey: "00".repeat(48),
 	scriptPubKey: "51206658ea2f99156197efe8b50b408c213d3b95cd8779cb37316a87b9c4a7dba4f4",
 };
 const OTHER = "0014" + "11".repeat(20);
