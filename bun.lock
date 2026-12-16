@@ -17,7 +17,7 @@
     },
     "apps/extension": {
       "name": "@jetty/extension",
-      "version": "0.1.0",
+      "version": "0.1.2",
       "dependencies": {
         "@base-ui/react": "^1.5.0",
         "@hugeicons/core-free-icons": "^4.2.0",
@@ -121,6 +121,15 @@
         "@reown/appkit": ">=1.8.0",
         "@reown/appkit-common": ">=1.8.0",
         "@reown/appkit-controllers": ">=1.8.0",
+      },
+    },
+    "packages/shrincs": {
+      "name": "@jetty/shrincs",
+      "dependencies": {
+        "@noble/hashes": "1.8.0",
+      },
+      "devDependencies": {
+        "smplx-wasm": "file:../../smplx/crates/wasm/pkg",
       },
     },
     "packages/theme": {
@@ -341,6 +350,8 @@
     "@jetty/appkit-injected-adapter": ["@jetty/appkit-injected-adapter@workspace:packages/appkit-injected-adapter"],
 
     "@jetty/extension": ["@jetty/extension@workspace:apps/extension"],
+
+    "@jetty/shrincs": ["@jetty/shrincs@workspace:packages/shrincs"],
 
     "@jetty/theme": ["@jetty/theme@workspace:packages/theme"],
 
@@ -2631,6 +2642,8 @@
     "@jetty/extension/lwk_wasm": ["lwk_wasm@file:lwk/lwk_wasm/pkg", {}],
 
     "@jetty/extension/smplx-wasm": ["smplx-wasm@file:smplx/crates/wasm/pkg", {}],
+
+    "@jetty/shrincs/smplx-wasm": ["smplx-wasm@file:smplx/crates/wasm/pkg", {}],
 
     "@jetty/web/@types/node": ["@types/node@24.13.2", "", { "dependencies": { "undici-types": "~7.18.0" } }, "sha512-fRa09kZTgu8o71KFcDjUFuc7F+dEbZYZmkI0mg5YBTRs0yMKjYHsq/c0urDKeDb+D5qVgXOdFcuu+DZPKOITwA=="],
 
