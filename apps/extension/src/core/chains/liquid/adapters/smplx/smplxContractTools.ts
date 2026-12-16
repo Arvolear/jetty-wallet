@@ -27,7 +27,7 @@ export function smplxContractTools(load = loadSmplxWasm) {
 				assembleReviewedTransaction(
 					draft,
 					{ blindingPublicKeyHex: SIZING_BLINDING_KEY, signingDerivationPath, smplx },
-					(builder) => smplx.Wallet.estimateStrictFee(builder, network, feeRateSatsPerKvb),
+					(dt) => smplx.Wallet.estimateStrictFee(dt, network, feeRateSatsPerKvb),
 				),
 
 			sign(mnemonic, review, signingDerivationPath) {
@@ -37,8 +37,8 @@ export function smplxContractTools(load = loadSmplxWasm) {
 					return assembleReviewedTransaction(
 						review,
 						{ blindingPublicKeyHex: wallet.blindingPublicKey(), signingDerivationPath, smplx },
-						(builder) => {
-							const result = wallet.finalizeStrictFee(builder, review.feeRateSatsPerKvb);
+						(dt) => {
+							const result = wallet.finalizeStrictFee(dt, review.feeRateSatsPerKvb);
 
 							try {
 								return { feeSats: result.feeSats, hex: result.hex, txid: result.txid };

@@ -245,14 +245,12 @@ function heldAt(
 }
 
 function simplexFee(draft: TransactionDraft, feeRateSatsPerKvb: number): bigint {
-	return built(draft, (builder) =>
-		smplx.Wallet.estimateStrictFee(builder, NETWORK, feeRateSatsPerKvb),
-	);
+	return built(draft, (dt) => smplx.Wallet.estimateStrictFee(dt, NETWORK, feeRateSatsPerKvb));
 }
 
 function built<Finished>(
 	draft: TransactionDraft,
-	finish: (builder: InstanceType<typeof smplx.TransactionBuilder>) => Finished,
+	finish: (dt: InstanceType<typeof smplx.DraftTransaction>) => Finished,
 ): Finished {
 	return assembleReviewedTransaction(
 		draft,
@@ -262,9 +260,7 @@ function built<Finished>(
 }
 
 function signed(review: ManifestReview): { feeSats: bigint; hex: string; txid: string } {
-	const transaction = built(review, (builder) =>
-		WALLET.finalizeStrictFee(builder, review.feeRateSatsPerKvb),
-	);
+	const transaction = built(review, (dt) => WALLET.finalizeStrictFee(dt, review.feeRateSatsPerKvb));
 
 	try {
 		const txid = lwk.Transaction.fromString(transaction.hex).txid().toString();

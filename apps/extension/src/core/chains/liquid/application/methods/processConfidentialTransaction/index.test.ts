@@ -151,9 +151,9 @@ function smplxSubstitute(log: Journal) {
 		}
 	}
 
-	class TransactionBuilder {
+	class DraftTransaction {
 		constructor() {
-			log.taken.push("builder");
+			log.taken.push("draft transaction");
 		}
 		addProgramInput(
 			txid: string,
@@ -182,7 +182,7 @@ function smplxSubstitute(log: Journal) {
 		setInputSequence() {}
 		setUnusedWitnesses() {}
 		free() {
-			log.freed.push("builder");
+			log.freed.push("draft transaction");
 		}
 	}
 
@@ -222,7 +222,7 @@ function smplxSubstitute(log: Journal) {
 
 	return {
 		Program,
-		TransactionBuilder,
+		DraftTransaction,
 		Wallet,
 	};
 }
@@ -648,11 +648,11 @@ describe("what it holds, and for how long", () => {
 
 		expect(log.freed.toSorted()).toEqual(log.taken.toSorted());
 		expect(log.freed).toContain("wallet");
-		expect(log.freed).toContain("builder");
+		expect(log.freed).toContain("draft transaction");
 		expect(log.freed).toContain("signed");
 	});
 
-	test("releases the wallet and the builder when finalising throws", async () => {
+	test("releases the wallet and the draft transaction when finalising throws", async () => {
 		const log = journal();
 		const module = smplxSubstitute(log);
 
@@ -670,7 +670,7 @@ describe("what it holds, and for how long", () => {
 
 		await expect(method(payRequest(), context(log))).rejects.toThrow();
 		expect(log.freed).toContain("wallet");
-		expect(log.freed).toContain("builder");
+		expect(log.freed).toContain("draft transaction");
 	});
 
 	test("refuses a signed transaction that pays a fee other than the one shown", async () => {
@@ -728,7 +728,7 @@ describe("spending a program, end to end", () => {
 	const receiveTransaction = (outputs: string[]) =>
 		transaction([txIn(PROGRAM_TXID, 0), txIn(FUNDING_TXID, 0)], outputs);
 
-	test("carries the program and the wallet's fee input into the builder it signs", async () => {
+	test("carries the program and the wallet's fee input into the draft transaction it signs", async () => {
 		const log = journal();
 
 		log.finalizedHex = receiveTransaction([
