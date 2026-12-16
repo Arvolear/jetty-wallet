@@ -102,7 +102,11 @@ export function ReceiveView({
 						</span>
 					</p>
 
-					<UiTabs className="w-full" onValueChange={(value) => setTab(value as Tab)} value={tab}>
+					<UiTabs
+						className="w-full gap-6"
+						onValueChange={(value) => setTab(value as Tab)}
+						value={tab}
+					>
 						<UiTabsList className={SEGMENTED_LIST}>
 							<UiTabsTrigger className={SEGMENTED_TAB} value={CONFIDENTIAL_TAB}>
 								Confidential
@@ -113,7 +117,7 @@ export function ReceiveView({
 						</UiTabsList>
 
 						{([CONFIDENTIAL_TAB, EXPLICIT_TAB] as const).map((value) => (
-							<UiTabsContent className="mt-6" key={value} value={value}>
+							<UiTabsContent key={value} value={value}>
 								<AddressPanel address={addresses[value]} tab={value} />
 							</UiTabsContent>
 						))}
