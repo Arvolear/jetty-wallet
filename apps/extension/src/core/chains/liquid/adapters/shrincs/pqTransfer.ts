@@ -1,7 +1,3 @@
-import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
-
-import { deriveShrincsKey } from "@/core/key-manager/shrincs/shrincsKey";
-import { takeShrincsLeaf } from "@/core/key-manager/shrincs/shrincsState";
 import {
 	WALLET_RPC_ERROR_REASONS,
 	WalletRpcInvalidParamsError,
@@ -26,13 +22,13 @@ import type {
 	ParsedLiquidSendTransferParams,
 } from "../../domain/LiquidRpc";
 import { loadLwkWasm } from "../lwk/loadLwkWasm";
-import { getSyncWorkerClient } from "../lwk/sync-worker/createSyncWorkerClient";
 import { validateRecipientNetwork } from "../lwk/wallet/sendTransfer";
 import { sentTransactions, TransactionRefusedError } from "../lwk/wallet/sentTransactions";
 import { withAccountMnemonic } from "../lwk/wallet/withAccountMnemonic";
 import { loadSmplxWasm } from "../smplx/loadSmplxWasm";
 import { shrincsSource } from "./loadShrincsTools";
 import { accountFingerprint, readPqHoldings } from "./pqHoldings";
+import { withPqSigner } from "./pqSigner";
 import { createPqPlanner, type PqTools, type PqTransferRequest, signPqPlan } from "./pqTransaction";
 import { readPqScript } from "./revealPqAddress";
 
@@ -102,82 +98,50 @@ export function sendPqTransfer(
 	const feeRate = fee?.feeRateSatsPerKvb ?? DEFAULT_FEE_RATE_SATS_PER_KVB;
 	const { input } = send;
 
-	return withAccountMnemonic(input, async (mnemonic) => {
-		const key = deriveShrincsKey(mnemonic);
+	return withAccountMnemonic(input, (mnemonic) =>
+		withPqSigner(input, mnemonic, async ({ fingerprint, sign }) => {
+			try {
+				const context = await readContext(send, fingerprint);
+				const plan = createPqPlanner(context.tools, context.request)(feeRate);
 
-		try {
-			const context = await readContext(send, key.fingerprint);
-			const plan = createPqPlanner(context.tools, context.request)(feeRate);
-
-			if (fee !== undefined && plan.feeSats.toString() !== fee.feeSats) {
-				throw new WalletRpcInvalidParamsError(
-					"The network fee changed. Please review the transfer again.",
-					{ feeSats: fee.feeSats },
-					WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
-				);
-			}
-
-			const hex = await signPqPlan(
-				context.tools,
-				context.request.pq,
-				plan,
-				mnemonic,
-				feeRate,
-				async (leafNeeded, sighashHex) => {
-					const leaf = leafNeeded ? await takeLeaf(input, key.fingerprint) : null;
-
-					return hexToBytes(
-						await getSyncWorkerClient().signShrincs({
-							leaf,
-							seedHex: bytesToHex(key.seed),
-							sighashHex,
-						}),
+				if (fee !== undefined && plan.feeSats.toString() !== fee.feeSats) {
+					throw new WalletRpcInvalidParamsError(
+						"The network fee changed. Please review the transfer again.",
+						{ feeSats: fee.feeSats },
+						WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
 					);
-				},
-			);
+				}
 
-			return { txid: await sentTransactions.broadcast(send.account, hex, note, "pq") };
-		} catch (error) {
-			if (
-				error instanceof WalletRpcInvalidParamsError ||
-				error instanceof TransactionRefusedError
-			) {
-				throw error;
+				const hex = await signPqPlan(
+					context.tools,
+					context.request.pq,
+					plan,
+					mnemonic,
+					feeRate,
+					sign,
+				);
+
+				return { txid: await sentTransactions.broadcast(send.account, hex, note, "pq") };
+			} catch (error) {
+				if (
+					error instanceof WalletRpcInvalidParamsError ||
+					error instanceof TransactionRefusedError
+				) {
+					throw error;
+				}
+
+				const failure = new WalletRpcResourceUnavailableError(
+					"Could not sign and broadcast the PQ transfer.",
+					undefined,
+					WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED,
+				);
+
+				failure.cause = error;
+
+				throw failure;
 			}
-
-			const failure = new WalletRpcResourceUnavailableError(
-				"Could not sign and broadcast the PQ transfer.",
-				undefined,
-				WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED,
-			);
-
-			failure.cause = error;
-
-			throw failure;
-		} finally {
-			key.seed.fill(0);
-		}
-	});
-}
-
-async function takeLeaf(
-	input: ResolveLiquidWalletAccountInput,
-	fingerprint: string,
-): Promise<number> {
-	const leaf =
-		input.updateKeyManagerState && input.keySourceId
-			? await takeShrincsLeaf(input.updateKeyManagerState, input.keySourceId, fingerprint)
-			: null;
-
-	if (leaf === null) {
-		throw new WalletRpcInvalidParamsError(
-			"The PQ signing state changed. Please review the transfer again.",
-			undefined,
-			WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
-		);
-	}
-
-	return leaf;
+		}),
+	);
 }
 
 async function readContext(send: PqSend, fingerprint: string): Promise<PqContext> {

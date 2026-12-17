@@ -26,7 +26,7 @@ import {
 	liquidChainLabel,
 	smplxNetworkOf,
 } from "../../../chains/LiquidChainRecord";
-import { LIQUID_WALLET_RPC_METHODS } from "../../../domain/LiquidRpc";
+import { LIQUID_WALLET_RPC_METHODS, type LiquidSpendFrom } from "../../../domain/LiquidRpc";
 import type {
 	LiquidFundingUtxo,
 	LiquidUtxoSnapshot,
@@ -53,6 +53,14 @@ type SpeedReviews = {
 	review: ManifestReview;
 	targetBlocks: number;
 }[];
+
+/** `pqWallet` is the PQ wallet the PQ side was reviewed with. */
+type ProcessCtReview = { pqWallet?: LiquidPqDraftWallet; speeds: SpeedReviews };
+
+/** Signs a PQ input's sighash; a stateful signature takes the next leaf. */
+export type LiquidPqSign = (stateful: boolean, sighashHex: string) => Promise<Uint8Array>;
+
+type SignedTransaction = { feeSats: bigint; hex: string; txid: string };
 
 /** The PQ wallet as a draft spends from: its key and how many inputs still sign stateful. */
 export type LiquidPqDraftWallet = { publicKey: string; statefulLeaves: number };
@@ -95,7 +103,15 @@ export type LiquidContractTools = {
 		mnemonic: string,
 		review: ManifestReview,
 		signingDerivationPath: string,
-	) => { feeSats: bigint; hex: string; txid: string };
+	) => SignedTransaction;
+	/** Signs a review of the PQ side: each PQ input with `sign`, program inputs as the manifest says. */
+	signPq: (
+		mnemonic: string,
+		review: ManifestReview,
+		signingDerivationPath: string,
+		pqWallet: LiquidPqDraftWallet,
+		sign: LiquidPqSign,
+	) => Promise<SignedTransaction>;
 };
 
 export type LiquidProcessCtDependencies = {
@@ -103,12 +119,14 @@ export type LiquidProcessCtDependencies = {
 		account: LiquidWalletAccount,
 		txHex: string,
 		note: TransactionNote,
+		from: LiquidSpendFrom,
 	) => Promise<string>;
 	contractTools: (network: string) => Promise<LiquidContractTools>;
 	rememberTransaction: (
 		account: LiquidWalletAccount,
 		txHex: string,
 		signedFor: SignedHold,
+		from: LiquidSpendFrom,
 	) => Promise<void>;
 	readFeeRate: (chain: LiquidChainRecord) => ReadFeeRate;
 	/** The account's PQ wallet on the context's chain; none before the PQ address is revealed. */
@@ -121,6 +139,12 @@ export type LiquidProcessCtDependencies = {
 	resolveAccount: typeof resolveDappAccount;
 	unblinder: (account: LiquidWalletAccount, scriptPubKeyHex: string) => Promise<Unblind>;
 	walletKeyOf: (descriptor: string, index: number) => string;
+	withPqSigner: <T>(
+		context: LiquidProcessCtContext,
+		account: LiquidWalletAccount,
+		mnemonic: string,
+		use: (sign: LiquidPqSign) => Promise<T>,
+	) => Promise<T>;
 	withMnemonic: <T>(
 		input: {
 			accountGroupIndex?: number;
@@ -135,184 +159,236 @@ export type LiquidProcessCtDependencies = {
 export const createProcessLiquidConfidentialTransaction = (
 	dependencies: LiquidProcessCtDependencies,
 ) =>
-	createWalletMethod<ActionRequest, LiquidProcessCtContext, SpeedReviews, LiquidProcessCtResult>({
-		confirmation: async ({ context, params, review }) => ({
-			data: {
-				assets: await readKnownAssets(context, await dependencies.resolveAccount(context)),
-				broadcast: params.broadcast,
-				kind: PROCESS_CT_CONFIRMATION_KIND,
-				network: liquidChainLabel(context.chain),
-				speeds: review.map(({ review: atSpeed, targetBlocks }) => ({
-					shown: toShownConfirmation(atSpeed.confirmation),
-					targetBlocks,
-				})),
-			} satisfies ProcessCtConfirmationData,
-			title: "Perform a contract action?",
-		}),
-		execute: async ({ choice, context, params, review: speeds }) => {
-			const targetBlocks = chosenTargetBlocks(choice);
-			const review = speeds.find((speed) => speed.targetBlocks === targetBlocks)!.review;
-			const network = requireNetwork(context);
-			const account = await dependencies.resolveAccount(context);
-			const tools = await dependencies.contractTools(network);
+	createWalletMethod<ActionRequest, LiquidProcessCtContext, ProcessCtReview, LiquidProcessCtResult>(
+		{
+			confirmation: async ({ context, params, review }) => ({
+				data: {
+					assets: await readKnownAssets(context, await dependencies.resolveAccount(context)),
+					broadcast: params.broadcast,
+					kind: PROCESS_CT_CONFIRMATION_KIND,
+					network: liquidChainLabel(context.chain),
+					speeds: review.speeds.map(({ review: atSpeed, targetBlocks }) => ({
+						shown: toShownConfirmation(atSpeed.confirmation),
+						targetBlocks,
+					})),
+				} satisfies ProcessCtConfirmationData,
+				title: "Perform a contract action?",
+			}),
+			execute: async ({ choice, context, params, review: reviewed }) => {
+				const from = chosenFrom(choice);
+				const { pqWallet, review } = chosenReview(reviewed, chosenTargetBlocks(choice), from);
+				const network = requireNetwork(context);
+				const account = await dependencies.resolveAccount(context);
+				const tools = await dependencies.contractTools(network);
+				const derivationPath = signingDerivationPathOf(context, account);
 
-			const signed = await refusedAsRpcError(() =>
-				dependencies.withMnemonic(
-					{
-						...(account.accountGroupIndex === undefined
-							? {}
-							: { accountGroupIndex: account.accountGroupIndex }),
-						chain: context.chain,
-						keyManagerState: context.keyManagerState,
-						...(account.keySourceId === undefined ? {} : { keySourceId: account.keySourceId }),
-					},
-					async (mnemonic) =>
-						tools.sign(mnemonic, review, signingDerivationPathOf(context, account)),
-				),
-			);
-
-			if (signed.feeSats !== review.estimatedFeeSats) {
-				throw new WalletRpcInvalidParamsError(
-					`The signed transaction pays a fee of ${signed.feeSats} sats, and the fee shown ` +
-						`was ${review.estimatedFeeSats} sats.`,
-					{ reject: "built-something-else" },
-					WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
-				);
-			}
-
-			const { feeSats, hex, txid } = signed;
-			const result = { feeSats: feeSats.toString(), transactionHex: hex, txid };
-			const created = {
-				...(review.deployment === undefined ? {} : { deployment: review.deployment }),
-				...(review.issuances.length === 0 ? {} : { issuances: review.issuances.map(issuanceOf) }),
-			};
-
-			const note = { action: params.action, origin: context.requester?.origin ?? "" };
-
-			if (!params.broadcast) {
-				await dependencies.rememberTransaction(account, hex, {
-					...note,
-					holding: heldCoins(
-						review.inputOrder.flatMap((input) =>
-							input.source === "wallet" ? [{ amount: input.utxo.amount, asset: input.asset }] : [],
-						),
+				const signed = await refusedAsRpcError(() =>
+					dependencies.withMnemonic(
+						{
+							...(account.accountGroupIndex === undefined
+								? {}
+								: { accountGroupIndex: account.accountGroupIndex }),
+							chain: context.chain,
+							keyManagerState: context.keyManagerState,
+							...(account.keySourceId === undefined ? {} : { keySourceId: account.keySourceId }),
+						},
+						async (mnemonic) =>
+							pqWallet
+								? dependencies.withPqSigner(context, account, mnemonic, (sign) =>
+										tools.signPq(mnemonic, review, derivationPath, pqWallet, sign),
+									)
+								: tools.sign(mnemonic, review, derivationPath),
 					),
-				});
-
-				return { broadcast: false, ...created, ...result };
-			}
-
-			return {
-				broadcast: true,
-				...created,
-				...result,
-				txid: await dependencies.broadcastTransaction(account, hex, note),
-			};
-		},
-		id: LIQUID_WALLET_RPC_METHODS.PROCESS_CONFIDENTIAL_TRANSACTION,
-		parse: parseRequest,
-		receipt: async ({ choice, context, result, review: speeds }) => {
-			const targetBlocks = chosenTargetBlocks(choice);
-			const shown = toShownConfirmation(
-				speeds.find((speed) => speed.targetBlocks === targetBlocks)!.review.confirmation,
-			);
-
-			return transactionReceipt(context, await dependencies.resolveAccount(context), {
-				changes: shown.netEffect.map((effect) => ({
-					amount: effect.sats.value,
-					asset: effect.asset.value,
-				})),
-				feeSats: shown.feeSats.value,
-				txid: result.broadcast ? result.txid : undefined,
-			});
-		},
-		review: async ({ context, params }) => {
-			const network = requireNetwork(context);
-			const account = await dependencies.resolveAccount(context);
-			const tools = await dependencies.contractTools(network);
-
-			await context.walletBackend.syncAccount(account);
-
-			const readAddress = await dependencies.readAddress(context.chain);
-			const signingAddress = context.walletBackend.getSigningAddress(account);
-			const walletScriptPubKeyHex = readAddress(signingAddress.address).scriptPubKeyHex;
-			const derivationPath = signingDerivationPathOf(context, account);
-			const regular: ReviewDependencies["wallet"] = {
-				address: signingAddress.explicit,
-				holdingsOf: (asset) => fundable(context, account, asset),
-				key: dependencies.walletKeyOf(account.descriptor, signingAddress.index),
-				scriptPubKeyHex: walletScriptPubKeyHex,
-				unblind: await dependencies.unblinder(account, walletScriptPubKeyHex),
-			};
-			const reviewAt = (feeRateSatsPerKvb: number, pq?: LiquidPqReviewWallet) =>
-				reviewManifestAction(params, {
-					accountLabel: accountNameOf(context, account),
-					chain: {
-						network,
-						policyAsset: account.rawPolicyAssetId,
-						readAddress,
-						readChainTip: async () => context.walletBackend.getTipHeight(account),
-						readFeeRate: async () => feeRateSatsPerKvb,
-						readTxOut: dependencies.readTxOut(context.chain),
-					},
-					compiler: tools.compiler,
-					estimateFee: (draft, rate) => tools.estimateFee(draft, rate, derivationPath, pq),
-					wallet: pq ? pqReviewWallet(pq) : regular,
-				});
-
-			const rates = await readSpeedRates(context.chain, dependencies.readFeeRate(context.chain));
-			const distinct = [...new Set(rates.map(({ feeRateSatsPerKvb }) => feeRateSatsPerKvb))];
-			// A PQ wallet that cannot be read leaves the regular side alone.
-			const pq = await dependencies.readPqWallet(context, account).catch(() => undefined);
-			const [results, pqResults] = await Promise.all([
-				Promise.all(distinct.map((rate) => reviewAt(rate))),
-				pq ? Promise.all(distinct.map((rate) => reviewAt(rate, pq))) : undefined,
-			]);
-			const refused = results.find(isRefusal);
-
-			if (refused !== undefined) {
-				const error = new WalletRpcInvalidParamsError(
-					refused.reason,
-					{ reject: refused.reject },
-					WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
 				);
 
-				const covering = await pqCoinsCovering(
-					distinct.flatMap((rate, index) => {
-						const result = results[index]!;
-
-						return isRefusal(result) ? [{ rate, refused: result }] : [];
-					}),
-					account.rawPolicyAssetId,
-					pq?.coins ?? [],
-				);
-
-				if (covering) {
-					const known = (await readKnownAssets(context, account))[covering.asset];
-
-					error.notice = {
-						asset: { id: covering.asset, ...known },
-						held: covering.held,
-						kind: "pq-coins",
-						missing: covering.missing,
-					};
+				if (signed.feeSats !== review.estimatedFeeSats) {
+					throw new WalletRpcInvalidParamsError(
+						`The signed transaction pays a fee of ${signed.feeSats} sats, and the fee shown ` +
+							`was ${review.estimatedFeeSats} sats.`,
+						{ reject: "built-something-else" },
+						WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
+					);
 				}
 
-				throw error;
-			}
+				const { feeSats, hex, txid } = signed;
+				const result = { feeSats: feeSats.toString(), transactionHex: hex, txid };
+				const created = {
+					...(review.deployment === undefined ? {} : { deployment: review.deployment }),
+					...(review.issuances.length === 0 ? {} : { issuances: review.issuances.map(issuanceOf) }),
+				};
 
-			return rates.map(({ feeRateSatsPerKvb, targetBlocks }) => {
-				const at = distinct.indexOf(feeRateSatsPerKvb);
+				const note = { action: params.action, origin: context.requester?.origin ?? "" };
+
+				if (!params.broadcast) {
+					await dependencies.rememberTransaction(
+						account,
+						hex,
+						{
+							...note,
+							holding: heldCoins(
+								review.inputOrder.flatMap((input) =>
+									input.source === "wallet"
+										? [{ amount: input.utxo.amount, asset: input.asset }]
+										: [],
+								),
+							),
+						},
+						from,
+					);
+
+					return { broadcast: false, ...created, ...result };
+				}
 
 				return {
-					...(pqResults && { pq: pqResults[at]! }),
-					review: results[at] as ManifestReview,
-					targetBlocks,
+					broadcast: true,
+					...created,
+					...result,
+					txid: await dependencies.broadcastTransaction(account, hex, note, from),
 				};
-			});
+			},
+			id: LIQUID_WALLET_RPC_METHODS.PROCESS_CONFIDENTIAL_TRANSACTION,
+			parse: parseRequest,
+			receipt: async ({ choice, context, result, review: reviewed }) => {
+				const { review } = chosenReview(reviewed, chosenTargetBlocks(choice), chosenFrom(choice));
+				const shown = toShownConfirmation(review.confirmation);
+
+				return transactionReceipt(context, await dependencies.resolveAccount(context), {
+					changes: shown.netEffect.map((effect) => ({
+						amount: effect.sats.value,
+						asset: effect.asset.value,
+					})),
+					feeSats: shown.feeSats.value,
+					txid: result.broadcast ? result.txid : undefined,
+				});
+			},
+			review: async ({ context, params }) => {
+				const network = requireNetwork(context);
+				const account = await dependencies.resolveAccount(context);
+				const tools = await dependencies.contractTools(network);
+
+				await context.walletBackend.syncAccount(account);
+
+				const readAddress = await dependencies.readAddress(context.chain);
+				const signingAddress = context.walletBackend.getSigningAddress(account);
+				const walletScriptPubKeyHex = readAddress(signingAddress.address).scriptPubKeyHex;
+				const derivationPath = signingDerivationPathOf(context, account);
+				const regular: ReviewDependencies["wallet"] = {
+					address: signingAddress.explicit,
+					holdingsOf: (asset) => fundable(context, account, asset),
+					key: dependencies.walletKeyOf(account.descriptor, signingAddress.index),
+					scriptPubKeyHex: walletScriptPubKeyHex,
+					unblind: await dependencies.unblinder(account, walletScriptPubKeyHex),
+				};
+				const reviewAt = (feeRateSatsPerKvb: number, pq?: LiquidPqReviewWallet) =>
+					reviewManifestAction(params, {
+						accountLabel: accountNameOf(context, account),
+						chain: {
+							network,
+							policyAsset: account.rawPolicyAssetId,
+							readAddress,
+							readChainTip: async () => context.walletBackend.getTipHeight(account),
+							readFeeRate: async () => feeRateSatsPerKvb,
+							readTxOut: dependencies.readTxOut(context.chain),
+						},
+						compiler: tools.compiler,
+						estimateFee: (draft, rate) => tools.estimateFee(draft, rate, derivationPath, pq),
+						wallet: pq ? pqReviewWallet(pq) : regular,
+					});
+
+				const rates = await readSpeedRates(context.chain, dependencies.readFeeRate(context.chain));
+				const distinct = [...new Set(rates.map(({ feeRateSatsPerKvb }) => feeRateSatsPerKvb))];
+				// A PQ wallet that cannot be read leaves the regular side alone.
+				const pq = await dependencies.readPqWallet(context, account).catch(() => undefined);
+				const [results, pqResults] = await Promise.all([
+					Promise.all(distinct.map((rate) => reviewAt(rate))),
+					pq ? Promise.all(distinct.map((rate) => reviewAt(rate, pq))) : undefined,
+				]);
+				const refused = results.find(isRefusal);
+
+				if (refused !== undefined) {
+					const error = new WalletRpcInvalidParamsError(
+						refused.reason,
+						{ reject: refused.reject },
+						WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
+					);
+
+					const covering = await pqCoinsCovering(
+						distinct.flatMap((rate, index) => {
+							const result = results[index]!;
+
+							return isRefusal(result) ? [{ rate, refused: result }] : [];
+						}),
+						account.rawPolicyAssetId,
+						pq?.coins ?? [],
+					);
+
+					if (covering) {
+						const known = (await readKnownAssets(context, account))[covering.asset];
+
+						error.notice = {
+							asset: { id: covering.asset, ...known },
+							held: covering.held,
+							kind: "pq-coins",
+							missing: covering.missing,
+						};
+					}
+
+					throw error;
+				}
+
+				return {
+					...(pq && { pqWallet: { publicKey: pq.publicKey, statefulLeaves: pq.statefulLeaves } }),
+					speeds: rates.map(({ feeRateSatsPerKvb, targetBlocks }) => {
+						const at = distinct.indexOf(feeRateSatsPerKvb);
+
+						return {
+							...(pqResults && { pq: pqResults[at]! }),
+							review: results[at] as ManifestReview,
+							targetBlocks,
+						};
+					}),
+				};
+			},
+			spends: true,
 		},
-		spends: true,
-	});
+	);
+
+/** The confirmation's `from` picks the side; anything but "pq" is the regular wallet. */
+function chosenFrom(choice: unknown): LiquidSpendFrom {
+	return typeof choice === "object" &&
+		choice !== null &&
+		(choice as { from?: unknown }).from === "pq"
+		? "pq"
+		: "descriptor";
+}
+
+function chosenReview(
+	{ pqWallet, speeds }: ProcessCtReview,
+	targetBlocks: number,
+	from: LiquidSpendFrom,
+): { pqWallet?: LiquidPqDraftWallet; review: ManifestReview } {
+	const speed = speeds.find((reviewed) => reviewed.targetBlocks === targetBlocks)!;
+
+	if (from === "descriptor") return { review: speed.review };
+
+	if (!pqWallet || !speed.pq) {
+		throw new WalletRpcInvalidParamsError(
+			"This account has no PQ address on this network.",
+			undefined,
+			WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
+		);
+	}
+
+	if (isRefusal(speed.pq)) {
+		throw new WalletRpcInvalidParamsError(
+			speed.pq.reason,
+			{ reject: speed.pq.reject },
+			WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
+		);
+	}
+
+	return { pqWallet, review: speed.pq };
+}
 
 async function refusedAsRpcError<T>(run: () => Promise<T>): Promise<T> {
 	try {

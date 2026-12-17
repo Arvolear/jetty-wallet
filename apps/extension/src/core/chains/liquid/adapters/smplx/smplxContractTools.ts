@@ -1,12 +1,21 @@
 import { shrincsArguments } from "@jetty/shrincs";
-import { Refusal } from "@jetty/tx-manifest";
+import { Refusal, type TransactionDraft } from "@jetty/tx-manifest";
 import { hexToBytes } from "@noble/hashes/utils.js";
+
+import { WalletRpcError } from "@/core/wallet-rpc/errors";
 
 import type {
 	LiquidContractTools,
 	LiquidPqDraftWallet,
 } from "../../application/methods/processConfidentialTransaction";
-import { assembleReviewedTransaction, type PqDraftInputs } from "./assembleReviewedTransaction";
+import { createFeeSizer, signPqDraft } from "../shrincs/pqTransaction";
+import {
+	asBuildFailure,
+	assembleReviewedTransaction,
+	buildReviewedDraft,
+	type PqDraftInputs,
+	pqSigningOf,
+} from "./assembleReviewedTransaction";
 import {
 	createSmplxProgramAbi,
 	createSmplxProgramCompiler,
@@ -26,6 +35,7 @@ const SINGLE_BLINDED_OUTPUT =
 export function smplxContractTools(load = loadSmplxWasm, shrincsSource?: string) {
 	return async (network: string): Promise<LiquidContractTools> => {
 		const smplx = (await load()).elements;
+		const pqFeeOf = createFeeSizer();
 
 		return {
 			compiler: {
@@ -37,16 +47,21 @@ export function smplxContractTools(load = loadSmplxWasm, shrincsSource?: string)
 
 			estimateFee(draft, feeRateSatsPerKvb, signingDerivationPath, pqWallet) {
 				try {
-					return assembleReviewedTransaction(
-						draft,
-						{
-							blindingPublicKeyHex: SIZING_BLINDING_KEY,
-							...(pqWallet && { pqWallet: pqDraftInputs(pqWallet, shrincsSource) }),
-							signingDerivationPath,
-							smplx,
-						},
-						(dt) => smplx.Wallet.estimateStrictFee(dt, network, feeRateSatsPerKvb),
-					);
+					const estimateAt = (rate: number) =>
+						assembleReviewedTransaction(
+							draft,
+							{
+								blindingPublicKeyHex: SIZING_BLINDING_KEY,
+								...(pqWallet && { pqWallet: pqDraftInputs(pqWallet, shrincsSource) }),
+								signingDerivationPath,
+								smplx,
+							},
+							(dt) => smplx.Wallet.estimateStrictFee(dt, network, rate),
+						);
+
+					return pqWallet
+						? pqFeeOf(sizeKey(draft, pqWallet), estimateAt, feeRateSatsPerKvb)
+						: estimateAt(feeRateSatsPerKvb);
 				} catch (error) {
 					if (!String(error).includes(SINGLE_BLINDED_OUTPUT)) throw error;
 
@@ -77,6 +92,36 @@ export function smplxContractTools(load = loadSmplxWasm, shrincsSource?: string)
 					wallet.free();
 				}
 			},
+
+			async signPq(mnemonic, review, signingDerivationPath, pqWallet, sign) {
+				const pq = pqDraftInputs(pqWallet, shrincsSource);
+				const wallet = new smplx.Wallet(mnemonic, network);
+
+				try {
+					const dt = buildReviewedDraft(review, {
+						blindingPublicKeyHex: wallet.blindingPublicKey(),
+						pqWallet: pq,
+						signingDerivationPath,
+						smplx,
+					});
+
+					try {
+						return await signPqDraft(
+							wallet,
+							dt,
+							review.feeRateSatsPerKvb,
+							pqSigningOf(review, pq),
+							sign,
+						);
+					} catch (error) {
+						throw error instanceof WalletRpcError ? error : asBuildFailure(error);
+					} finally {
+						dt.free();
+					}
+				} finally {
+					wallet.free();
+				}
+			},
 		};
 	};
 }
@@ -90,4 +135,18 @@ function pqDraftInputs(
 	}
 
 	return { argumentsJson: shrincsArguments(hexToBytes(publicKey)), source, statefulLeaves };
+}
+
+/** Everything a draft's size depends on; output amounts change with the fee and not the size. */
+function sizeKey(draft: TransactionDraft, pqWallet: LiquidPqDraftWallet): string {
+	return JSON.stringify(
+		[
+			draft.inputOrder,
+			draft.issuances,
+			draft.locktimeHeight ?? null,
+			pqWallet,
+			draft.outputs.map(({ sats: _, ...output }) => output),
+		],
+		(_, value: unknown) => (typeof value === "bigint" ? value.toString() : value),
+	);
 }

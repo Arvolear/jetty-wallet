@@ -68,14 +68,19 @@ export class SentTransactions {
 		return txid;
 	}
 
-	async remember(account: LiquidWalletAccount, hex: string, signed: SignedHold): Promise<void> {
+	async remember(
+		account: LiquidWalletAccount,
+		hex: string,
+		signed: SignedHold,
+		lock: LiquidCoinLock = "descriptor",
+	): Promise<void> {
 		const lwk = await loadLwkWasm();
 		const transaction = lwk.Transaction.fromString(hex);
 
 		const txid = transaction.txid().toString();
 
 		transaction.free();
-		this.#hold(account, hex, txid, "descriptor", signed);
+		this.#hold(account, hex, txid, lock, signed);
 		await this.#label(txid, signed);
 	}
 

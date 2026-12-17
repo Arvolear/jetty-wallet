@@ -13,6 +13,7 @@ import type {
 	LiquidPqScript,
 	LiquidUtxoSnapshot,
 } from "../../application/backends/LiquidWalletBackend";
+import type { LiquidPqSign } from "../../application/methods/processConfidentialTransaction";
 import type { LiquidPqSigning } from "../../domain/LiquidRpc";
 import type { SmplxElements } from "../smplx/loadSmplxWasm";
 
@@ -94,85 +95,110 @@ export function planPqTransfer(
 	throw new Error("The fee of the PQ transfer did not settle.");
 }
 
-/** Plans with the fee smplx estimates at `feeRate` sats/kvb. */
-/**
- * Plans at any fee rate in sats/kvb. Each layout is sized by smplx once: at 1,000 sats/kvb its fee
- * is its vsize, and other rates round that vsize as smplx does.
- */
+/** Plans at any fee rate in sats/kvb, sizing each layout once. */
 export function createPqPlanner(
 	tools: PqTools,
 	request: PqTransferRequest,
 ): (feeRate: number) => PqPlan {
-	const vsizes = new Map<string, number>();
-	const vsizeOf = (layout: PqLayout) => {
-		const key = layoutKey(layout);
-		let vsize = vsizes.get(key);
+	const feeOf = createFeeSizer();
+	const estimateAt = (layout: PqLayout) => (feeRate: number) => {
+		const dt = buildPqDraft(tools.smplx, tools.source, request.pq, layout);
 
-		if (vsize === undefined) {
-			const dt = buildPqDraft(tools.smplx, tools.source, request.pq, layout);
-
-			try {
-				vsize = Number(tools.smplx.Wallet.estimateStrictFee(dt, tools.network, VSIZE_RATE));
-			} finally {
-				dt.free();
-			}
-
-			vsizes.set(key, vsize);
+		try {
+			return tools.smplx.Wallet.estimateStrictFee(dt, tools.network, feeRate);
+		} finally {
+			dt.free();
 		}
-
-		return vsize;
 	};
 
-	return (feeRate) => planPqTransfer(request, (layout) => feeAt(vsizeOf(layout), feeRate));
+	return (feeRate) =>
+		planPqTransfer(request, (layout) => feeOf(layoutKey(layout), estimateAt(layout), feeRate));
 }
 
 /**
- * Signs each input's `sighashAll` with `sign` and returns the signed transaction hex. `sign` takes
- * whether the input signs stateful.
+ * Fees at any rate from one smplx estimate per layout key. A SHRINCS input compiles the verifier,
+ * so each layout is sized once: at 1,000 sats/kvb the fee is the vsize, and other rates round
+ * that vsize as smplx does.
  */
+export function createFeeSizer(): (
+	key: string,
+	estimateAt: (feeRate: number) => bigint,
+	feeRate: number,
+) => bigint {
+	const vsizes = new Map<string, number>();
+
+	return (key, estimateAt, feeRate) => {
+		let vsize = vsizes.get(key);
+
+		if (vsize === undefined) {
+			vsize = Number(estimateAt(VSIZE_RATE));
+			vsizes.set(key, vsize);
+		}
+
+		return feeAt(vsize, feeRate);
+	};
+}
+
+/** Signs each input's `sighashAll` with `sign` and returns the signed transaction hex. */
 export async function signPqPlan(
 	tools: PqTools,
 	pq: LiquidPqScript,
 	plan: PqPlan,
 	mnemonic: string,
 	feeRate: number,
-	sign: (stateful: boolean, sighashHex: string) => Promise<Uint8Array>,
+	sign: LiquidPqSign,
 ): Promise<string> {
 	const wallet = new tools.smplx.Wallet(mnemonic, tools.network);
 	const dt = buildPqDraft(tools.smplx, tools.source, pq, plan);
 
 	try {
-		const prepared = wallet.prepareStrictFee(dt, feeRate);
-		const stateful: { index: number; signature: Uint8Array }[] = [];
+		const signing = new Map(plan.inputs.map((input, index) => [index, input.signing]));
 
-		try {
-			for (const external of prepared.externalInputs()) {
-				const { index, sighashAll } = external;
-				const leafNeeded = plan.inputs[index]?.signing === "stateful";
-
-				external.free();
-
-				// oxlint-disable-next-line no-await-in-loop -- each leaf is persisted before the next one is taken
-				const signature = await sign(leafNeeded, sighashAll);
-
-				prepared.setWitness(index, shrincsWitness(signature));
-
-				if (leafNeeded) stateful.push({ index, signature });
-			}
-
-			const signed = finalize(wallet, prepared, stateful);
-
-			try {
-				return signed.hex;
-			} finally {
-				signed.free();
-			}
-		} finally {
-			prepared.free();
-		}
+		return (await signPqDraft(wallet, dt, feeRate, signing, sign)).hex;
 	} finally {
 		dt.free();
 		wallet.free();
+	}
+}
+
+/**
+ * Pays the draft's policy-asset surplus as the fee, signs each external input's `sighashAll`
+ * with `sign` as `signing` says, and finalizes. The caller frees the wallet and the draft.
+ */
+export async function signPqDraft(
+	wallet: InstanceType<SmplxElements["Wallet"]>,
+	dt: InstanceType<SmplxElements["DraftTransaction"]>,
+	feeRate: number,
+	signing: ReadonlyMap<number, LiquidPqSigning>,
+	sign: LiquidPqSign,
+): Promise<{ feeSats: bigint; hex: string; txid: string }> {
+	const prepared = wallet.prepareStrictFee(dt, feeRate);
+	const stateful: { index: number; signature: Uint8Array }[] = [];
+
+	try {
+		for (const external of prepared.externalInputs()) {
+			const { index, sighashAll } = external;
+			const leafNeeded = signing.get(index) === "stateful";
+
+			external.free();
+
+			// oxlint-disable-next-line no-await-in-loop -- each leaf is persisted before the next one is taken
+			const signature = await sign(leafNeeded, sighashAll);
+
+			prepared.setWitness(index, shrincsWitness(signature));
+
+			if (leafNeeded) stateful.push({ index, signature });
+		}
+
+		const signed = finalize(wallet, prepared, stateful);
+
+		try {
+			return { feeSats: signed.feeSats, hex: signed.hex, txid: signed.txid };
+		} finally {
+			signed.free();
+		}
+	} finally {
+		prepared.free();
 	}
 }
 

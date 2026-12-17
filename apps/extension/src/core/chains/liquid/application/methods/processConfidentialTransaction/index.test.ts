@@ -298,6 +298,7 @@ function dependencies(
 		})) as unknown as typeof loadSmplxWasm),
 		readFeeRate: () => async () => 1000,
 		readPqWallet: async () => undefined,
+		withPqSigner: async (_context, _account, _mnemonic, use) => use(async () => new Uint8Array()),
 		readTxOut: () => async () => ({
 			amountSats: "50000",
 			rawAssetId: POLICY_ASSET,
@@ -686,6 +687,47 @@ describe("the PQ side", () => {
 		expect(log.programInputs).toContainEqual(
 			expect.objectContaining({ source: "shrincs", txid: PQ_TXID }),
 		);
+	});
+
+	test("signs from the PQ side when the confirmation picks PQ, and holds the coins as PQ", async () => {
+		const log = journal();
+		const signedWith: unknown[] = [];
+		const heldFrom: string[] = [];
+		const tools = smplxContractTools(
+			(async () => ({ elements: smplxSubstitute(log) })) as unknown as typeof loadSmplxWasm,
+			"shrincs",
+		);
+		const method = createProcessLiquidConfidentialTransaction(
+			dependencies(log, {
+				rememberTransaction: async (_account, _hex, _signed, from) => {
+					heldFrom.push(from);
+				},
+				contractTools: async (network) => ({
+					...(await tools(network)),
+					signPq: async (_mnemonic, review, _path, signingWallet) => {
+						signedWith.push(signingWallet);
+
+						return { feeSats: review.estimatedFeeSats, hex: "00", txid: SIGNED_TXID };
+					},
+				}),
+				readPqWallet: pqWallet("10000000"),
+			}),
+		);
+
+		await method(
+			payRequest(),
+			context(log, {
+				confirm: async (request, complete) => {
+					await request;
+					await complete?.({ from: "pq" });
+
+					return { approved: true };
+				},
+			}),
+		);
+
+		expect(signedWith).toEqual([{ publicKey: "88".repeat(48), statefulLeaves: 0 }]);
+		expect(heldFrom).toEqual(["pq"]);
 	});
 });
 

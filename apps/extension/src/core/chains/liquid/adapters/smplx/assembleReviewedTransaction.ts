@@ -97,16 +97,51 @@ export type AssemblingDraftTransaction = Pick<
 	) => AssembledIssuanceReport;
 };
 
+export type AssemblyInput<DT> = {
+	blindingPublicKeyHex: string;
+	pqWallet?: PqDraftInputs;
+	signingDerivationPath: string;
+	smplx: { DraftTransaction: new () => DT };
+};
+
+/** Builds the draft, runs `finish` on it and frees the draft. */
 export function assembleReviewedTransaction<DT extends AssemblingDraftTransaction, Finished>(
 	draft: TransactionDraft,
-	input: {
-		blindingPublicKeyHex: string;
-		pqWallet?: PqDraftInputs;
-		signingDerivationPath: string;
-		smplx: { DraftTransaction: new () => DT };
-	},
+	input: AssemblyInput<DT>,
 	finish: (dt: DT) => Finished,
 ): Finished {
+	const dt = buildReviewedDraft(draft, input);
+
+	try {
+		return finish(dt);
+	} catch (error) {
+		throw asBuildFailure(error);
+	} finally {
+		dt.free();
+	}
+}
+
+/** How each PQ wallet input of the draft signs, by input index. */
+export function pqSigningOf(
+	draft: TransactionDraft,
+	pq: PqDraftInputs,
+): Map<number, LiquidPqSigning> {
+	const signing = new Map<number, LiquidPqSigning>();
+
+	for (const [index, planned] of draft.inputOrder.entries()) {
+		if (planned.source === "wallet") {
+			signing.set(index, signing.size < pq.statefulLeaves ? "stateful" : "stateless");
+		}
+	}
+
+	return signing;
+}
+
+/** The draft the review planned; the caller frees the draft. */
+export function buildReviewedDraft<DT extends AssemblingDraftTransaction>(
+	draft: TransactionDraft,
+	input: AssemblyInput<DT>,
+): DT {
 	if (draft.inputOrder.length === 0) {
 		throw new Refusal(`Nothing funds "${draft.action}".`, "shortfall");
 	}
@@ -152,6 +187,7 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 	}
 
 	const dt = new input.smplx.DraftTransaction();
+	const pqSigning = input.pqWallet ? pqSigningOf(draft, input.pqWallet) : undefined;
 
 	try {
 		if (draft.locktimeHeight !== undefined) {
@@ -159,7 +195,6 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 		}
 
 		const placed = new Set<string>();
-		let pqInputs = 0;
 
 		for (const [index, planned] of draft.inputOrder.entries()) {
 			const key =
@@ -233,12 +268,8 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 			const { utxo } = planned;
 
 			if (input.pqWallet) {
-				const signing: LiquidPqSigning =
-					pqInputs < input.pqWallet.statefulLeaves ? "stateful" : "stateless";
-
 				addPqWalletInput(dt, input.pqWallet, utxo, issuance);
-				dt.setExternalWitness(index, pqStackBound(signing));
-				pqInputs += 1;
+				dt.setExternalWitness(index, pqStackBound(pqSigning!.get(index)!));
 
 				continue;
 			}
@@ -308,19 +339,22 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 			);
 		}
 
-		return finish(dt);
+		return dt;
 	} catch (error) {
-		if (error instanceof Refusal) {
-			throw error;
-		}
-
-		throw new Refusal(
-			`This transaction could not be assembled: ${String(error)}`,
-			"built-something-else",
-		);
-	} finally {
 		dt.free();
+
+		throw asBuildFailure(error);
 	}
+}
+
+/** smplx errors become a refusal; refusals pass through. */
+export function asBuildFailure(error: unknown): unknown {
+	return error instanceof Refusal
+		? error
+		: new Refusal(
+				`This transaction could not be assembled: ${String(error)}`,
+				"built-something-else",
+			);
 }
 
 function addPqWalletInput(

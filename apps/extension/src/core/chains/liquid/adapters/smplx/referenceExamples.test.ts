@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
+import { shrincsArguments, ShrincsSigner } from "@jetty/shrincs";
 import {
 	isRefusal,
 	type ManifestReview,
@@ -14,6 +16,9 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
+import { deriveShrincsKey } from "@/core/key-manager/shrincs/shrincsKey";
+
+import type { LiquidPqDraftWallet } from "../../application/methods/processConfidentialTransaction";
 import { lwk } from "../lwk/lwkWasmForTests";
 import { addressReader } from "../lwk/wallet/readAddress";
 import { walletUnblinder } from "../lwk/wallet/walletUnblinder";
@@ -24,6 +29,8 @@ import {
 	createSmplxScriptHasher,
 } from "./compileProgramWithSmplx";
 import { SMPLX_COMPILER_VERSIONS } from "./compilerVersion";
+import type { loadSmplxWasm } from "./loadSmplxWasm";
+import { smplxContractTools } from "./smplxContractTools";
 import { smplx } from "./smplxWasmForTests";
 
 const NETWORK = "liquidtestnet";
@@ -41,6 +48,21 @@ const WALLET_BLINDING_KEY = hmac(
 	hexToBytes(/slip77\((?<key>[0-9a-f]{64})\)/.exec(DESCRIPTOR)?.groups?.key ?? ""),
 	hexToBytes(WALLET_SCRIPT),
 );
+const require = createRequire(import.meta.url);
+const SHRINCS = ShrincsSigner.load(readFileSync(require.resolve("@jetty/shrincs/shrincs.wasm")));
+const SHRINCS_SOURCE = readFileSync(require.resolve("@jetty/shrincs/shrincs.simf"), "utf8");
+const PQ_SEED = deriveShrincsKey(MNEMONIC).seed;
+const PQ_KEY = (await SHRINCS).keyGen(PQ_SEED);
+const PQ_PROGRAM = new smplx.Program(SHRINCS_SOURCE, shrincsArguments(PQ_KEY));
+const PQ = {
+	address: PQ_PROGRAM.trAddress(NETWORK),
+	scriptPubKey: PQ_PROGRAM.scriptPubkey(NETWORK),
+};
+const PQ_WALLET: LiquidPqDraftWallet = { publicKey: bytesToHex(PQ_KEY), statefulLeaves: 1024 };
+const CONTRACT_TOOLS = await smplxContractTools(
+	(async () => ({ elements: smplx })) as unknown as typeof loadSmplxWasm,
+	SHRINCS_SOURCE,
+)(NETWORK);
 const PLENTY = "100000000";
 const CHAIN_TIP = 3_000_000;
 const CHAIN = new Map<string, string>();
@@ -61,7 +83,7 @@ type Request = {
 	owned?: Record<string, SelectableUtxo[]>;
 	instance?: Record<string, string>;
 	params?: Record<string, unknown>;
-	/** Review as the PQ address does: no Schnorr key, and every wallet output explicit. */
+	/** Pay from the PQ address: no Schnorr key, and every wallet output explicit. */
 	pq?: boolean;
 	spends?: Spend[];
 };
@@ -161,18 +183,22 @@ class ReferenceExample {
 					scriptHashOf: createSmplxScriptHasher(smplx, NETWORK),
 					versions: SMPLX_COMPILER_VERSIONS,
 				},
-				estimateFee: simplexFee,
+				estimateFee: request.pq
+					? (draft, rate) => CONTRACT_TOOLS.estimateFee(draft, rate, "0/0", PQ_WALLET)
+					: simplexFee,
 				wallet: {
-					address: WALLET.address(),
+					address: request.pq ? PQ.address : WALLET.address(),
 					holdingsOf: (asset) =>
 						request.owned?.[asset] ?? [
 							wallet(
 								asset,
 								(asset === POLICY_ASSET ? undefined : request.holdings?.[asset]) ?? PLENTY,
+								asset,
+								request.pq ? PQ.scriptPubKey : WALLET_SCRIPT,
 							),
 						],
 					...(request.pq ? { explicitOnly: true } : { key: KEY }),
-					scriptPubKeyHex: WALLET_SCRIPT,
+					scriptPubKeyHex: request.pq ? PQ.scriptPubKey : WALLET_SCRIPT,
 					unblind: walletUnblinder(lwk, DESCRIPTOR, WALLET_SCRIPT),
 				},
 			},
@@ -200,11 +226,11 @@ function outpoint(at: number): string {
 	return (at + 1).toString(16).repeat(64);
 }
 
-function wallet(asset: string, amount: string, txid = asset) {
+function wallet(asset: string, amount: string, txid = asset, script = WALLET_SCRIPT) {
 	return {
 		amount,
-		scriptPubKeyHex: WALLET_SCRIPT,
-		txOut: explicitTxOut(WALLET_SCRIPT, asset, amount),
+		scriptPubKeyHex: script,
+		txOut: explicitTxOut(script, asset, amount),
 		txid,
 		vout: 1,
 	};
@@ -234,6 +260,10 @@ function explicitTxOut(script: string, asset: string, sats: string): string {
 
 function received(hex: string, ...assets: string[]): Record<string, SelectableUtxo[]> {
 	return Object.fromEntries(assets.map((asset) => [asset, coinsOf(hex, asset)]));
+}
+
+function receivedPq(hex: string, ...assets: string[]): Record<string, SelectableUtxo[]> {
+	return Object.fromEntries(assets.map((asset) => [asset, coinsOf(hex, asset, PQ.scriptPubKey)]));
 }
 
 function heldAt(
@@ -274,6 +304,25 @@ function signed(review: ManifestReview): { feeSats: bigint; hex: string; txid: s
 	}
 }
 
+let pqLeaf = 0;
+
+/** Signs from the PQ address with fresh stateful leaves and checks the fee shown. */
+async function settledPq(review: ManifestReview): Promise<{ hex: string; txid: string }> {
+	const signer = await SHRINCS;
+	const transaction = await CONTRACT_TOOLS.signPq(
+		MNEMONIC,
+		review,
+		"0/0",
+		PQ_WALLET,
+		async (_, sighash) => signer.signStateful(PQ_SEED, pqLeaf++, hexToBytes(sighash)),
+	);
+
+	CHAIN.set(transaction.txid, transaction.hex);
+	expect(transaction.feeSats).toBe(review.estimatedFeeSats);
+
+	return transaction;
+}
+
 function signedFee(review: ManifestReview): bigint {
 	return signed(review).feeSats;
 }
@@ -286,18 +335,18 @@ function settled(review: ManifestReview): { hex: string; txid: string } {
 	return transaction;
 }
 
-function coinsOf(hex: string, asset: string): SelectableUtxo[] {
+function coinsOf(hex: string, asset: string, script = WALLET_SCRIPT): SelectableUtxo[] {
 	const transaction = lwk.Transaction.fromString(hex);
 	const txid = transaction.txid().toString();
 	const coins: SelectableUtxo[] = [];
 
 	for (const [vout, output] of transaction.outputs.entries()) {
-		if (bytesToHex(output.scriptPubkey().bytes()) !== WALLET_SCRIPT) {
+		if (bytesToHex(output.scriptPubkey().bytes()) !== script) {
 			continue;
 		}
 
 		const coin = {
-			scriptPubKeyHex: WALLET_SCRIPT,
+			scriptPubKeyHex: script,
 			txOut: chainTxOut(hex, vout).txOutHex,
 			txid,
 			vout,
@@ -619,13 +668,6 @@ describe("relay", () => {
 	});
 });
 
-/** Reviews from the PQ address too, then returns the regular review. */
-async function bothSides(example: ReferenceExample, action: string, request: Request = {}) {
-	expect(await example.outcome(action, { ...request, pq: true })).toBe("reviewed");
-
-	return example.reviewed(action, request);
-}
-
 describe("lending_v3", () => {
 	const issuanceFactory = new ReferenceExample("lending_v3", "issuance_factory");
 	const lending = new ReferenceExample("lending_v3", "lending_contract");
@@ -650,11 +692,11 @@ describe("lending_v3", () => {
 		}
 	});
 
-	test("a loan from a new factory signs every step at exactly the fee shown, and every step reviews from the PQ address too", async () => {
-		const made = await bothSides(issuanceFactory, "CreateFactory");
+	test("a loan from a new factory signs every step at exactly the fee shown", async () => {
+		const made = await issuanceFactory.reviewed("CreateFactory");
 		const factoryAsset = made.createdInstance?.fields.FACTORY_ASSET_ID ?? "";
 		const factoryMade = settled(made);
-		const offered = await bothSides(lending, "CreateOffer", {
+		const offered = await lending.reviewed("CreateOffer", {
 			instance: { FACTORY_ASSET_ID: factoryAsset },
 			owned: received(factoryMade.hex, factoryAsset),
 			params: { FACTORY_ASSET_ID: factoryAsset },
@@ -674,26 +716,60 @@ describe("lending_v3", () => {
 			heldAt(offer, 3, "lender_nft_script_auth", lenderNft ?? ""),
 		];
 
-		settled(
-			await bothSides(lending, "CancelOffer", { instance, owned: borrower, spends: pending }),
-		);
+		settled(await lending.reviewed("CancelOffer", { instance, owned: borrower, spends: pending }));
 
-		const accepted = settled(
-			await bothSides(lending, "AcceptOffer", { instance, spends: pending }),
-		);
+		const accepted = settled(await lending.reviewed("AcceptOffer", { instance, spends: pending }));
 
 		settled(
-			await bothSides(lending, "ClaimPrincipal", {
+			await lending.reviewed("ClaimPrincipal", {
 				instance,
 				owned: borrower,
 				spends: [heldAt(accepted, 1, "principal_asset_auth", principal ?? "")],
 			}),
 		);
 		settled(
-			await bothSides(lending, "RepayLoan", {
+			await lending.reviewed("RepayLoan", {
 				instance,
 				owned: borrower,
 				spends: [heldAt(accepted, 0, "lending_collateral_active", collateral ?? "")],
+			}),
+		);
+	});
+
+	test("a loan paid from the PQ address signs each step at exactly the fee shown", async () => {
+		const made = await issuanceFactory.reviewed("CreateFactory", { pq: true });
+		const factoryAsset = made.createdInstance?.fields.FACTORY_ASSET_ID ?? "";
+		const factoryMade = await settledPq(made);
+		const offered = await lending.reviewed("CreateOffer", {
+			instance: { FACTORY_ASSET_ID: factoryAsset },
+			owned: receivedPq(factoryMade.hex, factoryAsset),
+			params: { FACTORY_ASSET_ID: factoryAsset },
+			pq: true,
+			spends: [heldAt(factoryMade, 1, "issuance_factory", factoryAsset)],
+		});
+		const offer = await settledPq(offered);
+		const instance = offered.createdInstance?.fields ?? {};
+		const [collateral = "", borrowerNft = "", lenderNft = ""] = [
+			"COLLATERAL_ASSET_ID",
+			"BORROWER_NFT_ASSET_ID",
+			"LENDER_NFT_ASSET_ID",
+		].map((name) => instance[name] ?? "");
+		const borrower = receivedPq(offer.hex, borrowerNft);
+		const pending = [
+			heldAt(offer, 5, "lending_collateral", collateral),
+			heldAt(offer, 3, "lender_nft_script_auth", lenderNft),
+		];
+
+		const accepted = await settledPq(
+			await lending.reviewed("AcceptOffer", { instance, pq: true, spends: pending }),
+		);
+
+		await settledPq(
+			await lending.reviewed("RepayLoan", {
+				instance,
+				owned: borrower,
+				pq: true,
+				spends: [heldAt(accepted, 0, "lending_collateral_active", collateral)],
 			}),
 		);
 	});
