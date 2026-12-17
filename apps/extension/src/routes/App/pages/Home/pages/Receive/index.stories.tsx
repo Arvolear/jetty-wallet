@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { PQ_DAPP_NOTICE } from "@/common/PqDappNotice";
 import { MOCK_ACCOUNT_GROUP, MOCK_ADDRESSES, MOCK_CHAIN } from "@/mocks/world";
 
 import { ReceiveView } from "./components/ReceiveView";
@@ -30,6 +31,7 @@ export const PqLocked: Story = {
 
 		await userEvent.click(canvas.getByRole("tab", { name: "PQ" }));
 		await expect(canvas.getByText("Experimental")).toBeVisible();
+		await expect(canvas.queryByText(PQ_DAPP_NOTICE)).toBeNull();
 		await expect(canvas.getByRole("button", { name: "Copy address" })).toBeDisabled();
 		await userEvent.click(canvas.getByRole("button", { name: "Continue, understanding the risk" }));
 		await expect(args.onRevealPq).toHaveBeenCalled();
@@ -43,6 +45,7 @@ export const PqRevealed: Story = {
 
 		await userEvent.click(canvas.getByRole("tab", { name: "PQ" }));
 		await expect(canvas.getByText(MOCK_ADDRESSES.pq)).toBeVisible();
+		await expect(canvas.getByText(PQ_DAPP_NOTICE)).toBeVisible();
 	},
 };
 

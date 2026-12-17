@@ -8,6 +8,7 @@ import {
 	Refusal,
 	type ReadTxOut,
 	type ReviewDependencies,
+	type ReviewRefusal,
 	reviewManifestAction,
 	type Unblind,
 	type SelectableUtxo,
@@ -26,7 +27,11 @@ import {
 	smplxNetworkOf,
 } from "../../../chains/LiquidChainRecord";
 import { LIQUID_WALLET_RPC_METHODS } from "../../../domain/LiquidRpc";
-import type { LiquidFundingUtxo, LiquidWalletAccount } from "../../backends/LiquidWalletBackend";
+import type {
+	LiquidFundingUtxo,
+	LiquidUtxoSnapshot,
+	LiquidWalletAccount,
+} from "../../backends/LiquidWalletBackend";
 import { accountNameOf, readKnownAssets, transactionReceipt } from "../../confirmationFacts";
 import { resolveDappAccount } from "../../dappAccountScope";
 import { chosenTargetBlocks, readSpeedRates } from "../../feeSpeeds";
@@ -38,6 +43,9 @@ import {
 } from "./ProcessCtConfirmation";
 
 export type LiquidProcessCtContext = LiquidRpcMethodContext;
+
+/** A P2WPKH wallet input on Liquid, about 69 vB, rounded up. */
+const EXTRA_INPUT_VBYTES = 70;
 
 type SpeedReviews = { review: ManifestReview; targetBlocks: number }[];
 
@@ -86,6 +94,11 @@ export type LiquidProcessCtDependencies = {
 		signedFor: SignedHold,
 	) => Promise<void>;
 	readFeeRate: (chain: LiquidChainRecord) => ReadFeeRate;
+	/** The account's PQ coins on the context's chain; none before the PQ address is revealed. */
+	readPqCoins: (
+		context: LiquidProcessCtContext,
+		account: LiquidWalletAccount,
+	) => Promise<LiquidUtxoSnapshot[]>;
 	readTxOut: (chain: LiquidChainRecord) => ReadTxOut;
 	readAddress: (chain: LiquidChainRecord) => Promise<ReadAddress>;
 	resolveAccount: typeof resolveDappAccount;
@@ -235,11 +248,34 @@ export const createProcessLiquidConfidentialTransaction = (
 			const refused = results.find(isRefusal);
 
 			if (refused !== undefined) {
-				throw new WalletRpcInvalidParamsError(
+				const error = new WalletRpcInvalidParamsError(
 					refused.reason,
 					{ reject: refused.reject },
 					WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
 				);
+
+				const covering = await pqCoinsCovering(
+					distinct.flatMap((rate, index) => {
+						const result = results[index]!;
+
+						return isRefusal(result) ? [{ rate, refused: result }] : [];
+					}),
+					account.rawPolicyAssetId,
+					() => dependencies.readPqCoins(context, account),
+				);
+
+				if (covering) {
+					const known = (await readKnownAssets(context, account))[covering.asset];
+
+					error.notice = {
+						asset: { id: covering.asset, ...known },
+						held: covering.held,
+						kind: "pq-coins",
+						missing: covering.missing,
+					};
+				}
+
+				throw error;
 			}
 
 			return rates.map(({ feeRateSatsPerKvb, targetBlocks }) => ({
@@ -290,6 +326,42 @@ function parseRequest(params: unknown): ActionRequest {
 }
 
 /** The wallet's own outputs in one asset, as the review selects from. */
+/**
+ * What the confirmed PQ coins hold of the short asset, and what to send so the action completes,
+ * when the PQ coins cover that. The highest fee rate misses the most, so the amount suits every
+ * speed. An L-BTC shortfall also pays for the extra input the sent coins add to the action.
+ */
+async function pqCoinsCovering(
+	refusals: { rate: number; refused: ReviewRefusal }[],
+	rawPolicyAssetId: string,
+	readPqCoins: () => Promise<LiquidUtxoSnapshot[]>,
+): Promise<{ asset: string; held: string; missing: string } | undefined> {
+	const worst = refusals
+		.filter(({ refused }) => refused.shortfall !== undefined)
+		.toSorted((a, b) => b.rate - a.rate)[0];
+	const shortfall = worst?.refused.shortfall;
+
+	if (!worst || !shortfall) return undefined;
+
+	const extraInputFee =
+		shortfall.asset === rawPolicyAssetId.toLowerCase()
+			? BigInt(Math.ceil((EXTRA_INPUT_VBYTES * worst.rate) / 1000))
+			: 0n;
+	const missing = shortfall.missingSats + extraInputFee;
+
+	try {
+		const held = (await readPqCoins())
+			.filter((coin) => coin.rawAssetId === shortfall.asset && coin.height !== null)
+			.reduce((sum, coin) => sum + BigInt(coin.amountSats), 0n);
+
+		return held >= missing
+			? { asset: shortfall.asset, held: held.toString(), missing: missing.toString() }
+			: undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 function fundable(
 	context: LiquidProcessCtContext,
 	account: LiquidWalletAccount,

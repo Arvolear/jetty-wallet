@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { PQ_DAPP_NOTICE } from "@/common/PqDappNotice";
 import { liquidExplorerTxUrl } from "@/core/chains/liquid/presentation/liquidExplorerTxUrl";
 import { MOCK_CHAIN, MOCK_LBTC, MOCK_LBTC_ID } from "@/mocks/world";
 
@@ -71,5 +72,29 @@ export const Failed: Story = {
 
 		await expect(canvas.getByText("The request failed")).toBeVisible();
 		await expect(canvas.getByRole("button", { name: "Close" })).toBeVisible();
+		await expect(canvas.queryByText(PQ_DAPP_NOTICE)).toBeNull();
+	},
+};
+
+export const FailedShortOfRegularCoins: Story = {
+	render: (args) => (
+		<ConfirmationFailure
+			message={`This account holds 400000 of the 5000180 needed sats to perform the action and pay its fee.`}
+			notice={{
+				asset: { decimals: 8, id: MOCK_LBTC_ID, ticker: MOCK_LBTC.symbol },
+				held: "15000000",
+				kind: "pq-coins",
+				missing: "4600180",
+			}}
+			origin={args.origin}
+			onClose={args.onDone}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		await expect(
+			within(canvasElement).getByText(
+				"The PQ address holds 0.15 L-BTC, but the dapp can't see PQ coins yet. To complete the request, send 0.0460018 L-BTC to a regular address.",
+			),
+		).toBeVisible();
 	},
 };

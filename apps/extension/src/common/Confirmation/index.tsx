@@ -137,7 +137,12 @@ function ConfirmationView({
 		return "receipt" in outcome ? (
 			<TransactionReceipt receipt={outcome.receipt} origin={origin} onDone={onDone} />
 		) : (
-			<ConfirmationFailure message={outcome.error} origin={origin} onClose={onDone} />
+			<ConfirmationFailure
+				message={outcome.error}
+				notice={outcome.notice}
+				origin={origin}
+				onClose={onDone}
+			/>
 		);
 	}
 

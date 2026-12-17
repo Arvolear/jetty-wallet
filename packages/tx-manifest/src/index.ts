@@ -17,6 +17,7 @@ export {
 	type PlannedInput,
 	type ReadAddress,
 	type ReviewDependencies,
+	type ReviewRefusal,
 	type ReviewedProgramInput,
 	type TransactionDraft,
 	type TypedWitness,
@@ -25,7 +26,7 @@ export {
 	reviewManifestAction,
 } from "./review";
 export type { ProgramAbi } from "./programs/program";
-export { type RejectToken, Refusal } from "./refusal";
+export { type RejectToken, Refusal, type Shortfall } from "./refusal";
 
 export {
 	type IntentPart,

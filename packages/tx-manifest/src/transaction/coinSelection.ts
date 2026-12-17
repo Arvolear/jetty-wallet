@@ -36,7 +36,7 @@ export function selectCoins(available: SelectableUtxo[], needed: bigint): CoinSe
 
 	if (totalSats < needed) {
 		throw new Refusal(
-			`This account holds ${totalSats} of the ${needed} needed to perform the action and pay its fee.`,
+			`This account holds ${totalSats} of the ${needed} needed sats to perform the action and pay its fee.`,
 			"shortfall",
 		);
 	}

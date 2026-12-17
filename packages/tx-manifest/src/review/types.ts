@@ -3,7 +3,7 @@ import type { ConfirmationModel } from "../confirmation";
 import type { CreatedInstance } from "../programs/instance";
 import type { CompileProgram, ProgramAbiOf, ProgramDerivation } from "../programs/program";
 import type { ScriptHashOf } from "../programs/programHash";
-import type { RejectToken } from "../refusal";
+import type { RejectToken, Shortfall } from "../refusal";
 import type { AssetHoldings } from "../transaction/assetFunding";
 import type { BlindingWord } from "../transaction/blinding";
 import type { BlindingFactors } from "../transaction/blindingFactors";
@@ -103,7 +103,12 @@ export type ManifestReview = TransactionDraft & {
 	selected: SelectableUtxo[];
 };
 
-export type ReviewRefusal = { reason: string; refused: true; reject: RejectToken };
+export type ReviewRefusal = {
+	reason: string;
+	refused: true;
+	reject: RejectToken;
+	shortfall?: Shortfall;
+};
 
 export type ReviewManifestActionResult = ManifestReview | ReviewRefusal;
 

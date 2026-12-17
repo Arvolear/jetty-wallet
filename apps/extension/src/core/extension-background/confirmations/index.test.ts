@@ -1,5 +1,6 @@
 import { expect, mock, test } from "bun:test";
 
+import { WalletRpcInvalidParamsError } from "@/core/wallet-rpc/errors";
 import { sleep } from "@/helpers/promise";
 
 mock.module("@/helpers/background", () => ({
@@ -87,4 +88,34 @@ test("a review that never comes back can still be cancelled, and the next approv
 
 	answer("popup", id);
 	expect(await next).toEqual({ approved: true });
+});
+
+test("a review that fails shows its message with the wallet-only notice", async () => {
+	const shown = Promise.withResolvers<unknown>();
+	const bus = {
+		onMessage: () => () => {},
+		sendMessage: (key: string, data: { data: unknown }) => {
+			if (key === "showOutcome") shown.resolve(data.data);
+
+			return new Promise(() => {});
+		},
+	};
+	const confirmations = createConfirmationResponder(bus as never, {
+		isUnlocked: async () => true,
+		noteActivity: () => {},
+		onUnlocked: () => {},
+	});
+	const failure = new WalletRpcInvalidParamsError("Too little L-BTC.");
+
+	const notice = {
+		asset: { id: "aa".repeat(32) },
+		held: "15000000",
+		kind: "pq-coins" as const,
+		missing: "4600180",
+	};
+
+	failure.notice = notice;
+	confirmations.confirm(Promise.reject(failure)).catch(() => undefined);
+
+	expect(await shown.promise).toEqual({ error: "Too little L-BTC.", notice });
 });

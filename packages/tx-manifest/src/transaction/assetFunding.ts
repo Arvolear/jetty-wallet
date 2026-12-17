@@ -41,10 +41,7 @@ export function fundAssets(entries: AssetEntry[], context: AssetFundingContext):
 			const pool = context
 				.holdings(entry.asset)
 				.filter((utxo) => !committed.has(outpointKey(utxo)));
-			const selection = Refusal.amend(
-				() => selectCoins(pool, outstanding),
-				(reason) => (isPolicy ? reason : shortOf(entry.asset, outstanding, pool)),
-			);
+			const selection = selectOrShort(pool, outstanding, entry.asset, isPolicy);
 
 			selected = [...reserved, ...selection.selected];
 			total = brought + selection.totalSats;
@@ -74,8 +71,26 @@ export function fundAssets(entries: AssetEntry[], context: AssetFundingContext):
 	return funded;
 }
 
-function shortOf(asset: string, needed: bigint, pool: SelectableUtxo[]): string {
-	const usable = byOutpoint(pool).reduce((sum, utxo) => sum + toSats(utxo), 0n);
+function selectOrShort(
+	pool: SelectableUtxo[],
+	outstanding: bigint,
+	asset: string,
+	isPolicy: boolean,
+): ReturnType<typeof selectCoins> {
+	try {
+		return selectCoins(pool, outstanding);
+	} catch (error) {
+		if (!(error instanceof Refusal)) throw error;
 
-	return `This action pays ${needed} of ${asset}, and this account holds ${usable} of that asset.`;
+		const held = byOutpoint(pool).reduce((sum, utxo) => sum + toSats(utxo), 0n);
+
+		throw new Refusal(isPolicy ? error.reason : shortOf(asset, outstanding, held), error.reject, {
+			asset,
+			missingSats: outstanding - held,
+		});
+	}
+}
+
+function shortOf(asset: string, needed: bigint, held: bigint): string {
+	return `This action pays ${needed} of ${asset}, and this account holds ${held} of that asset.`;
 }

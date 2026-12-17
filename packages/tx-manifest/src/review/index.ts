@@ -38,7 +38,12 @@ export async function reviewManifestAction(
 		});
 	} catch (error) {
 		if (error instanceof Refusal) {
-			return { reason: error.reason, refused: true, reject: error.reject };
+			return {
+				reason: error.reason,
+				refused: true,
+				reject: error.reject,
+				...(error.shortfall && { shortfall: error.shortfall }),
+			};
 		}
 
 		throw error;

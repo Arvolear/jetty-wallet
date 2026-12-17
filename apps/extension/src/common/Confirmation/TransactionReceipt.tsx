@@ -1,6 +1,8 @@
 import { LinkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { PqDappNotice } from "@/common/PqDappNotice";
+import type { WalletNotice } from "@/core/wallet-rpc/errors";
 import { hostOf } from "@/helpers/formatters";
 import { UiButton } from "@/ui/UiButton/base";
 import { UiCopyCard } from "@/ui/UiCopyButton";
@@ -114,10 +116,12 @@ export function TransactionReceipt({
 
 export function ConfirmationFailure({
 	message,
+	notice,
 	origin,
 	onClose,
 }: {
 	message: string;
+	notice?: WalletNotice;
 	origin?: string;
 	onClose: () => void;
 }) {
@@ -131,6 +135,17 @@ export function ConfirmationFailure({
 					Close
 				</UiButton>
 			}
-		/>
+		>
+			{notice?.kind === "pq-coins" ? <PqDappNotice shortOf={shownShortfall(notice)} /> : null}
+		</ConfirmationLayout>
 	);
+}
+
+function shownShortfall({ asset, held, missing }: WalletNotice) {
+	const shown = new ShownAsset(asset.id, asset.ticker, asset.decimals);
+
+	return {
+		held: shown.amountWithLabel(BigInt(held)),
+		missing: shown.amountWithLabel(BigInt(missing)),
+	};
 }

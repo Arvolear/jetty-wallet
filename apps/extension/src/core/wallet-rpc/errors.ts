@@ -59,9 +59,21 @@ export type WalletRpcErrorData = {
 	[key: string]: unknown;
 };
 
+/** Shown with the failure in the wallet only; the transport never sends a notice to the dapp. */
+export type WalletNotice = {
+	kind: "pq-coins";
+	/** The asset the action falls short in. */
+	asset: { decimals?: number; id: string; ticker?: string };
+	/** What the PQ address holds of the asset, in base units. */
+	held: string;
+	/** What the action still needs of the asset, in base units. */
+	missing: string;
+};
+
 export class WalletRpcError extends Error {
 	readonly code: WalletRpcErrorCode;
 	readonly data: WalletRpcErrorData;
+	notice?: WalletNotice;
 
 	constructor(
 		code: WalletRpcErrorCode,

@@ -1,6 +1,7 @@
 import { AsyncQueuer, Debouncer } from "@tanstack/pacer";
 
 import { UNLOCK_CONFIRMATION } from "@/core/secure-vault/application/wallet-vault/unlockConfirmation";
+import { WalletRpcError } from "@/core/wallet-rpc/errors";
 import type {
 	ConfirmationCompletion,
 	ConfirmationDecision,
@@ -89,7 +90,7 @@ export function createConfirmationResponder(
 				request = await Promise.race([entry.request, entry.decision.then(() => undefined)]);
 			} catch (error) {
 				entry.fail(error);
-				show({ error: messageOf(error) });
+				show(failureOf(error));
 
 				return;
 			}
@@ -202,6 +203,12 @@ export function createConfirmationResponder(
 			await unlock.decision.catch(() => undefined);
 		},
 	};
+}
+
+function failureOf(error: unknown): ConfirmationOutcome {
+	const notice = error instanceof WalletRpcError ? error.notice : undefined;
+
+	return { error: messageOf(error), ...(notice && { notice }) };
 }
 
 function messageOf(error: unknown): string {

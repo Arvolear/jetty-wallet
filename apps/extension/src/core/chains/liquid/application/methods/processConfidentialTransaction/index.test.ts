@@ -296,6 +296,7 @@ function dependencies(
 			elements: smplxSubstitute(log),
 		})) as unknown as typeof loadSmplxWasm),
 		readFeeRate: () => async () => 1000,
+		readPqCoins: async () => [],
 		readTxOut: () => async () => ({
 			amountSats: "50000",
 			rawAssetId: POLICY_ASSET,
@@ -377,7 +378,7 @@ async function run(
 async function failing(
 	request: unknown,
 	options: Parameters<typeof run>[1] = {},
-): Promise<{ data: unknown; log: Journal; message: string }> {
+): Promise<{ data: unknown; log: Journal; message: string; notice?: unknown }> {
 	const log = journal();
 	const method = createProcessLiquidConfidentialTransaction(
 		dependencies(log, options.dependencies),
@@ -386,9 +387,9 @@ async function failing(
 	try {
 		await method(request, context(log, options.context));
 	} catch (error) {
-		const thrown = error as { data?: unknown; message: string };
+		const thrown = error as { data?: unknown; message: string; notice?: unknown };
 
-		return { data: thrown.data, log, message: thrown.message };
+		return { data: thrown.data, log, message: thrown.message, notice: thrown.notice };
 	}
 
 	throw new Error("The method was expected to refuse and did not.");
@@ -639,6 +640,47 @@ describe("what it refuses, and how", () => {
 		const { log } = await failing({ ...receiveRequest(), state: { utxos: [] } });
 
 		expect(log.steps).not.toContain("confirm");
+	});
+});
+
+describe("a shortfall next to PQ coins", () => {
+	const pqCoins = (amountSats: string) => async () => [
+		{
+			address: "tex1p_pq",
+			amountSats,
+			confidential: false,
+			height: 1,
+			lock: "pq" as const,
+			rawAssetId: POLICY_ASSET,
+			scriptPubKey: `5120${"77".repeat(32)}`,
+			txid: "77".repeat(32),
+			txOut: "00",
+			vout: 0,
+		},
+	];
+	const tooMuch = { ...payRequest(), params: { amount_sat: 5_000_000, pubkey: PUBKEY } };
+
+	test("asks for the missing L-BTC plus one more input's fee, outside the error data", async () => {
+		const { data, message, notice } = await failing(tooMuch, {
+			dependencies: { readPqCoins: pqCoins("10000000") },
+		});
+		const [, holds, needed] = /holds (\d+) of the (\d+) needed/.exec(message)!;
+		const extraInputFee = 70n;
+
+		expect(notice).toEqual({
+			asset: { decimals: 8, id: POLICY_ASSET, ticker: "L-BTC" },
+			held: "10000000",
+			kind: "pq-coins",
+			missing: (BigInt(needed!) - BigInt(holds!) + extraInputFee).toString(),
+		});
+		expect(data).toMatchObject({ reject: "shortfall" });
+		expect(JSON.stringify(data)).not.toContain("pq");
+	});
+
+	test("carries no notice when PQ coins would not cover the amount", async () => {
+		const { notice } = await failing(tooMuch, { dependencies: { readPqCoins: pqCoins("1000") } });
+
+		expect(notice).toBeUndefined();
 	});
 });
 

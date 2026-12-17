@@ -8,6 +8,7 @@ import { type ReactNode, useState } from "react";
 import QRCode from "react-qr-code";
 
 import { Page } from "@/common/Page";
+import { PqDappNotice } from "@/common/PqDappNotice";
 import { SEGMENTED_LIST, SEGMENTED_TAB } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
@@ -108,7 +109,8 @@ function PqCode({ onReveal, pq }: { onReveal: () => void; pq: PqReceive }) {
 			<div className="absolute inset-x-0 top-0 flex h-[200px] flex-col items-center justify-center gap-3 px-4">
 				<p className="text-lg font-medium">Experimental</p>
 				<p className="text-balance opacity-70">
-					PQ addresses run on unaudited research code. Send only small amounts.
+					PQ addresses run on unaudited research code and are not fully quantum-safe yet, since
+					taproot still allows key path spends. Send only small amounts.
 				</p>
 				<UiButton className={SMALL_PILL} onClick={onReveal} type="button" variant="outline">
 					Continue, understanding the risk
@@ -173,7 +175,12 @@ export function ReceiveView({
 		<UiTooltipProvider>
 			<Page
 				back={{ label: "Back", to: "/app" }}
-				footer={<CopyAddress address={addresses[tab]} />}
+				footer={
+					<div className="flex flex-col gap-3">
+						{tab === PQ_TAB && pq.status === "ready" ? <PqDappNotice /> : null}
+						<CopyAddress address={addresses[tab]} />
+					</div>
+				}
 				title="Receive"
 			>
 				<div className="flex flex-col items-center gap-4 px-6 pb-6 text-center text-sm">
