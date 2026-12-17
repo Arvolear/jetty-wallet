@@ -8,6 +8,14 @@ import { Wallet } from "./wallet";
 
 const EXTENSION_DIR = path.resolve(import.meta.dirname, "../apps/extension/dist");
 
+// A new profile starts on Liquid mainnet and syncs the public backends, whose rate limits
+// stall the wallet. Unresolvable hosts make those syncs fail at once instead.
+const PUBLIC_LIQUID_HOSTS = [
+	"blockstream.info",
+	"*.blockstream.info",
+	"waterfalls.liquidwebwallet.org",
+];
+
 export const test = base.extend<{
 	context: BrowserContext;
 	dapp: Dapp;
@@ -49,7 +57,11 @@ async function launchProfile(): Promise<BrowserContext> {
 	}
 
 	const context = await chromium.launchPersistentContext("", {
-		args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`],
+		args: [
+			`--disable-extensions-except=${EXTENSION_DIR}`,
+			`--load-extension=${EXTENSION_DIR}`,
+			`--host-resolver-rules=${PUBLIC_LIQUID_HOSTS.map((host) => `MAP ${host} ~NOTFOUND`).join(", ")}`,
+		],
 		channel: "chromium",
 	});
 
