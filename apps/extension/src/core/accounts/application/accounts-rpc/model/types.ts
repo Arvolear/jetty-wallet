@@ -49,11 +49,17 @@ export type HeldTransaction = {
 	txid: string;
 };
 
+/** Which coins a send spends: the descriptor wallet's, or the PQ address's. */
+export type SendSource = "descriptor" | "pq";
+
 export type ReceiveAddress = {
 	address: string;
 	index: number;
 	explicit: string;
+	pqRiskAccepted: boolean;
 };
+
+export type PqAddress = { address: string };
 
 export type TransferFee = {
 	feeRateSatsPerKvb: number;
@@ -69,14 +75,14 @@ export type TransferQuote = TransferFee & {
 export type SendTransferInput = {
 	amount: string;
 	fee?: TransferFee;
-	from?: "descriptor" | "pq";
+	from?: SendSource;
 	rawAssetId?: string;
 	recipientAddress: string;
 	sendAll?: boolean;
 };
 
 export type EstimateMaxSendInput = {
-	from?: "descriptor" | "pq";
+	from?: SendSource;
 	rawAssetId?: string;
 	recipientAddress: string;
 };
@@ -112,6 +118,7 @@ export type PortfolioUtxo = {
 	address: string;
 	amountSats: string;
 	confidential: boolean;
+	lock: "descriptor" | "pq";
 	rawAssetId: string;
 	scriptPubKey: string;
 	spendable: boolean;

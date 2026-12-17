@@ -5,6 +5,7 @@ import type {
 	GetActivityInput,
 	HeldTransaction,
 	PortfolioSnapshot,
+	PqAddress,
 	ReceiveAddress,
 	SendTransferInput,
 	SendTransferResult,
@@ -33,6 +34,7 @@ export type CreateInternalRpcHandlersInput = {
 	purgeAccountPortfolio: (accountGroupId: string) => Promise<void>;
 	refreshPortfolio: () => Promise<PortfolioSnapshot>;
 	releaseHeldTransaction: (txid: string) => Promise<void>;
+	revealPqAddress: () => Promise<PqAddress>;
 	sendTransfer: (input: SendTransferInput) => Promise<SendTransferResult>;
 };
 
@@ -48,6 +50,7 @@ export function createInternalRpcHandlers({
 	purgeAccountPortfolio,
 	refreshPortfolio,
 	releaseHeldTransaction,
+	revealPqAddress,
 	sendTransfer,
 }: CreateInternalRpcHandlersInput): RequestHandlerMap {
 	return {
@@ -80,6 +83,7 @@ export function createInternalRpcHandlers({
 			purgeAccountPortfolio,
 			refreshPortfolio,
 			releaseHeldTransaction,
+			revealPqAddress,
 			sendTransfer,
 		}),
 	};

@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import type { TransferQuote } from "@/core/accounts/application/accounts-rpc/model/types";
 
-import { AssetsGroup, ConfirmationDetails } from "./ConfirmationDetails";
+import { AssetsGroup, ConfirmationDetails, DetailsRow } from "./ConfirmationDetails";
 import { ConfirmationActions, ConfirmationLayout } from "./ConfirmationLayout";
 import { AmountRow, ConfirmationNote, ConfirmationSection, TextBlock } from "./ConfirmationParts";
 import { DEFAULT_TARGET_BLOCKS, FeeSpeedPicker } from "./FeeSpeedPicker";
@@ -51,6 +51,8 @@ export function SendReview({
 		review.quotes.at(-1)!;
 	const amount = BigInt(quote.amount);
 	const fee = BigInt(quote.feeSats);
+	const pqSigning = quote.pqSigning ?? [];
+	const sendingLabel = pqSigning.length > 0 ? "Signing…" : "Sending…";
 
 	return (
 		<ConfirmationLayout
@@ -65,7 +67,7 @@ export function SendReview({
 				<ConfirmationActions
 					signer={signer}
 					rejectLabel={rejectLabel}
-					confirmLabel={isSending ? "Sending…" : "Send"}
+					confirmLabel={isSending ? sendingLabel : "Send"}
 					busy={isSending}
 					onReject={onReject}
 					onConfirm={() => onConfirm(quote)}
@@ -94,6 +96,15 @@ export function SendReview({
 					This address is explicit. Anyone can see the amount and asset of this transfer on the
 					Liquid network.
 				</ConfirmationNote>
+			)}
+			{pqSigning.length > 0 && (
+				<ConfirmationSection title="PQ inputs">
+					{pqSigning
+						.map((signing, index) => ({ position: index + 1, signing }))
+						.map(({ position, signing }) => (
+							<DetailsRow key={position} index={position} label={`PQ, ${signing}`} />
+						))}
+				</ConfirmationSection>
 			)}
 			<FeeSpeedPicker value={targetBlocks} fees={review.quotes} onChange={setTargetBlocks} />
 			<ConfirmationDetails>

@@ -23,7 +23,7 @@ type SendFormProps = {
 	onContinue: () => void;
 	onMax: () => void;
 	onRecipientChange: (value: string) => void;
-	onSelectAsset: (rawAssetId: string) => void;
+	onSelectAsset: (key: string) => void;
 	recipient: string;
 	selectedAsset: SendableAsset | null;
 };

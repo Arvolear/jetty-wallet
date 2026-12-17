@@ -12,6 +12,7 @@ import type {
 	HeldTransaction,
 	ImportAccountInput,
 	PortfolioSnapshot,
+	PqAddress,
 	ReceiveAddress,
 	RemoveAccountInput,
 	RemoveWalletInput,
@@ -47,6 +48,7 @@ export type AccountsRuntimeDeps = {
 	releaseHeldTransaction: (txid: string) => Promise<void>;
 	estimateMaxSend: (input: EstimateMaxSendInput) => Promise<EstimateMaxSendResult>;
 	refreshPortfolio: () => Promise<PortfolioSnapshot>;
+	revealPqAddress: () => Promise<PqAddress>;
 	sendTransfer: (input: SendTransferInput) => Promise<SendTransferResult>;
 	purgeAccountPortfolio: (accountGroupId: string) => Promise<void>;
 };
@@ -221,6 +223,7 @@ export function createAccountsInternalHandlers(deps: AccountsRuntimeDeps): Reque
 			return { phrase: secret.value };
 		},
 		[accountsRpc.methods.getReceiveAddress]: () => deps.getReceiveAddress(),
+		[accountsRpc.methods.revealPqAddress]: () => deps.revealPqAddress(),
 		[accountsRpc.methods.getPortfolio]: () => deps.getPortfolio(),
 		[accountsRpc.methods.refreshPortfolio]: () => deps.refreshPortfolio(),
 		[accountsRpc.methods.listHeldTransactions]: () => deps.listHeldTransactions(),

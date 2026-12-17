@@ -14,6 +14,7 @@ export const accountsRpc = {
 		removeAccount: "accounts.removeAccount",
 		removeWallet: "accounts.removeWallet",
 		rename: "accounts.rename",
+		revealPqAddress: "accounts.revealPqAddress",
 		revealRecoveryPhrase: "accounts.revealRecoveryPhrase",
 		sendTransfer: "accounts.sendTransfer",
 		setSelected: "accounts.setSelected",

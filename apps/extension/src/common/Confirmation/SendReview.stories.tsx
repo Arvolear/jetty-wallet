@@ -132,3 +132,29 @@ export const QuietNetwork: Story = {
 		await expect(canvas.getAllByText("~ 1 min")).toHaveLength(3);
 	},
 };
+
+export const PqInputs: Story = {
+	args: {
+		isSending: true,
+		review: {
+			quotes: [
+				{
+					amount: "250000",
+					feeRateSatsPerKvb: 100,
+					feeSats: "1135",
+					pqSigning: ["stateful", "stateless"],
+					targetBlocks: 1,
+				},
+			],
+			recipientAddress: CONFIDENTIAL,
+			recipientConfidential: true,
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(canvas.getByText("PQ, stateful")).toBeVisible();
+		await expect(canvas.getByText("PQ, stateless")).toBeVisible();
+		await expect(canvas.getByRole("button", { name: "Signing…" })).toBeDisabled();
+	},
+};

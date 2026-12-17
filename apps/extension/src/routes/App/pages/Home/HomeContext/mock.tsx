@@ -46,6 +46,7 @@ const PORTFOLIO: Portfolio = {
 	isSyncing: false,
 	syncedAt: Date.now() - 120_000,
 	native: { amount: 245_000_000n, decimals: 8, symbol: "L-BTC" },
+	pqHoldings: { [MOCK_LBTC_ID]: 15_000_000n },
 	tokens: [
 		{
 			amount: 245_000_000n,
