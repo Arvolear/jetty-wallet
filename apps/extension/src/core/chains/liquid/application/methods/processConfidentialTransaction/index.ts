@@ -31,7 +31,7 @@ import {
 import {
 	LIQUID_WALLET_RPC_METHODS,
 	type LiquidPqSigning,
-	type LiquidSpendFrom,
+	type LiquidCoinLock,
 } from "../../../domain/LiquidRpc";
 import type {
 	LiquidFundingUtxo,
@@ -66,7 +66,6 @@ type SpeedReviews = {
 	targetBlocks: number;
 }[];
 
-/** `pqWallet` is the PQ wallet the PQ side was reviewed with. */
 type ProcessCtReview = { pqWallet?: LiquidPqDraftWallet; speeds: SpeedReviews };
 
 /** Signs a PQ input's sighash; a stateful signature takes the next leaf. */
@@ -74,7 +73,6 @@ export type LiquidPqSign = (stateful: boolean, sighashHex: string) => Promise<Ui
 
 type SignedTransaction = { feeSats: bigint; hex: string; txid: string };
 
-/** The PQ wallet as a draft spends from: its key and how many inputs still sign stateful. */
 export type LiquidPqDraftWallet = { publicKey: string; statefulLeaves: number };
 
 /** What a dapp review may spend from the PQ address: confirmed coins no pending PQ spend holds. */
@@ -116,7 +114,6 @@ export type LiquidContractTools = {
 		review: ManifestReview,
 		signingDerivationPath: string,
 	) => SignedTransaction;
-	/** Signs a review of the PQ side: each PQ input with `sign`, program inputs as the manifest says. */
 	signPq: (
 		mnemonic: string,
 		review: ManifestReview,
@@ -131,14 +128,14 @@ export type LiquidProcessCtDependencies = {
 		account: LiquidWalletAccount,
 		txHex: string,
 		note: TransactionNote,
-		from: LiquidSpendFrom,
+		from: LiquidCoinLock,
 	) => Promise<string>;
 	contractTools: (network: string) => Promise<LiquidContractTools>;
 	rememberTransaction: (
 		account: LiquidWalletAccount,
 		txHex: string,
 		signedFor: SignedHold,
-		from: LiquidSpendFrom,
+		from: LiquidCoinLock,
 	) => Promise<void>;
 	readFeeRate: (chain: LiquidChainRecord) => ReadFeeRate;
 	/** The account's PQ wallet on the context's chain; none before the PQ address is revealed. */
@@ -371,7 +368,7 @@ export const createProcessLiquidConfidentialTransaction = (
 	);
 
 /** The confirmation's `from` picks the side; anything but "pq" is the regular wallet. */
-function chosenFrom(choice: unknown): LiquidSpendFrom {
+function chosenFrom(choice: unknown): LiquidCoinLock {
 	return typeof choice === "object" &&
 		choice !== null &&
 		(choice as { from?: unknown }).from === "pq"
@@ -382,7 +379,7 @@ function chosenFrom(choice: unknown): LiquidSpendFrom {
 function chosenReview(
 	{ pqWallet, speeds }: ProcessCtReview,
 	targetBlocks: number,
-	from: LiquidSpendFrom,
+	from: LiquidCoinLock,
 ): { pqWallet?: LiquidPqDraftWallet; review: ManifestReview } {
 	const speed = speeds.find((reviewed) => reviewed.targetBlocks === targetBlocks)!;
 	const outcome = from === "pq" ? speed.pq : speed.regular;
@@ -406,7 +403,6 @@ function chosenReview(
 	return { ...(from === "pq" && { pqWallet }), review: outcome };
 }
 
-/** The sides that build the action; a side that cannot is left out. */
 function shownSides({
 	pqWallet,
 	speeds,
@@ -435,7 +431,6 @@ function shownSpeeds(
 	});
 }
 
-/** The shortfall in the asset's own units, as the wallet shows it. */
 function shortfallSentence(
 	{ asset, heldSats, neededSats }: Shortfall,
 	rawPolicyAssetId: string,
@@ -502,11 +497,7 @@ function parseRequest(params: unknown): ActionRequest {
 	return parsed.request;
 }
 
-/**
- * What the confirmed PQ coins hold of the short asset, and what to send so the action completes,
- * when the PQ coins cover that. The highest fee rate misses the most, so the amount suits every
- * speed. An L-BTC shortfall also pays for the extra input the sent coins add to the action.
- */
+/** Sized at the highest fee rate, so the amount suits every speed, plus the input the sent coins add. */
 function pqCoinsCovering(
 	refusals: { rate: number; refused: ReviewRefusal }[],
 	rawPolicyAssetId: string,
@@ -534,7 +525,6 @@ function pqCoinsCovering(
 		: undefined;
 }
 
-/** The PQ address as a review's wallet: no Schnorr key, and every output stays explicit. */
 function pqReviewWallet(pq: LiquidPqReviewWallet): ReviewDependencies["wallet"] {
 	return {
 		address: pq.address,
@@ -553,7 +543,6 @@ function pqReviewWallet(pq: LiquidPqReviewWallet): ReviewDependencies["wallet"] 
 	};
 }
 
-/** The wallet's own outputs in one asset, as the review selects from. */
 function fundable(
 	context: LiquidProcessCtContext,
 	account: LiquidWalletAccount,
@@ -566,7 +555,6 @@ function fundable(
 
 	const selectable: SelectableUtxo[] = [];
 
-	// Unconfirmed coins are spendable too, as in the regular send.
 	for (const { blindingSecrets, derivationPath, scriptPubKey, ...utxo } of held) {
 		const candidate: SelectableUtxo = { ...utxo, scriptPubKeyHex: scriptPubKey };
 

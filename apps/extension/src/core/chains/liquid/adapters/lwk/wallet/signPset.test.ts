@@ -32,7 +32,6 @@ async function exerciseSigning() {
 	mock.module("../../../application/transactionLabels", () => ({
 		transactionLabels: { record: async () => {} },
 	}));
-	// Module-loading boundary: install the isolated WASM loader before importing consumers.
 	const { blindAndInspectPset, signPset } = await import("./signPset");
 	const root = new URL("../../../../../../../../../", import.meta.url);
 	const fixtureDirectory = new URL("lwk/lwk_wasm/test_data/update_with_mnemonic/", root);

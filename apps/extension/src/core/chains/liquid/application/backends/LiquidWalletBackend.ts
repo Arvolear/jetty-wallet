@@ -22,6 +22,7 @@ import type {
 	LiquidTransferReview,
 	LiquidUTXO,
 	LiquidWalletDescriptorEntry,
+	LiquidCoinLock,
 } from "../../domain/LiquidRpc";
 import type {
 	LiquidSignMessageResult,
@@ -62,7 +63,6 @@ export type LiquidActivityEntry = {
 	/** Signed: what the transaction added to or took from this account, per asset. */
 	changes: { amountSats: string; rawAssetId: string }[];
 	feeSats: string;
-	/** The transaction moved PQ coins. */
 	pq: boolean;
 	timestamp: number | null;
 	txid: string;
@@ -92,15 +92,12 @@ export type LiquidBlindingSecrets = {
 
 export type LiquidPqScript = ShrincsScript;
 
-export type LiquidCoinLock = "descriptor" | "pq";
-
 export type LiquidUtxoSnapshot = {
 	address: string;
 	amountSats: string;
 	blindingSecrets?: LiquidBlindingSecrets;
 	confidential: boolean;
 	derivationPath?: string;
-	/** The block the output confirmed in; null while unconfirmed. */
 	height: number | null;
 	lock: LiquidCoinLock;
 	rawAssetId: string;

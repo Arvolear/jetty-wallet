@@ -14,10 +14,9 @@ import { sentTransactions } from "../lwk/wallet/sentTransactions";
 import { withAccountMnemonic } from "../lwk/wallet/withAccountMnemonic";
 import { readPqScript } from "./revealPqAddress";
 
-/** The PQ coins a pending PQ transaction leaves, and the stateful leaves the account has left. */
-export type PqHoldings = { coins: LiquidUtxoSnapshot[]; statefulLeaves: number };
+type PqHoldings = { coins: LiquidUtxoSnapshot[]; statefulLeaves: number };
 
-/** What a dapp review may spend from the account's PQ address; none before the reveal. */
+/** None before the PQ address is revealed. */
 export async function readPqReviewWallet(
 	input: ResolveLiquidWalletAccountInput,
 ): Promise<LiquidPqReviewWallet | undefined> {
@@ -33,13 +32,14 @@ export async function readPqReviewWallet(
 
 	return {
 		address: pq.address,
-		coins: coins.filter((coin) => coin.height !== null),
+		coins,
 		publicKey: pq.publicKey,
 		scriptPubKey: pq.scriptPubKey,
 		statefulLeaves,
 	};
 }
 
+/** Confirmed PQ coins that no pending PQ spend holds, and the stateful leaves the account has left. */
 export async function readPqHoldings(
 	input: ResolveLiquidWalletAccountInput,
 	pq: LiquidPqScript,
@@ -55,7 +55,9 @@ export async function readPqHoldings(
 	const stateful = input.keySourceId && shrincs?.statefulKeySources.includes(input.keySourceId);
 
 	return {
-		coins: readPqWallet(pq, [...transactions, ...held]).utxos,
+		coins: readPqWallet(pq, [...transactions, ...held]).utxos.filter(
+			(coin) => coin.height !== null,
+		),
 		statefulLeaves: stateful ? Math.max(0, STATEFUL_LEAVES - nextLeaf) : 0,
 	};
 }

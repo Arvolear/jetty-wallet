@@ -9,7 +9,6 @@ import { withAccountMnemonic } from "../lwk/wallet/withAccountMnemonic";
 import { loadShrincsTools } from "./loadShrincsTools";
 import { deriveShrincsScript } from "./shrincsScript";
 
-/** The account's PQ script on the chain, once its PQ address was revealed there. */
 export function readPqScript(input: ResolveLiquidWalletAccountInput): LiquidPqScript | undefined {
 	return input.accountGroupId
 		? input.keyManagerState.shrincs?.scripts[input.accountGroupId]?.[input.chain.id]

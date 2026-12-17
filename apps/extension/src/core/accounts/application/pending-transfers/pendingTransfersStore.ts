@@ -5,7 +5,6 @@ import { logger } from "@/core/logger";
 export type PendingTransfer = {
 	amountSats: string;
 	createdAt: number;
-	/** Paid from PQ coins. */
 	pq: boolean;
 	rawAssetId: string;
 	txid: string;

@@ -29,7 +29,6 @@ type SignerExports = {
  * 48 bytes, messages are 32-byte sighashes, and nothing is kept between calls.
  */
 export class ShrincsSigner {
-	/** Instantiates `@jetty/shrincs/shrincs.wasm`, given as bytes or a compiled module. */
 	static async load(wasm: BufferSource | WebAssembly.Module): Promise<ShrincsSigner> {
 		const module = wasm instanceof WebAssembly.Module ? wasm : await WebAssembly.compile(wasm);
 		let memory: WebAssembly.Memory | undefined;
@@ -84,7 +83,6 @@ export class ShrincsSigner {
 		});
 	}
 
-	/** Signs stateless, hedged with `optRand` or deterministic without. */
 	signStateless(seed: Uint8Array, sighash: Uint8Array, optRand?: Uint8Array): Uint8Array {
 		return this.call("stateless signing", seed, (pointer) => {
 			this.write(pointer + MESSAGE_OFFSET, sighash, MESSAGE_BYTES, "sighash");

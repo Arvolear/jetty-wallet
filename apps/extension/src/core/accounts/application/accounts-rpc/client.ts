@@ -40,7 +40,6 @@ function revealRecoveryPhrase(input: RevealRecoveryPhraseInput): Promise<Recover
 	return requestBackground<RecoveryPhrase>(accountsRpc.methods.revealRecoveryPhrase, input);
 }
 
-/** Accepts the PQ risk for this install and returns the selected account's PQ address. */
 function revealPqAddress(): Promise<PqAddress> {
 	return requestBackground<PqAddress>(accountsRpc.methods.revealPqAddress);
 }

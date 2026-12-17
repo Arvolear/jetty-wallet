@@ -10,10 +10,7 @@ export class WalletCoins {
 	private readonly byOutpoint: Map<string, LiquidUtxoSnapshot>;
 
 	constructor(coins: LiquidUtxoSnapshot[]) {
-		this.byOutpoint = new Map(
-			// Unconfirmed coins count too, as in the regular send.
-			coins.map((coin) => [`${coin.txid}:${coin.vout}`, coin]),
-		);
+		this.byOutpoint = new Map(coins.map((coin) => [`${coin.txid}:${coin.vout}`, coin]));
 	}
 
 	static of(wollet: Wollet): WalletCoins {

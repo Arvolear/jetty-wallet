@@ -24,7 +24,7 @@ import vaultSource from "@jetty/tx-manifest/fixtures/relay/vault.simf?raw";
 
 import { LIQUID_REGTEST_LBTC_ASSET_ID } from "@/app/dashboard/lib/constants";
 
-import { Preset, type PresetOutput, type SentStep } from "./Preset";
+import { Preset, type PresetOutput, type PresetStep, type SentStep } from "./Preset";
 
 const WILL_STEPS = ["Fund", "Refresh"];
 const WILL = [output("last_will")];
@@ -55,6 +55,39 @@ const issuanceOf = (earlier?: SentStep) => {
 	if (issuance === undefined) throw new Error(`${earlier?.action} returned no issuance.`);
 
 	return issuance;
+};
+
+const CREATE_OFFER_V3: PresetStep = {
+	action: "CreateOffer",
+	after: ["CreateFactory", "CreateOffer"],
+	deployedBy: ["CreateFactory"],
+	params: (_account, earlier, sent) => {
+		const principal = latestIssuance(sent)?.issuedAsset;
+
+		return principal === undefined
+			? undefined
+			: {
+					COLLATERAL_AMOUNT: 3400,
+					COLLATERAL_ASSET_ID: LBTC,
+					FACTORY_ASSET_ID: earlier?.deployment?.FACTORY_ASSET_ID,
+					LOAN_EXPIRATION_TIME: 1,
+					PRINCIPAL_AMOUNT: 10,
+					PRINCIPAL_ASSET_ID: principal,
+					PRINCIPAL_INTEREST_RATE: 10_000,
+					PROTOCOL_FEE_KEEPER_ASSET_ID: principal,
+				};
+	},
+	spends: [output("issuance_factory", 1)],
+};
+const LENDING_V3 = {
+	contractSources: {
+		"./asset_auth.simf": lendingV3AssetAuth,
+		"./asset_auth_vault.simf": lendingV3AssetAuthVault,
+		"./issuance_factory.simf": lendingV3Factory,
+		"./lending.simf": lendingV3Lending,
+		"./script_auth.simf": lendingV3ScriptAuth,
+	},
+	manifest: lendingV3Manifest,
 };
 
 export const PRESETS = [
@@ -236,28 +269,7 @@ export const PRESETS = [
 			"RepayLoan pays the loan back.",
 		[
 			{ action: "CreateFactory" },
-			{
-				action: "CreateOffer",
-				after: ["CreateFactory", "CreateOffer"],
-				deployedBy: ["CreateFactory"],
-				params: (_account, earlier, sent) => {
-					const principal = latestIssuance(sent)?.issuedAsset;
-
-					return principal === undefined
-						? undefined
-						: {
-								COLLATERAL_AMOUNT: 3400,
-								COLLATERAL_ASSET_ID: LBTC,
-								FACTORY_ASSET_ID: earlier?.deployment?.FACTORY_ASSET_ID,
-								LOAN_EXPIRATION_TIME: 1,
-								PRINCIPAL_AMOUNT: 10,
-								PRINCIPAL_ASSET_ID: principal,
-								PRINCIPAL_INTEREST_RATE: 10_000,
-								PROTOCOL_FEE_KEEPER_ASSET_ID: principal,
-							};
-				},
-				spends: [output("issuance_factory", 1)],
-			},
+			CREATE_OFFER_V3,
 			{ action: "CancelOffer", after: ["CreateOffer"], spends: PENDING_V3 },
 			{ action: "AcceptOffer", after: ["CreateOffer"], spends: PENDING_V3 },
 			{
@@ -271,16 +283,21 @@ export const PRESETS = [
 				spends: [output("lending_collateral_active")],
 			},
 		],
-		{
-			contractSources: {
-				"./asset_auth.simf": lendingV3AssetAuth,
-				"./asset_auth_vault.simf": lendingV3AssetAuthVault,
-				"./issuance_factory.simf": lendingV3Factory,
-				"./lending.simf": lendingV3Lending,
-				"./script_auth.simf": lendingV3ScriptAuth,
-			},
-			manifest: lendingV3Manifest,
-		},
+		LENDING_V3,
+		"lending_contract",
+	),
+	new Preset(
+		"pq",
+		"Pays lending_v3 from the PQ address. Reveal and fund the PQ address, and keep some " +
+			"regular L-BTC. Run multiasset MintReissuable first. CreateFactory then offers Regular or " +
+			"PQ: pick PQ. CreateOffer spends the factory asset, now on the PQ address, so only PQ " +
+			"builds the offer. CancelOffer returns the collateral.",
+		[
+			{ action: "CreateFactory" },
+			CREATE_OFFER_V3,
+			{ action: "CancelOffer", after: ["CreateOffer"], spends: PENDING_V3 },
+		],
+		LENDING_V3,
 		"lending_contract",
 	),
 ];

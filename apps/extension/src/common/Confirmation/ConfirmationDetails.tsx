@@ -53,7 +53,6 @@ export function DetailsRow({
 	/** Shown in full, over as many lines as it takes, so every character can be checked. */
 	address?: string;
 	addressByDapp?: boolean;
-	/** Shown right after the label. */
 	badge?: ReactNode;
 	index?: number;
 	label: string;

@@ -20,7 +20,6 @@ const ESPLORA_PAGE = 25;
 // Confirmed transactions never change, so their bytes are fetched once per worker
 const confirmedHex = new Map<string, string>();
 
-/** Every transaction that pays or spends `address`, with its raw bytes. */
 export async function fetchPqTransactions(
 	chain: LiquidChainRecord,
 	address: string,

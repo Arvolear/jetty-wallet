@@ -6,7 +6,6 @@ import { truncateMiddle } from "@/helpers/formatters";
 import { MOCK_ACTIVITY, MOCK_LBTC_ID } from "@/mocks/world";
 import { toPortfolioViewActivity } from "@/routes/App/pages/Home/pages/Asset/useActivity";
 
-/** World activity as the L-BTC page shows each entry. */
 export const lbtcActivity: PortfolioViewActivity[] = MOCK_ACTIVITY.filter(({ changes }) =>
 	changes.some(({ rawAssetId }) => rawAssetId === MOCK_LBTC_ID),
 ).map((entry) => toPortfolioViewActivity(entry, MOCK_LBTC_ID));

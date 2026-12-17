@@ -119,7 +119,6 @@ const SMPLX_NETWORKS: Record<string, string> = {
 	testnet: "liquid-testnet",
 };
 
-/** The network name smplx takes, if smplx supports the chain's network. */
 export function smplxNetworkOf(chain: LiquidChainRecord): string | undefined {
 	return SMPLX_NETWORKS[chain.settings.network];
 }

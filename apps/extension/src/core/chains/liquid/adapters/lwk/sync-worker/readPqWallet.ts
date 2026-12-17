@@ -7,7 +7,6 @@ import type {
 } from "../../../application/backends/LiquidWalletBackend";
 
 export type PqTransaction = {
-	/** Null while unconfirmed. */
 	height: number | null;
 	hex: string;
 	timestamp: number | null;
@@ -21,7 +20,6 @@ export type PqWallet = {
 
 type Coin = { amountSats: bigint; rawAssetId: string; txOut: string };
 
-/** Coins and activity of a PQ script, from every transaction that pays or spends it. */
 export function readPqWallet(pq: LiquidPqScript, transactions: PqTransaction[]): PqWallet {
 	const parsed = transactions.map((transaction) => {
 		const result = parseTransaction(transaction.hex);

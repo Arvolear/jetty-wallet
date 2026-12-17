@@ -83,7 +83,6 @@ type Request = {
 	owned?: Record<string, SelectableUtxo[]>;
 	instance?: Record<string, string>;
 	params?: Record<string, unknown>;
-	/** Pay from the PQ address: no Schnorr key, and every wallet output explicit. */
 	pq?: boolean;
 	spends?: Spend[];
 };
@@ -306,7 +305,6 @@ function signed(review: ManifestReview): { feeSats: bigint; hex: string; txid: s
 
 let pqLeaf = 0;
 
-/** Signs from the PQ address with fresh stateful leaves and checks the fee shown. */
 async function settledPq(review: ManifestReview): Promise<{ hex: string; txid: string }> {
 	const signer = await SHRINCS;
 	const transaction = await CONTRACT_TOOLS.signPq(

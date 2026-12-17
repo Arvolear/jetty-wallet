@@ -11,7 +11,13 @@ let signer: Promise<ShrincsSigner> | null = null;
 
 export function loadShrincsSigner(): Promise<ShrincsSigner> {
 	signer ??= (async () =>
-		ShrincsSigner.load(await WebAssembly.compileStreaming(fetch(shrincsWasmUrl))))();
+		ShrincsSigner.load(await WebAssembly.compileStreaming(fetch(shrincsWasmUrl))))().catch(
+		(error: unknown) => {
+			signer = null;
+
+			throw error;
+		},
+	);
 
 	return signer;
 }

@@ -73,7 +73,7 @@ export async function estimatePqMaxSend(send: PqSend): Promise<LiquidEstimateMax
 
 	if (send.rawAssetId !== send.account.rawPolicyAssetId) {
 		const held = context.request.coins
-			.filter((coin) => coin.rawAssetId === send.rawAssetId && coin.height !== null)
+			.filter((coin) => coin.rawAssetId === send.rawAssetId)
 			.reduce((total, coin) => total + BigInt(coin.amountSats), 0n);
 
 		return { feeSats: "0", maxAmount: held.toString() };

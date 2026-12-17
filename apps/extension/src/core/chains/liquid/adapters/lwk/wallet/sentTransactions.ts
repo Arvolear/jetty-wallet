@@ -4,12 +4,10 @@ import {
 	WalletRpcResourceUnavailableError,
 } from "@/core/wallet-rpc/errors";
 
-import type {
-	LiquidCoinLock,
-	LiquidWalletAccount,
-} from "../../../application/backends/LiquidWalletBackend";
+import type { LiquidWalletAccount } from "../../../application/backends/LiquidWalletBackend";
 import type { SignedHold, TransactionNote } from "../../../application/signedHold";
 import type { LiquidChainBackend, LiquidChainRecord } from "../../../chains/LiquidChainRecord";
+import type { LiquidCoinLock } from "../../../domain/LiquidRpc";
 import { loadLwkWasm } from "../loadLwkWasm";
 import { getLwkImplementation } from "./getLwkImplementation";
 

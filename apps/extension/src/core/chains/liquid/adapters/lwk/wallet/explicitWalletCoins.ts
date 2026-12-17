@@ -5,11 +5,7 @@ import { readExplicitWalletUtxos } from "./readExplicitWalletUtxos";
 
 type LwkWollet = InstanceType<LwkWasmModule["Wollet"]>;
 
-/**
- * The wallet's explicit coins of `assets`, unconfirmed ones included, as LWK spends its unconfirmed
- * confidential coins. LWK selects only coins it unblinds, so explicit coins are spent as external
- * UTXOs, which LWK still signs since they pay wallet scripts.
- */
+/** LWK selects only coins it unblinds, so explicit coins join as external UTXOs, which LWK still signs. */
 export function explicitWalletCoins(
 	lwk: LwkWasmModule,
 	wollet: LwkWollet,

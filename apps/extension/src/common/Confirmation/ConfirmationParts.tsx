@@ -121,11 +121,17 @@ const NOTE_ICONS = {
 		"M10.27 3.5a2 2 0 0 1 3.46 0l8.03 13.9a2 2 0 0 1-1.73 3H3.97a2 2 0 0 1-1.73-3Z M10.9 9a1.1 1.1 0 0 1 2.2 0v4.5a1.1 1.1 0 0 1-2.2 0Z M12 15.5a1.25 1.25 0 1 1 0 2.5a1.25 1.25 0 1 1 0-2.5Z",
 };
 
+const NOTE_TONES = {
+	info: "border-jetty-blue/20 bg-jetty-blue/5 text-jetty-blue",
+	pq: "border-jetty-orange/40 bg-jetty-orange/7 text-jetty-paper",
+	warning: "border-jetty-yellow/20 bg-jetty-yellow/5 text-jetty-yellow",
+};
+
 export function ConfirmationNote({
 	tone = "info",
 	children,
 }: {
-	tone?: "info" | "warning";
+	tone?: "info" | "pq" | "warning";
 	children: ReactNode;
 }) {
 	return (
@@ -133,13 +139,11 @@ export function ConfirmationNote({
 			role="note"
 			className={cn(
 				"flex items-center gap-3 rounded-2xl border py-3 pr-6 pl-4 text-sm",
-				tone === "info"
-					? "border-jetty-blue/20 bg-jetty-blue/5 text-jetty-blue"
-					: "border-jetty-yellow/20 bg-jetty-yellow/5 text-jetty-yellow",
+				NOTE_TONES[tone],
 			)}
 		>
 			<svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 fill-current">
-				<path fillRule="evenodd" d={NOTE_ICONS[tone]} />
+				<path fillRule="evenodd" d={NOTE_ICONS[tone === "warning" ? "warning" : "info"]} />
 			</svg>
 			<span className="opacity-80">{children}</span>
 		</div>

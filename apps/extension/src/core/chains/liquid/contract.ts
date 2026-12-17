@@ -12,7 +12,7 @@ import type { LiquidChainRecord } from "./chains/LiquidChainRecord";
 import type {
 	LiquidEstimateMaxSendResult,
 	LiquidSendTransferResult,
-	LiquidSpendFrom,
+	LiquidCoinLock,
 	LiquidTransferFee,
 	LiquidTransferQuote,
 	LiquidTransferReview,
@@ -38,7 +38,7 @@ export type LiquidScanTarget = {
 export type LiquidPopupTransferInput = {
 	amount: string;
 	fee?: LiquidTransferFee;
-	from?: LiquidSpendFrom;
+	from?: LiquidCoinLock;
 	rawAssetId?: string;
 	recipientAddress: string;
 	sendAll?: boolean;
@@ -49,7 +49,7 @@ export type LiquidPopupTransferReview = LiquidTransferReview & {
 };
 
 export type LiquidPopupEstimateMaxSendInput = {
-	from?: LiquidSpendFrom;
+	from?: LiquidCoinLock;
 	rawAssetId?: string;
 	recipientAddress: string;
 };

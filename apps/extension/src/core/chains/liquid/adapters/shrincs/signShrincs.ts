@@ -11,10 +11,7 @@ export type ShrincsSignInput = {
 	sighashHex: string;
 };
 
-/**
- * Signs where the sync worker runs, off the service worker. Returns the signature as hex.
- * Stateless signing is hedged with fresh randomness, as FIPS 205 recommends.
- */
+/** Stateless signing is hedged with fresh randomness, as FIPS 205 recommends. */
 export async function signShrincs({
 	leaf,
 	seedHex,

@@ -45,7 +45,6 @@ export type PqTools = {
 export type PqTransferRequest = {
 	/** Ignored when `sendAll`. */
 	amountSats: bigint;
-	/** Confirmed coins of the PQ script. */
 	coins: LiquidUtxoSnapshot[];
 	pq: LiquidPqScript;
 	rawAssetId: string;
@@ -55,7 +54,6 @@ export type PqTransferRequest = {
 	 * recipient is paid in two blinded outputs, the first taking `split` (0 to 1) of the amount.
 	 */
 	recipient: { blinding?: { key: string; split: number }; scriptPubKey: string };
-	/** Sends every policy-asset coin, less the fee. */
 	sendAll: boolean;
 	/** Unused leaves this install may sign with. */
 	statefulLeaves: number;
@@ -76,7 +74,6 @@ export type PqLayout = {
 
 export type PqPlan = PqLayout & { feeSats: bigint };
 
-/** Spends only PQ coins, returns change to the PQ address and pays the surplus as the fee. */
 export function planPqTransfer(
 	request: PqTransferRequest,
 	estimateFee: (layout: PqLayout) => bigint,
@@ -95,7 +92,6 @@ export function planPqTransfer(
 	throw new Error("The fee of the PQ transfer did not settle.");
 }
 
-/** Plans at any fee rate in sats/kvb, sizing each layout once. */
 export function createPqPlanner(
 	tools: PqTools,
 	request: PqTransferRequest,
@@ -115,11 +111,7 @@ export function createPqPlanner(
 		planPqTransfer(request, (layout) => feeOf(layoutKey(layout), estimateAt(layout), feeRate));
 }
 
-/**
- * Fees at any rate from one smplx estimate per layout key. A SHRINCS input compiles the verifier,
- * so each layout is sized once: at 1,000 sats/kvb the fee is the vsize, and other rates round
- * that vsize as smplx does.
- */
+/** A SHRINCS input compiles the verifier, so each layout is sized once, at 1,000 sats/kvb. */
 export function createFeeSizer(): (
 	key: string,
 	estimateAt: (feeRate: number) => bigint,
@@ -139,7 +131,6 @@ export function createFeeSizer(): (
 	};
 }
 
-/** Signs each input's `sighashAll` with `sign` and returns the signed transaction hex. */
 export async function signPqPlan(
 	tools: PqTools,
 	pq: LiquidPqScript,
@@ -161,10 +152,7 @@ export async function signPqPlan(
 	}
 }
 
-/**
- * Pays the draft's policy-asset surplus as the fee, signs each external input's `sighashAll`
- * with `sign` as `signing` says, and finalizes. The caller frees the wallet and the draft.
- */
+/** The caller frees the wallet and the draft. */
 export async function signPqDraft(
 	wallet: InstanceType<SmplxElements["Wallet"]>,
 	dt: InstanceType<SmplxElements["DraftTransaction"]>,
@@ -307,20 +295,26 @@ function recipientOutputs({ rawAssetId, recipient }: PqTransferRequest, amountSa
 /** Largest first, so a send uses up as few leaves as it can. */
 function coinsOf(request: PqTransferRequest, asset: string): LiquidUtxoSnapshot[] {
 	return request.coins
-		.filter((coin) => coin.rawAssetId === asset && coin.height !== null)
-		.toSorted((a, b) => (BigInt(b.amountSats) > BigInt(a.amountSats) ? 1 : -1));
+		.filter((coin) => coin.rawAssetId === asset)
+		.toSorted((a, b) => {
+			const difference = BigInt(b.amountSats) - BigInt(a.amountSats);
+
+			return difference > 0n ? 1 : difference < 0n ? -1 : 0;
+		});
 }
 
 function pick(coins: LiquidUtxoSnapshot[], needed: bigint): LiquidUtxoSnapshot[] {
 	const picked: LiquidUtxoSnapshot[] = [];
+	let total = 0n;
 
 	for (const coin of coins) {
-		if (sum(picked) >= needed) break;
+		if (total >= needed) break;
 
 		picked.push(coin);
+		total += BigInt(coin.amountSats);
 	}
 
-	if (sum(picked) < needed) throw shortfall();
+	if (total < needed) throw shortfall();
 
 	return picked;
 }
@@ -363,7 +357,6 @@ function feeAt(vsize: number, feeRate: number): bigint {
 	return BigInt(Math.ceil(Math.fround(product / VSIZE_RATE)));
 }
 
-/** What a layout's size depends on: its inputs, their signing, and its outputs' scripts and blinding. */
 function layoutKey({ inputs, outputs }: PqLayout): string {
 	return JSON.stringify([
 		inputs.map(({ coin, signing }) => [coin.txid, coin.vout, signing]),

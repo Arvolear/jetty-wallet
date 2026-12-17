@@ -49,8 +49,8 @@ export type HeldTransaction = {
 	txid: string;
 };
 
-/** Which coins a send spends: the descriptor wallet's, or the PQ address's. */
-export type SendSource = "descriptor" | "pq";
+/** Which coins a spend uses: the descriptor wallet's, or the PQ address's. */
+export type CoinLock = "descriptor" | "pq";
 
 export type ReceiveAddress = {
 	address: string;
@@ -75,14 +75,14 @@ export type TransferQuote = TransferFee & {
 export type SendTransferInput = {
 	amount: string;
 	fee?: TransferFee;
-	from?: SendSource;
+	from?: CoinLock;
 	rawAssetId?: string;
 	recipientAddress: string;
 	sendAll?: boolean;
 };
 
 export type EstimateMaxSendInput = {
-	from?: SendSource;
+	from?: CoinLock;
 	rawAssetId?: string;
 	recipientAddress: string;
 };
@@ -118,9 +118,8 @@ export type PortfolioUtxo = {
 	address: string;
 	amountSats: string;
 	confidential: boolean;
-	/** The block the output confirmed in; null while unconfirmed. */
 	height: number | null;
-	lock: "descriptor" | "pq";
+	lock: CoinLock;
 	rawAssetId: string;
 	scriptPubKey: string;
 	txid: string;
@@ -138,7 +137,6 @@ export type ActivityEntry = {
 	changes: { amountSats: string; rawAssetId: string }[];
 	feeSats: string;
 	label?: { action: string; origin: string };
-	/** The transaction moved PQ coins. */
 	pq: boolean;
 	timestamp: number | null;
 	txid: string;

@@ -22,7 +22,6 @@ export type RejectToken =
 	| "document-fault"
 	| "built-something-else";
 
-/** The asset this wallet holds too little of, and how much more the action needs. */
 /** What the wallet holds of an asset it cannot fund, and what the action needs of that asset. */
 export type Shortfall = { asset: string; heldSats: bigint; neededSats: bigint };
 

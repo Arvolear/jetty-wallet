@@ -17,10 +17,8 @@ export type SecretMaterialRecord = {
 	value: string;
 };
 
-/** The explicit taproot output of `shrincs.simf` with an account's SHRINCS public key. */
 export type ShrincsScript = {
 	address: string;
-	/** The SHRINCS public key, so a spend compiles the program without signing anything. */
 	publicKey: string;
 	scriptPubKey: string;
 };
@@ -29,9 +27,7 @@ export type ShrincsScript = {
 export type ShrincsState = {
 	/** The next unused leaf of each account key, by the fingerprint of the account's mnemonic. */
 	nextLeaves: Record<string, number>;
-	/** PQ scripts of each account whose PQ address was revealed, by chain id. Only these are tracked. */
 	scripts: Record<AccountGroupId, Record<string, ShrincsScript>>;
-	/** Key sources whose mnemonic this install generated. */
 	statefulKeySources: KeySourceId[];
 };
 

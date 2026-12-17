@@ -8,10 +8,7 @@ import type { ResolveLiquidWalletAccountInput } from "../../application/backends
 import type { LiquidPqSign } from "../../application/methods/processConfidentialTransaction";
 import { getSyncWorkerClient } from "../lwk/sync-worker/createSyncWorkerClient";
 
-/**
- * Runs `use` with the account's SHRINCS key: `sign` writes each stateful leaf ahead, then signs in
- * the offscreen document. The seed is wiped once `use` settles.
- */
+/** `sign` persists each stateful leaf before signing with the leaf. */
 export async function withPqSigner<T>(
 	input: ResolveLiquidWalletAccountInput,
 	mnemonic: string,

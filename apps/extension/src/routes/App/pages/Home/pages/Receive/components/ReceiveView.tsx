@@ -154,7 +154,6 @@ export function ReceiveView({
 	accountName: string;
 	chainName: string;
 	explicit: string;
-	/** Accepts the risk when the PQ tab is locked, and shows the address. */
 	onRevealPq: () => void;
 	pq: PqReceive;
 }) {

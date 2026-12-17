@@ -12,7 +12,6 @@ export type ShrincsTools = {
 	source: string;
 };
 
-/** The PQ script of an account on a network, from the account's mnemonic. */
 export function deriveShrincsScript(
 	tools: ShrincsTools,
 	mnemonic: string,

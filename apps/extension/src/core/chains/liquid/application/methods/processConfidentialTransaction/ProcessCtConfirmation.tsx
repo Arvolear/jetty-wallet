@@ -232,7 +232,7 @@ export function ProcessCtConfirmation({
 				/>
 			) : null}
 			{data.regular ? null : (
-				<ConfirmationNote>
+				<ConfirmationNote tone="pq">
 					Regular coins can't cover this action, so it's paid from the PQ address.
 				</ConfirmationNote>
 			)}
@@ -253,7 +253,6 @@ const SIDES: { label: string; value: Side }[] = [
 	{ label: "PQ", value: "pq" },
 ];
 
-/** Regular | PQ, each with its fee at the chosen speed; shown only when both sides build the action. */
 function SideSwitch({
 	value,
 	feeOf,
@@ -400,7 +399,6 @@ function FlowDetailsRow({
 	assetOf,
 }: {
 	index: number;
-	/** On the PQ side, this account's coins are PQ coins. */
 	pq: boolean;
 	row: ShownFlowRow;
 	assetOf: (id: string) => ShownAsset;

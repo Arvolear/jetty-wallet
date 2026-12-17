@@ -1,5 +1,7 @@
 import { type BrowserContext, expect, type Locator, type Page } from "@playwright/test";
 
+import { Dapp } from "./dapp";
+
 // Funded by bun run regtest. The phrase is public, so it never holds real funds.
 export const RECOVERY_PHRASE =
 	"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
@@ -63,6 +65,10 @@ export class Wallet {
 		return words.join(" ");
 	}
 
+	openDapp(): Promise<Dapp> {
+		return Dapp.open(this.#context, this);
+	}
+
 	async home(network: string): Promise<Page> {
 		const page = await this.#context.newPage();
 
@@ -74,7 +80,6 @@ export class Wallet {
 		return page;
 	}
 
-	/** The confidential address, or the PQ address after accepting the PQ risk. */
 	async receiveAddress(network: string, tab: "Confidential" | "PQ"): Promise<string> {
 		const page = await this.home(network);
 
@@ -96,39 +101,20 @@ export class Wallet {
 		return text;
 	}
 
-	/** Sends L-BTC from the regular or the PQ entry, once a balance refresh shows enough coins there. */
+	async waitForBalance(network: string, from: "regular" | "pq", amount: string): Promise<void> {
+		const page = await this.home(network);
+
+		await this.#openSend(page, from, amount);
+		await page.close();
+	}
+
 	async send(
 		network: string,
 		{ amount, from, recipient }: { amount: string; from: "regular" | "pq"; recipient: string },
 	): Promise<SentTransfer> {
 		const page = await this.home(network);
-		const home = page.url();
-		const pqEntry = page.getByText("PQ", { exact: true });
-		const refresh = page.getByRole("button", { name: "Refresh balances" });
 
-		await expect(async () => {
-			// Screens change without changing the URL, so only a reload goes back to the home screen.
-			await page.goto(home);
-			await page.reload();
-			await expect(refresh).toBeEnabled({ timeout: 120_000 });
-			await refresh.click();
-			await expect(refresh).toBeEnabled({ timeout: 120_000 });
-			await page.getByRole("link", { name: "Send" }).click();
-			await expect(page.getByLabel("Amount")).toBeVisible();
-
-			if (from === "pq" && !(await pqEntry.first().isVisible())) {
-				await page.getByRole("button", { name: /L-BTC/ }).first().click();
-				await page.getByRole("menuitemradio", { name: /PQ/ }).click({ timeout: 2_000 });
-			}
-
-			await expect(pqEntry).toHaveCount(from === "pq" ? 1 : 0, { timeout: 1_000 });
-
-			const balance = await page.getByText(/^Balance: /).innerText();
-
-			expect(Number(balance.replace("Balance: ", "").replaceAll(",", ""))).toBeGreaterThan(
-				Number(amount),
-			);
-		}).toPass({ intervals: [15_000], timeout: 360_000 });
+		await this.#openSend(page, from, amount);
 
 		await page.getByLabel("Recipient address").fill(recipient);
 		await page.getByLabel("Amount").fill(amount);
@@ -166,6 +152,36 @@ export class Wallet {
 		await page.getByRole("button", { name: "Lock wallet" }).click();
 		await expect(page.getByRole("heading", { name: "Unlock Jetty" })).toBeVisible();
 		await page.close();
+	}
+
+	async #openSend(page: Page, from: "regular" | "pq", amount: string): Promise<void> {
+		const home = page.url();
+		const pqEntry = page.getByText("PQ", { exact: true });
+		const refresh = page.getByRole("button", { name: "Refresh balances" });
+
+		await expect(async () => {
+			// Screens change without changing the URL, so only a reload goes back to the home screen.
+			await page.goto(home);
+			await page.reload();
+			await expect(refresh).toBeEnabled({ timeout: 120_000 });
+			await refresh.click();
+			await expect(refresh).toBeEnabled({ timeout: 120_000 });
+			await page.getByRole("link", { name: "Send" }).click();
+			await expect(page.getByLabel("Amount")).toBeVisible();
+
+			if (from === "pq" && !(await pqEntry.first().isVisible())) {
+				await page.getByRole("button", { name: /L-BTC/ }).first().click();
+				await page.getByRole("menuitemradio", { name: /PQ/ }).click({ timeout: 2_000 });
+			}
+
+			await expect(pqEntry).toHaveCount(from === "pq" ? 1 : 0, { timeout: 1_000 });
+
+			const balance = await page.getByText(/^Balance: /).innerText();
+
+			expect(Number(balance.replace("Balance: ", "").replaceAll(",", ""))).toBeGreaterThan(
+				Number(amount),
+			);
+		}).toPass({ intervals: [15_000], timeout: 360_000 });
 	}
 
 	async #setPassword(page: Page): Promise<void> {
@@ -208,11 +224,26 @@ export class Confirmation {
 
 	async shownFeeSats(): Promise<bigint> {
 		const fee = await this.#page
+			.locator("section")
+			.filter({ has: this.#page.getByRole("heading", { name: "Network fee" }) })
 			.getByText(/^\d+ sats$/)
 			.first()
 			.textContent();
 
 		return BigInt(fee!.split(" ")[0]!);
+	}
+
+	/** Which sides build the action: both show the Regular | PQ switch, PQ alone shows its note. */
+	async sides(): Promise<"both" | "pq" | "regular"> {
+		await expect(this.#page.getByRole("button", { name: /^Sign/ })).toBeVisible();
+
+		if (await this.#page.getByRole("radiogroup", { name: "Pay from" }).isVisible()) return "both";
+
+		return (await this.#page.getByText(/paid from the PQ address/).isVisible()) ? "pq" : "regular";
+	}
+
+	async payFrom(side: "PQ" | "Regular"): Promise<void> {
+		await this.#page.getByRole("radio", { name: new RegExp(`^${side}`) }).click();
 	}
 
 	async done(): Promise<void> {

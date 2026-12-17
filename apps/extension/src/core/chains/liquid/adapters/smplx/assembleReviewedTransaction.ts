@@ -9,7 +9,6 @@ import { pqSigningOf } from "../../application/methods/processConfidentialTransa
 import { pqStackBound } from "../shrincs/pqTransaction";
 import type { SmplxElements } from "./loadSmplxWasm";
 
-/** Spends the wallet's coins as SHRINCS program inputs, each signed outside the draft. */
 export type PqDraftInputs = {
 	argumentsJson: string;
 	source: string;
@@ -104,7 +103,6 @@ export type AssemblyInput<DT> = {
 	smplx: { DraftTransaction: new () => DT };
 };
 
-/** Builds the draft, runs `finish` on it and frees the draft. */
 export function assembleReviewedTransaction<DT extends AssemblingDraftTransaction, Finished>(
 	draft: TransactionDraft,
 	input: AssemblyInput<DT>,
@@ -331,7 +329,6 @@ export function buildReviewedDraft<DT extends AssemblingDraftTransaction>(
 	}
 }
 
-/** smplx errors become a refusal; refusals pass through. */
 export function asBuildFailure(error: unknown): unknown {
 	return error instanceof Refusal
 		? error

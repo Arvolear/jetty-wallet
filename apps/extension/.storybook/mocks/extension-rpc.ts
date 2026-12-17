@@ -6,7 +6,6 @@ import type {
 import { dappSessionsRpc } from "@/core/dapp-sessions/model";
 import { MOCK_ACTIVITY, MOCK_CONNECTED_DAPP, MOCK_HELD } from "@/mocks/world";
 
-/** The background reads stories reach, answered from the world. */
 const READS: Record<string, (data: unknown) => unknown> = {
 	[accountsRpc.methods.getActivity]: (data): ActivityPage => {
 		const { rawAssetId } = data as GetActivityInput;

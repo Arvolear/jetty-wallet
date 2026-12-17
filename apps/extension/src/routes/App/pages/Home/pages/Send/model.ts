@@ -1,10 +1,10 @@
-import type { SendSource } from "@/core/accounts/application/accounts-rpc/model/types";
+import type { CoinLock } from "@/core/accounts/application/accounts-rpc/model/types";
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 
 export type SendableAsset = {
 	amount: bigint;
 	decimals: number;
-	from: SendSource;
+	from: CoinLock;
 	isNative: boolean;
 	/** Unique across sources, as one asset can be listed once per source. */
 	key: string;
@@ -36,7 +36,7 @@ export function toSendableAssets(
 function sourceAssets(
 	tokens: PortfolioViewAsset[],
 	pqHoldings: Record<string, bigint>,
-	from: SendSource,
+	from: CoinLock,
 ): SendableAsset[] {
 	return tokens
 		.flatMap((token) => {

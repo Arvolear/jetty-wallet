@@ -14,7 +14,6 @@ export type PortfolioViewActivity = {
 	direction: string;
 	fee: bigint | null;
 	id: string;
-	/** The transaction moved PQ coins. */
 	pq: boolean;
 	status: "pending" | "confirmed";
 	timestamp: number | null;

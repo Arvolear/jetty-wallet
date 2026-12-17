@@ -21,7 +21,6 @@ export type Portfolio = {
 	isLoading: boolean;
 	isSyncing: boolean;
 	native: { amount: bigint; decimals: number; symbol: string } | null;
-	/** The part of each asset's amount held on the PQ address, by raw asset id. */
 	pqHoldings: Record<string, bigint>;
 	syncedAt: number | null;
 	tokens: PortfolioViewAsset[];
