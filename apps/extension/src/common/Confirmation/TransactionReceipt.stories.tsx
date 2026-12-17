@@ -79,7 +79,7 @@ export const Failed: Story = {
 export const FailedShortOfRegularCoins: Story = {
 	render: (args) => (
 		<ConfirmationFailure
-			message={`This account holds 400000 of the 5000180 needed sats to perform the action and pay its fee.`}
+			message="This account holds 0.004 L-BTC of the 0.0500018 L-BTC this action needs, fee included."
 			notice={{
 				asset: { decimals: 8, id: MOCK_LBTC_ID, ticker: MOCK_LBTC.symbol },
 				held: "15000000",

@@ -16,7 +16,7 @@ const TOKEN = "aa".repeat(32);
 
 const payload = (shown: unknown = MODEL, extra: Record<string, unknown> = {}) => ({
 	...LENDING_OFFER,
-	speeds: [{ shown, targetBlocks: 1 }],
+	regular: [{ shown, targetBlocks: 1 }],
 	...extra,
 });
 
@@ -48,8 +48,14 @@ describe("the payload this surface accepts", () => {
 	});
 
 	test("refuses a payload with no speed to offer, or a speed without its block target", () => {
-		expect(isProcessCtConfirmationData(payload(MODEL, { speeds: [] }))).toBe(false);
-		expect(isProcessCtConfirmationData(payload(MODEL, { speeds: [{ shown: MODEL }] }))).toBe(false);
+		expect(isProcessCtConfirmationData(payload(MODEL, { regular: [] }))).toBe(false);
+		expect(isProcessCtConfirmationData(payload(MODEL, { regular: [{ shown: MODEL }] }))).toBe(
+			false,
+		);
+	});
+
+	test("refuses a payload with neither side", () => {
+		expect(isProcessCtConfirmationData(payload(MODEL, { regular: undefined }))).toBe(false);
 	});
 
 	test("refuses a payload without the network or the assets it names", () => {

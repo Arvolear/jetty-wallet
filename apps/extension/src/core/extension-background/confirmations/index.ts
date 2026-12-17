@@ -206,9 +206,11 @@ export function createConfirmationResponder(
 }
 
 function failureOf(error: unknown): ConfirmationOutcome {
-	const notice = error instanceof WalletRpcError ? error.notice : undefined;
+	if (!(error instanceof WalletRpcError)) return { error: messageOf(error) };
 
-	return { error: messageOf(error), ...(notice && { notice }) };
+	const { notice, walletMessage } = error;
+
+	return { error: walletMessage ?? messageOf(error), ...(notice && { notice }) };
 }
 
 function messageOf(error: unknown): string {

@@ -23,7 +23,8 @@ export type RejectToken =
 	| "built-something-else";
 
 /** The asset this wallet holds too little of, and how much more the action needs. */
-export type Shortfall = { asset: string; missingSats: bigint };
+/** What the wallet holds of an asset it cannot fund, and what the action needs of that asset. */
+export type Shortfall = { asset: string; heldSats: bigint; neededSats: bigint };
 
 export class Refusal extends Error {
 	readonly reject: RejectToken;

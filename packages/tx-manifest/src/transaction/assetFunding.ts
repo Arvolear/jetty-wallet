@@ -86,7 +86,8 @@ function selectOrShort(
 
 		throw new Refusal(isPolicy ? error.reason : shortOf(asset, outstanding, held), error.reject, {
 			asset,
-			missingSats: outstanding - held,
+			heldSats: held,
+			neededSats: outstanding,
 		});
 	}
 }

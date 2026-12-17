@@ -5,6 +5,7 @@ import { MOCK_ACCOUNT_GROUP, MOCK_CHAIN, MOCK_LBTC, MOCK_LBTC_ID } from "@/mocks
 import {
 	PROCESS_CT_CONFIRMATION_KIND,
 	type ProcessCtConfirmationData,
+	type ProcessCtSpeed,
 } from "./ProcessCtConfirmation";
 
 const brand = <T>(value: T, origin: Provenanced<T>["origin"]) =>
@@ -124,14 +125,36 @@ const atFee = (feeSats: number): ShownConfirmation => ({
 	],
 });
 
+const REGULAR: ProcessCtSpeed[] = [
+	{ shown: atFee(26), targetBlocks: 60 },
+	{ shown: atFee(39), targetBlocks: 10 },
+	{ shown: atFee(52), targetBlocks: 1 },
+];
+
+const PAID_FROM_PQ: ProcessCtSpeed[] = [
+	{ shown: atFee(1135), targetBlocks: 60 },
+	{ shown: atFee(1703), targetBlocks: 10 },
+	{ shown: atFee(2270), targetBlocks: 1 },
+];
+
+/** Only regular coins build the action: the PQ address is not revealed, or the PQ side refused. */
 export const LENDING_OFFER: ProcessCtConfirmationData = {
 	assets: { [MOCK_LBTC_ID]: { decimals: MOCK_LBTC.decimals, ticker: MOCK_LBTC.symbol } },
 	broadcast: true,
 	kind: PROCESS_CT_CONFIRMATION_KIND,
 	network: MOCK_CHAIN.name,
-	speeds: [
-		{ shown: atFee(26), targetBlocks: 60 },
-		{ shown: atFee(39), targetBlocks: 10 },
-		{ shown: atFee(52), targetBlocks: 1 },
-	],
+	regular: REGULAR,
+};
+
+export const LENDING_OFFER_BOTH_SIDES: ProcessCtConfirmationData = {
+	...LENDING_OFFER,
+	pq: PAID_FROM_PQ,
+};
+
+export const LENDING_OFFER_ONLY_PQ: ProcessCtConfirmationData = {
+	assets: LENDING_OFFER.assets,
+	broadcast: true,
+	kind: PROCESS_CT_CONFIRMATION_KIND,
+	network: MOCK_CHAIN.name,
+	pq: PAID_FROM_PQ,
 };

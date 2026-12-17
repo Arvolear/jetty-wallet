@@ -380,7 +380,13 @@ async function run(
 async function failing(
 	request: unknown,
 	options: Parameters<typeof run>[1] = {},
-): Promise<{ data: unknown; log: Journal; message: string; notice?: unknown }> {
+): Promise<{
+	data: unknown;
+	log: Journal;
+	message: string;
+	notice?: unknown;
+	walletMessage?: string;
+}> {
 	const log = journal();
 	const method = createProcessLiquidConfidentialTransaction(
 		dependencies(log, options.dependencies),
@@ -389,9 +395,20 @@ async function failing(
 	try {
 		await method(request, context(log, options.context));
 	} catch (error) {
-		const thrown = error as { data?: unknown; message: string; notice?: unknown };
+		const thrown = error as {
+			data?: unknown;
+			message: string;
+			notice?: unknown;
+			walletMessage?: string;
+		};
 
-		return { data: thrown.data, log, message: thrown.message, notice: thrown.notice };
+		return {
+			data: thrown.data,
+			log,
+			message: thrown.message,
+			notice: thrown.notice,
+			walletMessage: thrown.walletMessage,
+		};
 	}
 
 	throw new Error("The method was expected to refuse and did not.");
@@ -488,7 +505,10 @@ describe("the order a contract action happens in", () => {
 				}),
 			);
 
-			return { rates, shown: shown[0] as { speeds: { targetBlocks: number }[] } };
+			return {
+				rates,
+				shown: { speeds: (shown[0] as { regular: { targetBlocks: number }[] }).regular },
+			};
 		};
 
 		test("offers a model for every speed", async () => {
@@ -689,6 +709,34 @@ describe("the PQ side", () => {
 		);
 	});
 
+	test("shows the confirmation when only the PQ side builds the action", async () => {
+		const log = journal();
+		const shown: unknown[] = [];
+		const method = createProcessLiquidConfidentialTransaction(
+			dependencies(log, {
+				contractTools: smplxContractTools(
+					(async () => ({ elements: smplxSubstitute(log) })) as unknown as typeof loadSmplxWasm,
+					"shrincs",
+				),
+				readPqWallet: pqWallet("100000000"),
+			}),
+		);
+
+		await method(
+			{ ...payRequest(), params: { amount_sat: 5_000_000, pubkey: PUBKEY } },
+			context(log, {
+				confirm: async (request) => {
+					shown.push((await request).data);
+
+					return { approved: false };
+				},
+			}),
+		).catch(() => {});
+
+		expect(shown[0]).toMatchObject({ pq: expect.any(Array) });
+		expect(shown[0]).not.toHaveProperty("regular");
+	});
+
 	test("signs from the PQ side when the confirmation picks PQ, and holds the coins as PQ", async () => {
 		const log = journal();
 		const signedWith: unknown[] = [];
@@ -749,6 +797,15 @@ describe("a shortfall next to PQ coins", () => {
 		});
 		expect(data).toMatchObject({ reject: "shortfall" });
 		expect(JSON.stringify(data)).not.toContain("pq");
+	});
+
+	test("words the shortfall in L-BTC for the wallet, and keeps the plain sentence for the dapp", async () => {
+		const { message, walletMessage } = await failing(tooMuch);
+
+		expect(message).toMatch(/^This account holds \d+ of the \d+ needed sats/);
+		expect(walletMessage).toMatch(
+			/^This account holds [\d.]+ L-BTC of the [\d.]+ L-BTC this action needs, fee included\.$/,
+		);
 	});
 
 	test("carries no notice when PQ coins would not cover the amount", async () => {

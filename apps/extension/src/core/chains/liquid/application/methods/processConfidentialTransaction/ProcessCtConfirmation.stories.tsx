@@ -1,10 +1,31 @@
+import type { ShownConfirmation } from "@jetty/tx-manifest";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { MOCK_ACCOUNT_GROUP, MOCK_CHAIN } from "@/mocks/world";
 
-import { ProcessCtConfirmation, ProcessCtUnreadable } from "./ProcessCtConfirmation";
-import { LENDING_OFFER, PAYEE_ADDRESS } from "./processCtFixtures";
+import {
+	ProcessCtConfirmation,
+	type ProcessCtConfirmationData,
+	ProcessCtUnreadable,
+} from "./ProcessCtConfirmation";
+import {
+	LENDING_OFFER,
+	LENDING_OFFER_BOTH_SIDES,
+	LENDING_OFFER_ONLY_PQ,
+	PAYEE_ADDRESS,
+} from "./processCtFixtures";
+
+const withShown = (
+	data: ProcessCtConfirmationData,
+	change: (shown: ShownConfirmation) => ShownConfirmation,
+): ProcessCtConfirmationData =>
+	data.regular
+		? {
+				...data,
+				regular: data.regular.map((speed) => ({ ...speed, shown: change(speed.shown) })),
+			}
+		: data;
 
 const meta = {
 	title: "Dapp requests/Contract action",
@@ -51,27 +72,56 @@ export const Default: Story = {
 			canvas.getByText("3f9a8d6c2b1e4f7a9c0d5e3b8a6f1c2d4e7b9a0c3d5f8e1b2a4c6d9f0e3c21e"),
 		).toBeVisible();
 
+		await expect(canvas.queryByRole("radiogroup", { name: "Pay from" })).toBeNull();
+
 		await userEvent.click(canvas.getByRole("button", { name: /sign and send/i }));
-		await expect(args.onConfirm).toHaveBeenCalledWith({ targetBlocks: 60 });
+		await expect(args.onConfirm).toHaveBeenCalledWith({ from: "descriptor", targetBlocks: 60 });
+	},
+};
+
+export const BothSides: Story = {
+	args: { data: LENDING_OFFER_BOTH_SIDES },
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(canvas.getByRole("radio", { name: /regular/i })).toBeChecked();
+		await expect(canvas.getByRole("radio", { name: /pq/i })).toHaveTextContent("2270 sats");
+		// Only the switch's own "PQ" until the PQ side is picked.
+		await expect(canvas.getAllByText("PQ")).toHaveLength(1);
+
+		await userEvent.click(canvas.getByRole("radio", { name: /pq/i }));
+		await expect(canvas.getByText("−0.0050227")).toBeVisible();
+		await expect(canvas.getAllByText("PQ").length).toBeGreaterThan(2);
+
+		await userEvent.click(canvas.getByRole("button", { name: /sign and send/i }));
+		await expect(args.onConfirm).toHaveBeenCalledWith({ from: "pq", targetBlocks: 1 });
+	},
+};
+
+export const OnlyPq: Story = {
+	args: { data: LENDING_OFFER_ONLY_PQ },
+	play: async ({ args, canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(canvas.queryByRole("radiogroup", { name: "Pay from" })).toBeNull();
+		await expect(canvas.getByText(/paid from the PQ address/)).toBeVisible();
+		await expect(canvas.getAllByText("PQ").length).toBeGreaterThan(1);
+
+		await userEvent.click(canvas.getByRole("button", { name: /sign and send/i }));
+		await expect(args.onConfirm).toHaveBeenCalledWith({ from: "pq", targetBlocks: 1 });
 	},
 };
 
 export const Reissuance: Story = {
 	args: {
-		data: {
-			...LENDING_OFFER,
-			speeds: LENDING_OFFER.speeds.map((speed) => ({
-				...speed,
-				shown: {
-					...speed.shown,
-					issuances: speed.shown.issuances.map((issuance) => ({
-						...issuance,
-						kind: "reissue" as const,
-						sats: { ...issuance.sats, value: "5000" },
-					})),
-				},
+		data: withShown(LENDING_OFFER, (shown) => ({
+			...shown,
+			issuances: shown.issuances.map((issuance) => ({
+				...issuance,
+				kind: "reissue" as const,
+				sats: { ...issuance.sats, value: "5000" },
 			})),
-		},
+		})),
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -84,20 +134,14 @@ export const Reissuance: Story = {
 
 export const SpoofedLabel: Story = {
 	args: {
-		data: {
-			...LENDING_OFFER,
-			speeds: LENDING_OFFER.speeds.map((speed) => ({
-				...speed,
-				shown: {
-					...speed.shown,
-					outputs: speed.shown.outputs.map((row) =>
-						row.kind === "address" && row.name !== undefined
-							? { ...row, name: { ...row.name, value: "this_account" } }
-							: row,
-					),
-				},
-			})),
-		},
+		data: withShown(LENDING_OFFER, (shown) => ({
+			...shown,
+			outputs: shown.outputs.map((row) =>
+				row.kind === "address" && row.name !== undefined
+					? { ...row, name: { ...row.name, value: "this_account" } }
+					: row,
+			),
+		})),
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);

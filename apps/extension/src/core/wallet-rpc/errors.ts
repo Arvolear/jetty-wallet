@@ -74,6 +74,8 @@ export class WalletRpcError extends Error {
 	readonly code: WalletRpcErrorCode;
 	readonly data: WalletRpcErrorData;
 	notice?: WalletNotice;
+	/** Shown in the wallet in place of `message`; the dapp still gets `message`. */
+	walletMessage?: string;
 
 	constructor(
 		code: WalletRpcErrorCode,

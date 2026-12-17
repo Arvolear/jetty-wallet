@@ -12,10 +12,12 @@ import {
 	reviewManifestAction,
 	type Unblind,
 	type SelectableUtxo,
+	type Shortfall,
 	toShownConfirmation,
 	type TransactionDraft,
 } from "@jetty/tx-manifest";
 
+import { ShownAsset } from "@/common/Confirmation/ShownAsset";
 import type { KeySourceId } from "@/core/accounts/application/account-registry/model/identifiers";
 import type { KeyManagerState } from "@/core/key-manager/types";
 import { createWalletMethod } from "@/core/wallet-methods/createWalletMethod";
@@ -26,13 +28,22 @@ import {
 	liquidChainLabel,
 	smplxNetworkOf,
 } from "../../../chains/LiquidChainRecord";
-import { LIQUID_WALLET_RPC_METHODS, type LiquidSpendFrom } from "../../../domain/LiquidRpc";
+import {
+	LIQUID_WALLET_RPC_METHODS,
+	type LiquidPqSigning,
+	type LiquidSpendFrom,
+} from "../../../domain/LiquidRpc";
 import type {
 	LiquidFundingUtxo,
 	LiquidUtxoSnapshot,
 	LiquidWalletAccount,
 } from "../../backends/LiquidWalletBackend";
-import { accountNameOf, readKnownAssets, transactionReceipt } from "../../confirmationFacts";
+import {
+	accountNameOf,
+	type KnownAsset,
+	readKnownAssets,
+	transactionReceipt,
+} from "../../confirmationFacts";
 import { resolveDappAccount } from "../../dappAccountScope";
 import { chosenTargetBlocks, readSpeedRates } from "../../feeSpeeds";
 import type { LiquidRpcMethodContext } from "../../LiquidRpcContext";
@@ -40,6 +51,7 @@ import { heldCoins, type SignedHold, type TransactionNote } from "../../signedHo
 import {
 	PROCESS_CT_CONFIRMATION_KIND,
 	type ProcessCtConfirmationData,
+	type ProcessCtSpeed,
 } from "./ProcessCtConfirmation";
 
 export type LiquidProcessCtContext = LiquidRpcMethodContext;
@@ -50,7 +62,7 @@ const EXTRA_INPUT_VBYTES = 70;
 /** `pq` is the same action paid from the PQ address, present once the address is revealed. */
 type SpeedReviews = {
 	pq?: ManifestReview | ReviewRefusal;
-	review: ManifestReview;
+	regular: ManifestReview | ReviewRefusal;
 	targetBlocks: number;
 }[];
 
@@ -167,10 +179,7 @@ export const createProcessLiquidConfidentialTransaction = (
 					broadcast: params.broadcast,
 					kind: PROCESS_CT_CONFIRMATION_KIND,
 					network: liquidChainLabel(context.chain),
-					speeds: review.speeds.map(({ review: atSpeed, targetBlocks }) => ({
-						shown: toShownConfirmation(atSpeed.confirmation),
-						targetBlocks,
-					})),
+					...shownSides(review),
 				} satisfies ProcessCtConfirmationData,
 				title: "Perform a contract action?",
 			}),
@@ -305,12 +314,22 @@ export const createProcessLiquidConfidentialTransaction = (
 				]);
 				const refused = results.find(isRefusal);
 
-				if (refused !== undefined) {
+				// The request fails only when neither side builds the action.
+				if (refused !== undefined && (!pqResults || pqResults.some(isRefusal))) {
 					const error = new WalletRpcInvalidParamsError(
 						refused.reason,
 						{ reject: refused.reject },
 						WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
 					);
+					const known = await readKnownAssets(context, account);
+
+					if (refused.shortfall) {
+						error.walletMessage = shortfallSentence(
+							refused.shortfall,
+							account.rawPolicyAssetId,
+							known,
+						);
+					}
 
 					const covering = await pqCoinsCovering(
 						distinct.flatMap((rate, index) => {
@@ -323,10 +342,8 @@ export const createProcessLiquidConfidentialTransaction = (
 					);
 
 					if (covering) {
-						const known = (await readKnownAssets(context, account))[covering.asset];
-
 						error.notice = {
-							asset: { id: covering.asset, ...known },
+							asset: { id: covering.asset, ...known[covering.asset] },
 							held: covering.held,
 							kind: "pq-coins",
 							missing: covering.missing,
@@ -343,7 +360,7 @@ export const createProcessLiquidConfidentialTransaction = (
 
 						return {
 							...(pqResults && { pq: pqResults[at]! }),
-							review: results[at] as ManifestReview,
+							regular: results[at]!,
 							targetBlocks,
 						};
 					}),
@@ -368,10 +385,9 @@ function chosenReview(
 	from: LiquidSpendFrom,
 ): { pqWallet?: LiquidPqDraftWallet; review: ManifestReview } {
 	const speed = speeds.find((reviewed) => reviewed.targetBlocks === targetBlocks)!;
+	const outcome = from === "pq" ? speed.pq : speed.regular;
 
-	if (from === "descriptor") return { review: speed.review };
-
-	if (!pqWallet || !speed.pq) {
+	if (outcome === undefined || (from === "pq" && !pqWallet)) {
 		throw new WalletRpcInvalidParamsError(
 			"This account has no PQ address on this network.",
 			undefined,
@@ -379,15 +395,72 @@ function chosenReview(
 		);
 	}
 
-	if (isRefusal(speed.pq)) {
+	if (isRefusal(outcome)) {
 		throw new WalletRpcInvalidParamsError(
-			speed.pq.reason,
-			{ reject: speed.pq.reject },
+			outcome.reason,
+			{ reject: outcome.reject },
 			WALLET_RPC_ERROR_REASONS.INVALID_MANIFEST_REQUEST,
 		);
 	}
 
-	return { pqWallet, review: speed.pq };
+	return { ...(from === "pq" && { pqWallet }), review: outcome };
+}
+
+/** The sides that build the action; a side that cannot is left out. */
+function shownSides({
+	pqWallet,
+	speeds,
+}: ProcessCtReview): Pick<ProcessCtConfirmationData, "pq" | "regular"> {
+	const regularSide = shownSpeeds(
+		speeds.map(({ regular, targetBlocks }) => ({ outcome: regular, targetBlocks })),
+	);
+	const pqSide =
+		pqWallet && shownSpeeds(speeds.map(({ pq, targetBlocks }) => ({ outcome: pq!, targetBlocks })));
+
+	return { ...(pqSide && { pq: pqSide }), ...(regularSide && { regular: regularSide }) };
+}
+
+function shownSpeeds(
+	speeds: { outcome: ManifestReview | ReviewRefusal; targetBlocks: number }[],
+): ProcessCtSpeed[] | undefined {
+	if (speeds.some(({ outcome }) => isRefusal(outcome))) return undefined;
+
+	return speeds.map(({ outcome, targetBlocks }) => {
+		const review = outcome as ManifestReview;
+
+		return {
+			shown: toShownConfirmation(review.confirmation),
+			targetBlocks,
+		};
+	});
+}
+
+/** The shortfall in the asset's own units, as the wallet shows it. */
+function shortfallSentence(
+	{ asset, heldSats, neededSats }: Shortfall,
+	rawPolicyAssetId: string,
+	known: Record<string, KnownAsset>,
+): string {
+	const shown = ShownAsset.of(asset, known);
+	const needs = asset === rawPolicyAssetId.toLowerCase() ? "needs, fee included" : "needs";
+
+	return `This account holds ${shown.amountWithLabel(heldSats)} of the ${shown.amountWithLabel(neededSats)} this action ${needs}.`;
+}
+
+/** How each wallet input of a PQ draft signs, by input index: stateful while leaves remain. */
+export function pqSigningOf(
+	draft: TransactionDraft,
+	statefulLeaves: number,
+): Map<number, LiquidPqSigning> {
+	const signing = new Map<number, LiquidPqSigning>();
+
+	for (const [index, planned] of draft.inputOrder.entries()) {
+		if (planned.source === "wallet") {
+			signing.set(index, signing.size < statefulLeaves ? "stateful" : "stateless");
+		}
+	}
+
+	return signing;
 }
 
 async function refusedAsRpcError<T>(run: () => Promise<T>): Promise<T> {
@@ -450,7 +523,7 @@ function pqCoinsCovering(
 		shortfall.asset === rawPolicyAssetId.toLowerCase()
 			? BigInt(Math.ceil((EXTRA_INPUT_VBYTES * worst.rate) / 1000))
 			: 0n;
-	const missing = shortfall.missingSats + extraInputFee;
+	const missing = shortfall.neededSats - shortfall.heldSats + extraInputFee;
 
 	const held = pqCoins
 		.filter((coin) => coin.rawAssetId === shortfall.asset)

@@ -4,9 +4,10 @@ import { hexToBytes } from "@noble/hashes/utils.js";
 
 import { WalletRpcError } from "@/core/wallet-rpc/errors";
 
-import type {
-	LiquidContractTools,
-	LiquidPqDraftWallet,
+import {
+	type LiquidContractTools,
+	type LiquidPqDraftWallet,
+	pqSigningOf,
 } from "../../application/methods/processConfidentialTransaction";
 import { createFeeSizer, signPqDraft } from "../shrincs/pqTransaction";
 import {
@@ -14,7 +15,6 @@ import {
 	assembleReviewedTransaction,
 	buildReviewedDraft,
 	type PqDraftInputs,
-	pqSigningOf,
 } from "./assembleReviewedTransaction";
 import {
 	createSmplxProgramAbi,
@@ -110,7 +110,7 @@ export function smplxContractTools(load = loadSmplxWasm, shrincsSource?: string)
 							wallet,
 							dt,
 							review.feeRateSatsPerKvb,
-							pqSigningOf(review, pq),
+							pqSigningOf(review, pq.statefulLeaves),
 							sign,
 						);
 					} catch (error) {

@@ -5,7 +5,7 @@ import {
 	type TransactionDraft,
 } from "@jetty/tx-manifest";
 
-import type { LiquidPqSigning } from "../../domain/LiquidRpc";
+import { pqSigningOf } from "../../application/methods/processConfidentialTransaction";
 import { pqStackBound } from "../shrincs/pqTransaction";
 import type { SmplxElements } from "./loadSmplxWasm";
 
@@ -121,22 +121,6 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 	}
 }
 
-/** How each PQ wallet input of the draft signs, by input index. */
-export function pqSigningOf(
-	draft: TransactionDraft,
-	pq: PqDraftInputs,
-): Map<number, LiquidPqSigning> {
-	const signing = new Map<number, LiquidPqSigning>();
-
-	for (const [index, planned] of draft.inputOrder.entries()) {
-		if (planned.source === "wallet") {
-			signing.set(index, signing.size < pq.statefulLeaves ? "stateful" : "stateless");
-		}
-	}
-
-	return signing;
-}
-
 /** The draft the review planned; the caller frees the draft. */
 export function buildReviewedDraft<DT extends AssemblingDraftTransaction>(
 	draft: TransactionDraft,
@@ -187,7 +171,7 @@ export function buildReviewedDraft<DT extends AssemblingDraftTransaction>(
 	}
 
 	const dt = new input.smplx.DraftTransaction();
-	const pqSigning = input.pqWallet ? pqSigningOf(draft, input.pqWallet) : undefined;
+	const pqSigning = input.pqWallet ? pqSigningOf(draft, input.pqWallet.statefulLeaves) : undefined;
 
 	try {
 		if (draft.locktimeHeight !== undefined) {
