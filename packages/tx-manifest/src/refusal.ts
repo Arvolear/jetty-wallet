@@ -16,6 +16,8 @@ export type RejectToken =
 	| "program-mismatch"
 	| "no-fee-rate"
 	| "no-funds-at-signing-address"
+	| "no-wallet-key"
+	| "unblindable-wallet-output"
 	| "shortfall"
 	| "document-fault"
 	| "built-something-else";

@@ -2,9 +2,11 @@ import { describe, expect, test } from "bun:test";
 
 import { type ManifestReview, Refusal, computed, fromDapp } from "@jetty/tx-manifest";
 
+import { pqStackBound } from "../shrincs/pqTransaction";
 import {
 	type AssemblingDraftTransaction,
 	assembleReviewedTransaction,
+	type PqDraftInputs,
 } from "./assembleReviewedTransaction";
 
 const PROGRAM_SCRIPT = `5120${"11".repeat(32)}`;
@@ -61,6 +63,7 @@ type Recorded = {
 		sats: bigint;
 		script: string;
 	}[];
+	externalWitnesses: { inputIndex: number; maxStackBytes: number }[];
 	locktimes: number[];
 	sequences: { inputIndex: number; sequence: number }[];
 	reissues: {
@@ -253,6 +256,9 @@ function substitute(recorded: Recorded, reports: Partial<typeof ISSUED> = {}): S
 					inflationAssetId: reports.reissuanceToken ?? ISSUED.reissuanceToken,
 				};
 			}
+			setExternalWitness(inputIndex: number, maxStackBytes: number) {
+				recorded.externalWitnesses.push({ inputIndex, maxStackBytes });
+			}
 			setLocktimeHeight(height: number) {
 				recorded.locktimes.push(height);
 			}
@@ -349,6 +355,7 @@ function emptyRecord(): Recorded {
 		programs: [],
 		freed: 0,
 		freedReports: 0,
+		externalWitnesses: [],
 		issues: [],
 		locktimes: [],
 		outputs: [],
@@ -376,7 +383,11 @@ function attempt(run: () => unknown): Attempt {
 function subject(
 	overrides: Partial<ManifestReview> = {},
 	finish: (dt: AssemblingDraftTransaction) => unknown = () => SIGNED,
-	extra: { blindingPublicKeyHex?: string; reports?: Partial<typeof ISSUED> } = {},
+	extra: {
+		blindingPublicKeyHex?: string;
+		pqWallet?: PqDraftInputs;
+		reports?: Partial<typeof ISSUED>;
+	} = {},
 ) {
 	const recorded = emptyRecord();
 
@@ -387,6 +398,7 @@ function subject(
 					review(overrides),
 					{
 						blindingPublicKeyHex: extra.blindingPublicKeyHex ?? BLINDING_KEY,
+						...(extra.pqWallet && { pqWallet: extra.pqWallet }),
 						signingDerivationPath: SIGNING_PATH,
 						smplx: substitute(recorded, extra.reports),
 					},
@@ -398,6 +410,25 @@ function subject(
 }
 
 describe("assembleReviewedTransaction", () => {
+	test("spends PQ wallet coins as SHRINCS inputs, stateful while leaves remain", async () => {
+		const second = { ...WALLET_UTXO, txid: "d".repeat(64) };
+		const { assemble, recorded } = subject({ selected: [WALLET_UTXO, second] }, () => SIGNED, {
+			pqWallet: { argumentsJson: "{}", source: "shrincs", statefulLeaves: 1 },
+		});
+
+		await assemble();
+
+		expect(recorded.spends).toEqual([]);
+		expect(recorded.programs.map(({ source, txid }) => [source, txid])).toEqual([
+			["shrincs", "c".repeat(64)],
+			["shrincs", "d".repeat(64)],
+		]);
+		expect(recorded.externalWitnesses).toEqual([
+			{ inputIndex: 0, maxStackBytes: pqStackBound("stateful") },
+			{ inputIndex: 1, maxStackBytes: pqStackBound("stateless") },
+		]);
+	});
+
 	test("spends exactly the wallet outputs the review selected, with what each holds", async () => {
 		const { assemble, recorded } = subject();
 

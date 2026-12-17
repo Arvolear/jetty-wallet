@@ -61,6 +61,8 @@ type Request = {
 	owned?: Record<string, SelectableUtxo[]>;
 	instance?: Record<string, string>;
 	params?: Record<string, unknown>;
+	/** Review as the PQ address does: no Schnorr key, and every wallet output explicit. */
+	pq?: boolean;
 	spends?: Spend[];
 };
 
@@ -169,7 +171,7 @@ class ReferenceExample {
 								(asset === POLICY_ASSET ? undefined : request.holdings?.[asset]) ?? PLENTY,
 							),
 						],
-					key: KEY,
+					...(request.pq ? { explicitOnly: true } : { key: KEY }),
 					scriptPubKeyHex: WALLET_SCRIPT,
 					unblind: walletUnblinder(lwk, DESCRIPTOR, WALLET_SCRIPT),
 				},
@@ -617,6 +619,13 @@ describe("relay", () => {
 	});
 });
 
+/** Reviews from the PQ address too, then returns the regular review. */
+async function bothSides(example: ReferenceExample, action: string, request: Request = {}) {
+	expect(await example.outcome(action, { ...request, pq: true })).toBe("reviewed");
+
+	return example.reviewed(action, request);
+}
+
 describe("lending_v3", () => {
 	const issuanceFactory = new ReferenceExample("lending_v3", "issuance_factory");
 	const lending = new ReferenceExample("lending_v3", "lending_contract");
@@ -641,11 +650,11 @@ describe("lending_v3", () => {
 		}
 	});
 
-	test("a loan from a new factory signs every step at exactly the fee shown", async () => {
-		const made = await issuanceFactory.reviewed("CreateFactory");
+	test("a loan from a new factory signs every step at exactly the fee shown, and every step reviews from the PQ address too", async () => {
+		const made = await bothSides(issuanceFactory, "CreateFactory");
 		const factoryAsset = made.createdInstance?.fields.FACTORY_ASSET_ID ?? "";
 		const factoryMade = settled(made);
-		const offered = await lending.reviewed("CreateOffer", {
+		const offered = await bothSides(lending, "CreateOffer", {
 			instance: { FACTORY_ASSET_ID: factoryAsset },
 			owned: received(factoryMade.hex, factoryAsset),
 			params: { FACTORY_ASSET_ID: factoryAsset },
@@ -665,19 +674,23 @@ describe("lending_v3", () => {
 			heldAt(offer, 3, "lender_nft_script_auth", lenderNft ?? ""),
 		];
 
-		settled(await lending.reviewed("CancelOffer", { instance, owned: borrower, spends: pending }));
+		settled(
+			await bothSides(lending, "CancelOffer", { instance, owned: borrower, spends: pending }),
+		);
 
-		const accepted = settled(await lending.reviewed("AcceptOffer", { instance, spends: pending }));
+		const accepted = settled(
+			await bothSides(lending, "AcceptOffer", { instance, spends: pending }),
+		);
 
 		settled(
-			await lending.reviewed("ClaimPrincipal", {
+			await bothSides(lending, "ClaimPrincipal", {
 				instance,
 				owned: borrower,
 				spends: [heldAt(accepted, 1, "principal_asset_auth", principal ?? "")],
 			}),
 		);
 		settled(
-			await lending.reviewed("RepayLoan", {
+			await bothSides(lending, "RepayLoan", {
 				instance,
 				owned: borrower,
 				spends: [heldAt(accepted, 0, "lending_collateral_active", collateral ?? "")],

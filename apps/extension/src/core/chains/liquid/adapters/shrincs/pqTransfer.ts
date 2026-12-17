@@ -1,4 +1,3 @@
-import { STATEFUL_LEAVES } from "@jetty/shrincs";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
 import { deriveShrincsKey } from "@/core/key-manager/shrincs/shrincsKey";
@@ -28,13 +27,12 @@ import type {
 } from "../../domain/LiquidRpc";
 import { loadLwkWasm } from "../lwk/loadLwkWasm";
 import { getSyncWorkerClient } from "../lwk/sync-worker/createSyncWorkerClient";
-import { fetchPqTransactions } from "../lwk/sync-worker/fetchPqTransactions";
-import { type PqTransaction, readPqWallet } from "../lwk/sync-worker/readPqWallet";
 import { validateRecipientNetwork } from "../lwk/wallet/sendTransfer";
 import { sentTransactions, TransactionRefusedError } from "../lwk/wallet/sentTransactions";
 import { withAccountMnemonic } from "../lwk/wallet/withAccountMnemonic";
 import { loadSmplxWasm } from "../smplx/loadSmplxWasm";
 import { shrincsSource } from "./loadShrincsTools";
+import { accountFingerprint, readPqHoldings } from "./pqHoldings";
 import { createPqPlanner, type PqTools, type PqTransferRequest, signPqPlan } from "./pqTransaction";
 import { readPqScript } from "./revealPqAddress";
 
@@ -195,30 +193,23 @@ async function readContext(send: PqSend, fingerprint: string): Promise<PqContext
 		);
 	}
 
-	const [lwk, smplx, transactions] = await Promise.all([
+	const [lwk, smplx, { coins, statefulLeaves }] = await Promise.all([
 		loadLwkWasm(),
 		loadSmplxWasm(),
-		fetchPqTransactions(input.chain, pq.address),
+		readPqHoldings(input, pq, fingerprint),
 	]);
 	const recipient = recipientOf(lwk, account, params.recipientAddress);
-	const seen = new Set(transactions.map(({ txid }) => txid));
-	const held = sentTransactions
-		.pqUnseen(input.chain.id, seen)
-		.map((sent): PqTransaction => ({ ...sent, height: null, timestamp: null }));
-	const shrincs = input.keyManagerState.shrincs;
-	const nextLeaf = shrincs?.nextLeaves[fingerprint] ?? 0;
-	const stateful = input.keySourceId && shrincs?.statefulKeySources.includes(input.keySourceId);
 
 	return {
 		request: {
 			amountSats: BigInt(params.amount),
-			coins: readPqWallet(pq, [...transactions, ...held]).utxos,
+			coins,
 			pq,
 			rawAssetId,
 			rawPolicyAssetId: account.rawPolicyAssetId,
 			recipient,
 			sendAll: params.sendAll === true,
-			statefulLeaves: stateful ? Math.max(0, STATEFUL_LEAVES - nextLeaf) : 0,
+			statefulLeaves,
 		},
 		tools: { network, smplx: smplx.elements, source: shrincsSource },
 	};
@@ -257,14 +248,4 @@ function recipientOf(
 	} finally {
 		address.free();
 	}
-}
-
-async function accountFingerprint(input: ResolveLiquidWalletAccountInput): Promise<string> {
-	return withAccountMnemonic(input, (mnemonic) => {
-		const { fingerprint, seed } = deriveShrincsKey(mnemonic);
-
-		seed.fill(0);
-
-		return fingerprint;
-	});
 }

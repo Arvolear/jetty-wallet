@@ -5,7 +5,9 @@ import { hashComputedProgram, type ProgramHashing } from "../programs/computedPr
 import { Refusal } from "../refusal";
 import { Scope } from "../values/scope";
 
-export type WalletValues = { address: string; key: string; script_hash: string };
+export type WalletValues = { address: string; key?: string; script_hash: string };
+
+const WALLET_VALUE_NAMES: ReadonlySet<string> = new Set(["key", "address", "script_hash"]);
 
 export type ParameterSources = ProgramHashing & {
 	readAddress: (address: string) => { scriptPubKeyHex: string };
@@ -83,12 +85,21 @@ function addressOf(compute: Compute, scope: Scope): string {
 function walletValue(name: string, compute: Compute, wallet: WalletValues): string {
 	const from = compute.wallet;
 
-	if (from === undefined || !Object.hasOwn(wallet, from)) {
+	if (from === undefined || !WALLET_VALUE_NAMES.has(from)) {
 		throw new Refusal(
 			`The parameter ${name} is filled from the wallet's ${JSON.stringify(from)}, ` +
 				'and the format defines "key", "address" and "script_hash".',
 		);
 	}
 
-	return wallet[from as keyof WalletValues];
+	const value = wallet[from as keyof WalletValues];
+
+	if (value === undefined) {
+		throw new Refusal(
+			`The parameter ${name} is filled from the wallet's ${from}, and this wallet has no compatible ${from}.`,
+			"no-wallet-key",
+		);
+	}
+
+	return value;
 }

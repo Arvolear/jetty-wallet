@@ -5,7 +5,17 @@ import {
 	type TransactionDraft,
 } from "@jetty/tx-manifest";
 
+import type { LiquidPqSigning } from "../../domain/LiquidRpc";
+import { pqStackBound } from "../shrincs/pqTransaction";
 import type { SmplxElements } from "./loadSmplxWasm";
+
+/** Spends the wallet's coins as SHRINCS program inputs, each signed outside the draft. */
+export type PqDraftInputs = {
+	argumentsJson: string;
+	source: string;
+	/** Wallet inputs in this order sign stateful while leaves remain, then stateless. */
+	statefulLeaves: number;
+};
 
 export type AssembledIssuanceReport = {
 	assetId: string;
@@ -62,6 +72,7 @@ export type AssemblingDraftTransaction = Pick<
 		includeDebugSymbols?: boolean,
 		derivationPath?: string,
 	) => AssembledIssuanceReport;
+	setExternalWitness: (inputIndex: number, maxStackBytes: number) => void;
 	setLocktimeHeight: (height: number) => void;
 	setInputSequence: (inputIndex: number, sequence: number) => void;
 	setUnusedWitnesses: (inputIndex: number, names: string[]) => void;
@@ -90,6 +101,7 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 	draft: TransactionDraft,
 	input: {
 		blindingPublicKeyHex: string;
+		pqWallet?: PqDraftInputs;
 		signingDerivationPath: string;
 		smplx: { DraftTransaction: new () => DT };
 	},
@@ -147,6 +159,7 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 		}
 
 		const placed = new Set<string>();
+		let pqInputs = 0;
 
 		for (const [index, planned] of draft.inputOrder.entries()) {
 			const key =
@@ -218,6 +231,18 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 			}
 
 			const { utxo } = planned;
+
+			if (input.pqWallet) {
+				const signing: LiquidPqSigning =
+					pqInputs < input.pqWallet.statefulLeaves ? "stateful" : "stateless";
+
+				addPqWalletInput(dt, input.pqWallet, utxo, issuance);
+				dt.setExternalWitness(index, pqStackBound(signing));
+				pqInputs += 1;
+
+				continue;
+			}
+
 			refuseUnsignable(utxo);
 
 			if (!issuance) {
@@ -296,6 +321,50 @@ export function assembleReviewedTransaction<DT extends AssemblingDraftTransactio
 	} finally {
 		dt.free();
 	}
+}
+
+function addPqWalletInput(
+	dt: AssemblingDraftTransaction,
+	pq: PqDraftInputs,
+	utxo: ManifestReview["selected"][number],
+	issuance: TransactionDraft["issuances"][number] | undefined,
+): void {
+	const { txid, txOut, vout } = utxo;
+
+	if (issuance === undefined) {
+		dt.addProgramInput(txid, vout, txOut, pq.source, pq.argumentsJson);
+
+		return;
+	}
+
+	const issued =
+		issuance.kind === "reissue"
+			? dt.addProgramReissuanceInput(
+					txid,
+					vout,
+					txOut,
+					pq.source,
+					pq.argumentsJson,
+					undefined,
+					undefined,
+					issuance.assetAmountSats,
+					simplexEntropy(issuance.entropy),
+					"",
+				)
+			: dt.addProgramIssuanceInput(
+					txid,
+					vout,
+					txOut,
+					pq.source,
+					pq.argumentsJson,
+					undefined,
+					undefined,
+					issuance.assetAmountSats,
+					issuance.inflationAmountSats,
+					undefined,
+				);
+
+	issued.free();
 }
 
 function refuseUnsignable(utxo: ManifestReview["selected"][number]): void {

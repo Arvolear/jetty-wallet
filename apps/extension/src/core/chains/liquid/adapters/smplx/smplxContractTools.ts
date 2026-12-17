@@ -1,7 +1,12 @@
+import { shrincsArguments } from "@jetty/shrincs";
 import { Refusal } from "@jetty/tx-manifest";
+import { hexToBytes } from "@noble/hashes/utils.js";
 
-import type { LiquidContractTools } from "../../application/methods/processConfidentialTransaction";
-import { assembleReviewedTransaction } from "./assembleReviewedTransaction";
+import type {
+	LiquidContractTools,
+	LiquidPqDraftWallet,
+} from "../../application/methods/processConfidentialTransaction";
+import { assembleReviewedTransaction, type PqDraftInputs } from "./assembleReviewedTransaction";
 import {
 	createSmplxProgramAbi,
 	createSmplxProgramCompiler,
@@ -17,7 +22,8 @@ const SIZING_BLINDING_KEY = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d95
 const SINGLE_BLINDED_OUTPUT =
 	"The only blinded output of a transaction without confidential inputs";
 
-export function smplxContractTools(load = loadSmplxWasm) {
+/** `shrincsSource` sizes PQ wallet inputs; without the source, a PQ draft is refused. */
+export function smplxContractTools(load = loadSmplxWasm, shrincsSource?: string) {
 	return async (network: string): Promise<LiquidContractTools> => {
 		const smplx = (await load()).elements;
 
@@ -29,11 +35,16 @@ export function smplxContractTools(load = loadSmplxWasm) {
 				versions: SMPLX_COMPILER_VERSIONS,
 			},
 
-			estimateFee(draft, feeRateSatsPerKvb, signingDerivationPath) {
+			estimateFee(draft, feeRateSatsPerKvb, signingDerivationPath, pqWallet) {
 				try {
 					return assembleReviewedTransaction(
 						draft,
-						{ blindingPublicKeyHex: SIZING_BLINDING_KEY, signingDerivationPath, smplx },
+						{
+							blindingPublicKeyHex: SIZING_BLINDING_KEY,
+							...(pqWallet && { pqWallet: pqDraftInputs(pqWallet, shrincsSource) }),
+							signingDerivationPath,
+							smplx,
+						},
 						(dt) => smplx.Wallet.estimateStrictFee(dt, network, feeRateSatsPerKvb),
 					);
 				} catch (error) {
@@ -68,4 +79,15 @@ export function smplxContractTools(load = loadSmplxWasm) {
 			},
 		};
 	};
+}
+
+function pqDraftInputs(
+	{ publicKey, statefulLeaves }: LiquidPqDraftWallet,
+	source: string | undefined,
+): PqDraftInputs {
+	if (source === undefined) {
+		throw new Refusal("This wallet cannot size PQ inputs here.", "built-something-else");
+	}
+
+	return { argumentsJson: shrincsArguments(hexToBytes(publicKey)), source, statefulLeaves };
 }

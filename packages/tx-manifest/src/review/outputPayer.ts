@@ -73,6 +73,10 @@ export class OutputPayer {
 			hideLoneBlindedOutput(paid.outputs);
 		}
 
+		if (this.#context.dependencies.wallet.explicitOnly) {
+			refuseBlindedWalletOutput(paid.outputs);
+		}
+
 		return paid;
 	}
 
@@ -238,4 +242,17 @@ function chosenFactors(
 	}
 
 	return factors;
+}
+
+function refuseBlindedWalletOutput(outputs: ReviewedOutput[]): void {
+	const blinded = outputs.find(
+		(output) => output.blinded && (output.pays === "wallet" || output.pays === "change"),
+	);
+
+	if (blinded) {
+		throw new Refusal(
+			`Output ${blinded.id} pays this wallet blinded, and this wallet keeps its outputs explicit.`,
+			"unblindable-wallet-output",
+		);
+	}
 }

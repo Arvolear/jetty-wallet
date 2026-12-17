@@ -131,8 +131,11 @@ export type ReviewDependencies = {
 	estimateFee: EstimateFee;
 	wallet: {
 		address: string;
+		/** The wallet's outputs and change stay explicit; an action that blinds one is refused. */
+		explicitOnly?: boolean;
 		holdingsOf: AssetHoldings;
-		key: string;
+		/** Absent for a wallet without a Schnorr key; an action that needs one is refused. */
+		key?: string;
 		scriptPubKeyHex: string;
 		unblind?: Unblind;
 	};

@@ -67,6 +67,10 @@ export class ReviewContext {
 			);
 		}
 
+		if (dependencies.wallet.key === undefined) {
+			refuseWalletSignature(action);
+		}
+
 		const context = new ReviewContext(request, dependencies, manifest, action);
 		const fields = request.instance?.instance?.fields ?? {};
 		const supplied = Object.fromEntries(
@@ -79,7 +83,7 @@ export class ReviewContext {
 			readAddress: (address) => context.readAddress(address),
 			wallet: {
 				address: dependencies.wallet.address,
-				key: dependencies.wallet.key,
+				...(dependencies.wallet.key !== undefined && { key: dependencies.wallet.key }),
 				script_hash: scriptHashOf(dependencies.wallet.scriptPubKeyHex),
 			},
 		});
@@ -210,6 +214,24 @@ export class ReviewContext {
 				`This wallet could not price "${draft.action}": ${String(error)}`,
 				"built-something-else",
 			);
+		}
+	}
+}
+
+function refuseWalletSignature(action: Action): void {
+	for (const input of action.inputs) {
+		for (const [name, witness] of Object.entries(input.witnesses)) {
+			if (
+				witness !== "unused" &&
+				witness.type === "Signature" &&
+				witness.source?.type === "wallet"
+			) {
+				throw new Refusal(
+					`The witness ${name} at ${action.name} / input ${input.label} is a signature of ` +
+						"this wallet, and this wallet has no compatible key to sign with.",
+					"no-wallet-key",
+				);
+			}
 		}
 	}
 }

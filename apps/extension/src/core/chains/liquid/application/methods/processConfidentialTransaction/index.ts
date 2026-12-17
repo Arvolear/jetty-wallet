@@ -47,7 +47,22 @@ export type LiquidProcessCtContext = LiquidRpcMethodContext;
 /** A P2WPKH wallet input on Liquid, about 69 vB, rounded up. */
 const EXTRA_INPUT_VBYTES = 70;
 
-type SpeedReviews = { review: ManifestReview; targetBlocks: number }[];
+/** `pq` is the same action paid from the PQ address, present once the address is revealed. */
+type SpeedReviews = {
+	pq?: ManifestReview | ReviewRefusal;
+	review: ManifestReview;
+	targetBlocks: number;
+}[];
+
+/** The PQ wallet as a draft spends from: its key and how many inputs still sign stateful. */
+export type LiquidPqDraftWallet = { publicKey: string; statefulLeaves: number };
+
+/** What a dapp review may spend from the PQ address: confirmed coins no pending PQ spend holds. */
+export type LiquidPqReviewWallet = LiquidPqDraftWallet & {
+	address: string;
+	coins: LiquidUtxoSnapshot[];
+	scriptPubKey: string;
+};
 
 export type LiquidProcessCtIssuance = {
 	entropy: string;
@@ -69,10 +84,12 @@ const EXTERNAL_CHAIN = 0;
 
 export type LiquidContractTools = {
 	compiler: ReviewDependencies["compiler"];
+	/** With `pqWallet`, the draft's wallet inputs are the PQ wallet's coins. */
 	estimateFee: (
 		draft: TransactionDraft,
 		feeRateSatsPerKvb: number,
 		signingDerivationPath: string,
+		pqWallet?: LiquidPqDraftWallet,
 	) => bigint;
 	sign: (
 		mnemonic: string,
@@ -94,11 +111,11 @@ export type LiquidProcessCtDependencies = {
 		signedFor: SignedHold,
 	) => Promise<void>;
 	readFeeRate: (chain: LiquidChainRecord) => ReadFeeRate;
-	/** The account's PQ coins on the context's chain; none before the PQ address is revealed. */
-	readPqCoins: (
+	/** The account's PQ wallet on the context's chain; none before the PQ address is revealed. */
+	readPqWallet: (
 		context: LiquidProcessCtContext,
 		account: LiquidWalletAccount,
-	) => Promise<LiquidUtxoSnapshot[]>;
+	) => Promise<LiquidPqReviewWallet | undefined>;
 	readTxOut: (chain: LiquidChainRecord) => ReadTxOut;
 	readAddress: (chain: LiquidChainRecord) => Promise<ReadAddress>;
 	resolveAccount: typeof resolveDappAccount;
@@ -219,7 +236,15 @@ export const createProcessLiquidConfidentialTransaction = (
 			const readAddress = await dependencies.readAddress(context.chain);
 			const signingAddress = context.walletBackend.getSigningAddress(account);
 			const walletScriptPubKeyHex = readAddress(signingAddress.address).scriptPubKeyHex;
-			const reviewAt = async (feeRateSatsPerKvb: number) =>
+			const derivationPath = signingDerivationPathOf(context, account);
+			const regular: ReviewDependencies["wallet"] = {
+				address: signingAddress.explicit,
+				holdingsOf: (asset) => fundable(context, account, asset),
+				key: dependencies.walletKeyOf(account.descriptor, signingAddress.index),
+				scriptPubKeyHex: walletScriptPubKeyHex,
+				unblind: await dependencies.unblinder(account, walletScriptPubKeyHex),
+			};
+			const reviewAt = (feeRateSatsPerKvb: number, pq?: LiquidPqReviewWallet) =>
 				reviewManifestAction(params, {
 					accountLabel: accountNameOf(context, account),
 					chain: {
@@ -231,20 +256,18 @@ export const createProcessLiquidConfidentialTransaction = (
 						readTxOut: dependencies.readTxOut(context.chain),
 					},
 					compiler: tools.compiler,
-					estimateFee: (draft, rate) =>
-						tools.estimateFee(draft, rate, signingDerivationPathOf(context, account)),
-					wallet: {
-						address: signingAddress.explicit,
-						holdingsOf: (asset) => fundable(context, account, asset),
-						key: dependencies.walletKeyOf(account.descriptor, signingAddress.index),
-						scriptPubKeyHex: walletScriptPubKeyHex,
-						unblind: await dependencies.unblinder(account, walletScriptPubKeyHex),
-					},
+					estimateFee: (draft, rate) => tools.estimateFee(draft, rate, derivationPath, pq),
+					wallet: pq ? pqReviewWallet(pq) : regular,
 				});
 
 			const rates = await readSpeedRates(context.chain, dependencies.readFeeRate(context.chain));
 			const distinct = [...new Set(rates.map(({ feeRateSatsPerKvb }) => feeRateSatsPerKvb))];
-			const results = await Promise.all(distinct.map(reviewAt));
+			// A PQ wallet that cannot be read leaves the regular side alone.
+			const pq = await dependencies.readPqWallet(context, account).catch(() => undefined);
+			const [results, pqResults] = await Promise.all([
+				Promise.all(distinct.map((rate) => reviewAt(rate))),
+				pq ? Promise.all(distinct.map((rate) => reviewAt(rate, pq))) : undefined,
+			]);
 			const refused = results.find(isRefusal);
 
 			if (refused !== undefined) {
@@ -261,7 +284,7 @@ export const createProcessLiquidConfidentialTransaction = (
 						return isRefusal(result) ? [{ rate, refused: result }] : [];
 					}),
 					account.rawPolicyAssetId,
-					() => dependencies.readPqCoins(context, account),
+					pq?.coins ?? [],
 				);
 
 				if (covering) {
@@ -278,10 +301,15 @@ export const createProcessLiquidConfidentialTransaction = (
 				throw error;
 			}
 
-			return rates.map(({ feeRateSatsPerKvb, targetBlocks }) => ({
-				review: results[distinct.indexOf(feeRateSatsPerKvb)] as ManifestReview,
-				targetBlocks,
-			}));
+			return rates.map(({ feeRateSatsPerKvb, targetBlocks }) => {
+				const at = distinct.indexOf(feeRateSatsPerKvb);
+
+				return {
+					...(pqResults && { pq: pqResults[at]! }),
+					review: results[at] as ManifestReview,
+					targetBlocks,
+				};
+			});
 		},
 		spends: true,
 	});
@@ -325,17 +353,16 @@ function parseRequest(params: unknown): ActionRequest {
 	return parsed.request;
 }
 
-/** The wallet's own outputs in one asset, as the review selects from. */
 /**
  * What the confirmed PQ coins hold of the short asset, and what to send so the action completes,
  * when the PQ coins cover that. The highest fee rate misses the most, so the amount suits every
  * speed. An L-BTC shortfall also pays for the extra input the sent coins add to the action.
  */
-async function pqCoinsCovering(
+function pqCoinsCovering(
 	refusals: { rate: number; refused: ReviewRefusal }[],
 	rawPolicyAssetId: string,
-	readPqCoins: () => Promise<LiquidUtxoSnapshot[]>,
-): Promise<{ asset: string; held: string; missing: string } | undefined> {
+	pqCoins: LiquidUtxoSnapshot[],
+): { asset: string; held: string; missing: string } | undefined {
 	const worst = refusals
 		.filter(({ refused }) => refused.shortfall !== undefined)
 		.toSorted((a, b) => b.rate - a.rate)[0];
@@ -349,19 +376,35 @@ async function pqCoinsCovering(
 			: 0n;
 	const missing = shortfall.missingSats + extraInputFee;
 
-	try {
-		const held = (await readPqCoins())
-			.filter((coin) => coin.rawAssetId === shortfall.asset && coin.height !== null)
-			.reduce((sum, coin) => sum + BigInt(coin.amountSats), 0n);
+	const held = pqCoins
+		.filter((coin) => coin.rawAssetId === shortfall.asset)
+		.reduce((sum, coin) => sum + BigInt(coin.amountSats), 0n);
 
-		return held >= missing
-			? { asset: shortfall.asset, held: held.toString(), missing: missing.toString() }
-			: undefined;
-	} catch {
-		return undefined;
-	}
+	return held >= missing
+		? { asset: shortfall.asset, held: held.toString(), missing: missing.toString() }
+		: undefined;
 }
 
+/** The PQ address as a review's wallet: no Schnorr key, and every output stays explicit. */
+function pqReviewWallet(pq: LiquidPqReviewWallet): ReviewDependencies["wallet"] {
+	return {
+		address: pq.address,
+		explicitOnly: true,
+		holdingsOf: (asset) =>
+			pq.coins
+				.filter((coin) => coin.rawAssetId === asset)
+				.map(({ amountSats, scriptPubKey, txOut, txid, vout }) => ({
+					amount: amountSats,
+					scriptPubKeyHex: scriptPubKey,
+					txOut,
+					txid,
+					vout,
+				})),
+		scriptPubKeyHex: pq.scriptPubKey,
+	};
+}
+
+/** The wallet's own outputs in one asset, as the review selects from. */
 function fundable(
 	context: LiquidProcessCtContext,
 	account: LiquidWalletAccount,

@@ -22,6 +22,10 @@ const STACK_BOUNDS: Record<LiquidPqSigning, number> = {
 	stateless: STATELESS_STACK_BYTES,
 };
 
+export function pqStackBound(signing: LiquidPqSigning): number {
+	return STACK_BOUNDS[signing];
+}
+
 // Each round adds coins only when the fee grew, so few rounds settle the fee
 const MAX_FEE_ROUNDS = 8;
 

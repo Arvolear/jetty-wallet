@@ -178,6 +178,7 @@ function smplxSubstitute(log: Journal) {
 
 			return { free() {} };
 		}
+		setExternalWitness() {}
 		setLocktimeHeight() {}
 		setInputSequence() {}
 		setUnusedWitnesses() {}
@@ -296,7 +297,7 @@ function dependencies(
 			elements: smplxSubstitute(log),
 		})) as unknown as typeof loadSmplxWasm),
 		readFeeRate: () => async () => 1000,
-		readPqCoins: async () => [],
+		readPqWallet: async () => undefined,
 		readTxOut: () => async () => ({
 			amountSats: "50000",
 			rawAssetId: POLICY_ASSET,
@@ -643,8 +644,12 @@ describe("what it refuses, and how", () => {
 	});
 });
 
-describe("a shortfall next to PQ coins", () => {
-	const pqCoins = (amountSats: string) => async () => [
+const PQ_SCRIPT = `5120${"77".repeat(32)}`;
+const PQ_TXID = "77".repeat(32);
+
+const pqWallet = (amountSats: string) => async () => ({
+	address: "tex1p_pq",
+	coins: [
 		{
 			address: "tex1p_pq",
 			amountSats,
@@ -652,17 +657,44 @@ describe("a shortfall next to PQ coins", () => {
 			height: 1,
 			lock: "pq" as const,
 			rawAssetId: POLICY_ASSET,
-			scriptPubKey: `5120${"77".repeat(32)}`,
-			txid: "77".repeat(32),
+			scriptPubKey: PQ_SCRIPT,
+			txid: PQ_TXID,
 			txOut: "00",
 			vout: 0,
 		},
-	];
+	],
+	publicKey: "88".repeat(48),
+	scriptPubKey: PQ_SCRIPT,
+	statefulLeaves: 0,
+});
+
+describe("the PQ side", () => {
+	test("reviews the action paid from the PQ coins once the PQ address is revealed", async () => {
+		const log = journal();
+		const method = createProcessLiquidConfidentialTransaction(
+			dependencies(log, {
+				contractTools: smplxContractTools(
+					(async () => ({ elements: smplxSubstitute(log) })) as unknown as typeof loadSmplxWasm,
+					"shrincs",
+				),
+				readPqWallet: pqWallet("10000000"),
+			}),
+		);
+
+		await method(payRequest(), context(log));
+
+		expect(log.programInputs).toContainEqual(
+			expect.objectContaining({ source: "shrincs", txid: PQ_TXID }),
+		);
+	});
+});
+
+describe("a shortfall next to PQ coins", () => {
 	const tooMuch = { ...payRequest(), params: { amount_sat: 5_000_000, pubkey: PUBKEY } };
 
 	test("asks for the missing L-BTC plus one more input's fee, outside the error data", async () => {
 		const { data, message, notice } = await failing(tooMuch, {
-			dependencies: { readPqCoins: pqCoins("10000000") },
+			dependencies: { readPqWallet: pqWallet("10000000") },
 		});
 		const [, holds, needed] = /holds (\d+) of the (\d+) needed/.exec(message)!;
 		const extraInputFee = 70n;
@@ -678,7 +710,7 @@ describe("a shortfall next to PQ coins", () => {
 	});
 
 	test("carries no notice when PQ coins would not cover the amount", async () => {
-		const { notice } = await failing(tooMuch, { dependencies: { readPqCoins: pqCoins("1000") } });
+		const { notice } = await failing(tooMuch, { dependencies: { readPqWallet: pqWallet("1000") } });
 
 		expect(notice).toBeUndefined();
 	});
