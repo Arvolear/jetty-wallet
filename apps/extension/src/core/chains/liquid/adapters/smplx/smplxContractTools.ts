@@ -1,3 +1,5 @@
+import { Refusal } from "@jetty/tx-manifest";
+
 import type { LiquidContractTools } from "../../application/methods/processConfidentialTransaction";
 import { assembleReviewedTransaction } from "./assembleReviewedTransaction";
 import {
@@ -11,6 +13,10 @@ import { loadSmplxWasm } from "./loadSmplxWasm";
 // Any valid key sizes a confidential output; fee estimates never sign.
 const SIZING_BLINDING_KEY = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
 
+// smplx's SingleBlindedOutput error
+const SINGLE_BLINDED_OUTPUT =
+	"The only blinded output of a transaction without confidential inputs";
+
 export function smplxContractTools(load = loadSmplxWasm) {
 	return async (network: string): Promise<LiquidContractTools> => {
 		const smplx = (await load()).elements;
@@ -23,12 +29,21 @@ export function smplxContractTools(load = loadSmplxWasm) {
 				versions: SMPLX_COMPILER_VERSIONS,
 			},
 
-			estimateFee: (draft, feeRateSatsPerKvb, signingDerivationPath) =>
-				assembleReviewedTransaction(
-					draft,
-					{ blindingPublicKeyHex: SIZING_BLINDING_KEY, signingDerivationPath, smplx },
-					(dt) => smplx.Wallet.estimateStrictFee(dt, network, feeRateSatsPerKvb),
-				),
+			estimateFee(draft, feeRateSatsPerKvb, signingDerivationPath) {
+				try {
+					return assembleReviewedTransaction(
+						draft,
+						{ blindingPublicKeyHex: SIZING_BLINDING_KEY, signingDerivationPath, smplx },
+						(dt) => smplx.Wallet.estimateStrictFee(dt, network, feeRateSatsPerKvb),
+					);
+				} catch (error) {
+					if (!String(error).includes(SINGLE_BLINDED_OUTPUT)) throw error;
+
+					throw new Refusal(
+						`"${draft.action}" blinds only one output and spends no confidential input, so anyone could work out the blinded amount and asset.`,
+					);
+				}
+			},
 
 			sign(mnemonic, review, signingDerivationPath) {
 				const wallet = new smplx.Wallet(mnemonic, network);

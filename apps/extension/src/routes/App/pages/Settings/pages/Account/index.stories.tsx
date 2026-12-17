@@ -1,13 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MOCK_ACCOUNT_GROUP } from "@/mocks/world";
+
 import { AccountDetailView } from "./components/AccountDetailView";
 
 const meta = {
 	title: "Settings/Account",
 	component: AccountDetailView,
 	args: {
-		accountGroupId: "account-group:1",
-		accountName: "Account 1",
+		accountGroupId: MOCK_ACCOUNT_GROUP.id,
+		accountName: MOCK_ACCOUNT_GROUP.name,
 		canForgetWallet: true,
 		canRemoveAccount: true,
 		forgetError: null,

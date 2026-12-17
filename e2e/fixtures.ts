@@ -8,29 +8,60 @@ import { Wallet } from "./wallet";
 
 const EXTENSION_DIR = path.resolve(import.meta.dirname, "../apps/extension/dist");
 
-export const test = base.extend<{ context: BrowserContext; dapp: Dapp; wallet: Wallet }>({
+export const test = base.extend<{
+	context: BrowserContext;
+	dapp: Dapp;
+	/** Opens another browser profile with the extension, closed when the test ends. */
+	newProfile: () => Promise<Wallet>;
+	wallet: Wallet;
+}>({
 	// eslint-disable-next-line no-empty-pattern -- Playwright reads fixture dependencies from the pattern.
 	context: async ({}, use) => {
-		if (!existsSync(path.join(EXTENSION_DIR, "manifest.json"))) {
-			throw new Error("The extension is not built. Run bun run build first.");
-		}
-
-		const context = await chromium.launchPersistentContext("", {
-			args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`],
-			channel: "chromium",
-		});
+		const context = await launchProfile();
 
 		await use(context);
 		await context.close();
 	},
 	wallet: async ({ context }, use) => {
-		const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-
-		await use(new Wallet(context, new URL(worker.url()).host));
+		await use(await walletIn(context));
 	},
 	dapp: async ({ context, wallet }, use) => {
 		await use(await Dapp.open(context, wallet));
 	},
+	// eslint-disable-next-line no-empty-pattern -- Playwright reads fixture dependencies from the pattern.
+	newProfile: async ({}, use) => {
+		const opened: BrowserContext[] = [];
+
+		await use(async () => {
+			const context = await launchProfile();
+
+			opened.push(context);
+
+			return walletIn(context);
+		});
+		await Promise.all(opened.map((context) => context.close()));
+	},
 });
+
+async function launchProfile(): Promise<BrowserContext> {
+	if (!existsSync(path.join(EXTENSION_DIR, "manifest.json"))) {
+		throw new Error("The extension is not built. Run bun run build first.");
+	}
+
+	const context = await chromium.launchPersistentContext("", {
+		args: [`--disable-extensions-except=${EXTENSION_DIR}`, `--load-extension=${EXTENSION_DIR}`],
+		channel: "chromium",
+	});
+
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+
+	return context;
+}
+
+async function walletIn(context: BrowserContext): Promise<Wallet> {
+	const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+
+	return new Wallet(context, new URL(worker.url()).host);
+}
 
 export { expect } from "@playwright/test";

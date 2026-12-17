@@ -57,10 +57,10 @@ export function readPqWallet(pq: LiquidPqScript, transactions: PqTransaction[]):
 					address: pq.address,
 					amountSats: coin.amountSats.toString(),
 					confidential: false,
+					height: transaction.height,
 					lock: "pq",
 					rawAssetId: coin.rawAssetId,
 					scriptPubKey: pq.scriptPubKey,
-					spendable: transaction.height !== null,
 					txid: transaction.txid,
 					txOut: coin.txOut,
 					vout,
@@ -93,6 +93,7 @@ export function readPqWallet(pq: LiquidPqScript, transactions: PqTransaction[]):
 			{
 				changes,
 				feeSats: feeOf(transaction.txOuts).toString(),
+				pq: true,
 				timestamp: transaction.timestamp,
 				txid: transaction.txid,
 			},
@@ -122,7 +123,7 @@ export function mergeActivity(
 		byTxid.set(
 			entry.txid,
 			known
-				? { ...known, changes: sumChanges([...known.changes, ...changes]) }
+				? { ...known, changes: sumChanges([...known.changes, ...changes]), pq: true }
 				: { ...entry, changes },
 		);
 	}

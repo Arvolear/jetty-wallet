@@ -29,6 +29,8 @@ const BUDGET_SHORTFALL = "exceeds the witness budget";
 
 const VSIZE_RATE = 1_000;
 
+const SPLIT_SCALE = 2 ** 32;
+
 export type PqTools = {
 	network: string;
 	smplx: Pick<SmplxElements, "DraftTransaction" | "Wallet">;
@@ -43,7 +45,11 @@ export type PqTransferRequest = {
 	pq: LiquidPqScript;
 	rawAssetId: string;
 	rawPolicyAssetId: string;
-	recipient: { blindingKey?: string; scriptPubKey: string };
+	/**
+	 * PQ inputs and change are explicit, and smplx refuses a lone blinded output, so a confidential
+	 * recipient is paid in two blinded outputs, the first taking `split` (0 to 1) of the amount.
+	 */
+	recipient: { blinding?: { key: string; split: number }; scriptPubKey: string };
 	/** Sends every policy-asset coin, less the fee. */
 	sendAll: boolean;
 	/** Unused leaves this install may sign with. */
@@ -194,7 +200,7 @@ export function buildPqDraft<DT extends InstanceType<SmplxElements["DraftTransac
 }
 
 function layOut(request: PqTransferRequest, feeSats: bigint): PqLayout {
-	const { pq, rawAssetId, rawPolicyAssetId, recipient } = request;
+	const { pq, rawAssetId, rawPolicyAssetId } = request;
 	const coins: LiquidUtxoSnapshot[] = [];
 	const outputs: PqOutput[] = [];
 	let recipientSats = request.amountSats;
@@ -231,12 +237,7 @@ function layOut(request: PqTransferRequest, feeSats: bigint): PqLayout {
 		}
 	}
 
-	outputs.unshift({
-		amountSats: recipientSats,
-		asset: rawAssetId,
-		...(recipient.blindingKey && { blindingKey: recipient.blindingKey }),
-		scriptPubKey: recipient.scriptPubKey,
-	});
+	outputs.unshift(...recipientOutputs(request, recipientSats));
 
 	return {
 		inputs: coins.map((coin, index) => ({
@@ -248,10 +249,35 @@ function layOut(request: PqTransferRequest, feeSats: bigint): PqLayout {
 	};
 }
 
+function recipientOutputs({ rawAssetId, recipient }: PqTransferRequest, amountSats: bigint) {
+	const { blinding, scriptPubKey } = recipient;
+
+	if (blinding === undefined) return [{ amountSats, asset: rawAssetId, scriptPubKey }];
+
+	if (amountSats < 2n) {
+		throw new WalletRpcInvalidParamsError(
+			"The amount is too small to pay a confidential address from PQ coins.",
+			undefined,
+			WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
+		);
+	}
+
+	const scaled =
+		(amountSats * BigInt(Math.floor(blinding.split * SPLIT_SCALE))) / BigInt(SPLIT_SCALE);
+	const first = scaled < 1n ? 1n : scaled > amountSats - 1n ? amountSats - 1n : scaled;
+
+	return [first, amountSats - first].map((part) => ({
+		amountSats: part,
+		asset: rawAssetId,
+		blindingKey: blinding.key,
+		scriptPubKey,
+	}));
+}
+
 /** Largest first, so a send uses up as few leaves as it can. */
 function coinsOf(request: PqTransferRequest, asset: string): LiquidUtxoSnapshot[] {
 	return request.coins
-		.filter((coin) => coin.rawAssetId === asset && coin.spendable)
+		.filter((coin) => coin.rawAssetId === asset && coin.height !== null)
 		.toSorted((a, b) => (BigInt(b.amountSats) > BigInt(a.amountSats) ? 1 : -1));
 }
 

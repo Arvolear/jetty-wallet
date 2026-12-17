@@ -1,18 +1,18 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { ReceiveView } from "./components/ReceiveView";
+import { MOCK_ACCOUNT_GROUP, MOCK_ADDRESSES, MOCK_CHAIN } from "@/mocks/world";
 
-const PQ_ADDRESS = "tex1pkx6u4q0l8y3ghn7m2p5r9w0e3c6v8b1n4m7k2j5h8g0f3d6s9a2q4w7e0r3t6y9u";
+import { ReceiveView } from "./components/ReceiveView";
 
 const meta = {
 	title: "Wallet/Receive",
 	component: ReceiveView,
 	args: {
-		accountName: "Account 1",
-		address: "lq1qqwvvfj8m7s5k3n2p9x4d6h0tzq8r7l5c3v1b9n8m6k4j2h0g8f6d4s2a0qw8xk2",
-		chainName: "Liquid",
-		explicit: "tex1qxn3ufc3q78awd8nqqkmyk3sfxwmy4wgcnnrmqz",
+		accountName: MOCK_ACCOUNT_GROUP.name,
+		address: MOCK_ADDRESSES.confidential,
+		chainName: MOCK_CHAIN.name,
+		explicit: MOCK_ADDRESSES.explicit,
 		onRevealPq: fn(),
 		pq: { status: "locked" },
 	},
@@ -37,12 +37,12 @@ export const PqLocked: Story = {
 };
 
 export const PqRevealed: Story = {
-	args: { pq: { address: PQ_ADDRESS, status: "ready" } },
+	args: { pq: { address: MOCK_ADDRESSES.pq, status: "ready" } },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
 		await userEvent.click(canvas.getByRole("tab", { name: "PQ" }));
-		await expect(canvas.getByText(PQ_ADDRESS)).toBeVisible();
+		await expect(canvas.getByText(MOCK_ADDRESSES.pq)).toBeVisible();
 	},
 };
 

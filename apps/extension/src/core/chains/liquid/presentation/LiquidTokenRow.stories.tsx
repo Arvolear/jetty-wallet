@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
+import { MOCK_LBTC, MOCK_UNVERIFIED_ASSET, MOCK_USDT } from "@/mocks/world";
 
-import { issuedUnverifiedToken, issuedVerifiedToken, nativeToken } from "./liquidStoryFixtures";
 import { LiquidTokenRow } from "./LiquidTokenRow";
 
 const longNameToken: PortfolioViewAsset = {
-	...issuedVerifiedToken,
+	...MOCK_USDT,
 	name: "Wrapped Interest-Bearing Synthetic Liquid Dollar (bridged, v2)",
 	symbol: "wibsLUSD",
 };
@@ -22,7 +22,7 @@ const meta = {
 		</div>
 	),
 	args: {
-		token: nativeToken,
+		token: MOCK_LBTC,
 	},
 } satisfies Meta<typeof LiquidTokenRow>;
 
@@ -31,15 +31,15 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Native: Story = {
-	args: { token: nativeToken },
+	args: { token: MOCK_LBTC },
 };
 
 export const Issued: Story = {
-	args: { token: issuedVerifiedToken },
+	args: { token: MOCK_USDT },
 };
 
 export const UnknownAsset: Story = {
-	args: { token: issuedUnverifiedToken },
+	args: { token: MOCK_UNVERIFIED_ASSET },
 };
 
 export const LongName: Story = {

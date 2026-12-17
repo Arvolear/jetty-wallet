@@ -1,51 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import type { AccountGroupRecord } from "@/core/accounts/application/account-registry/model/account-group";
+import { MOCK_ACCOUNT_GROUP, MOCK_ACCOUNT_GROUPS } from "@/mocks/world";
 
 import { SettingsRootView } from "./components/SettingsRootView";
-
-const ACCOUNTS: AccountGroupRecord[] = [
-	{
-		chainAccountIds: [],
-		createdAt: 0,
-		id: "account-group:1",
-		kind: "multichain",
-		name: "Account 1",
-		updatedAt: 0,
-		walletId: "wallet:1",
-	},
-	{
-		chainAccountIds: [],
-		createdAt: 0,
-		id: "account-group:2",
-		kind: "multichain",
-		name: "Trading",
-		updatedAt: 0,
-		walletId: "wallet:1",
-	},
-	{
-		chainAccountIds: [],
-		createdAt: 0,
-		id: "account-group:3",
-		kind: "multichain",
-		metadata: { imported: true },
-		name: "Cold storage",
-		updatedAt: 0,
-		walletId: "wallet:2",
-	},
-];
 
 const meta = {
 	title: "Settings/Overview",
 	component: SettingsRootView,
 	args: {
-		accountGroups: ACCOUNTS,
+		accountGroups: MOCK_ACCOUNT_GROUPS,
 		autoLockMinutes: 15,
 		isLocking: false,
 		onAutoLockChange: () => {},
 		onLock: () => {},
 		onSwitch: () => {},
-		selectedAccountGroupId: "account-group:1",
+		selectedAccountGroupId: MOCK_ACCOUNT_GROUP.id,
 	},
 } satisfies Meta<typeof SettingsRootView>;
 

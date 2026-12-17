@@ -11,9 +11,8 @@ export class WalletCoins {
 
 	constructor(coins: LiquidUtxoSnapshot[]) {
 		this.byOutpoint = new Map(
-			coins
-				.filter((coin) => coin.confidential || coin.spendable)
-				.map((coin) => [`${coin.txid}:${coin.vout}`, coin]),
+			// Unconfirmed coins count too, as in the regular send.
+			coins.map((coin) => [`${coin.txid}:${coin.vout}`, coin]),
 		);
 	}
 

@@ -45,7 +45,7 @@ export function useActivity(
 	const synced = useMemo(
 		() =>
 			(query.data?.pages ?? []).flatMap((page) =>
-				page.items.map((item) => toActivity(item, token.id)),
+				page.items.map((item) => toPortfolioViewActivity(item, token.id)),
 			),
 		[query.data, token.id],
 	);
@@ -81,7 +81,10 @@ export function useActivity(
 	};
 }
 
-function toActivity(entry: ActivityEntry, rawAssetId: string): PortfolioViewActivity {
+export function toPortfolioViewActivity(
+	entry: ActivityEntry,
+	rawAssetId: string,
+): PortfolioViewActivity {
 	const change = BigInt(
 		entry.changes.find((candidate) => candidate.rawAssetId === rawAssetId)?.amountSats ?? "0",
 	);
@@ -93,6 +96,7 @@ function toActivity(entry: ActivityEntry, rawAssetId: string): PortfolioViewActi
 		direction: change < 0n ? "sent" : "received",
 		fee: parseBaseUnits(entry.feeSats),
 		id: entry.txid,
+		pq: entry.pq,
 		status: entry.timestamp === null ? "pending" : "confirmed",
 		timestamp: entry.timestamp,
 	};
@@ -106,6 +110,7 @@ function toOptimisticActivity(entry: PendingTransfer): PortfolioViewActivity {
 		direction: "sent",
 		fee: null,
 		id: entry.txid,
+		pq: entry.pq,
 		status: "pending",
 		timestamp: null,
 	};

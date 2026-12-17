@@ -62,6 +62,8 @@ export type LiquidActivityEntry = {
 	/** Signed: what the transaction added to or took from this account, per asset. */
 	changes: { amountSats: string; rawAssetId: string }[];
 	feeSats: string;
+	/** The transaction moved PQ coins. */
+	pq: boolean;
 	timestamp: number | null;
 	txid: string;
 };
@@ -98,10 +100,11 @@ export type LiquidUtxoSnapshot = {
 	blindingSecrets?: LiquidBlindingSecrets;
 	confidential: boolean;
 	derivationPath?: string;
+	/** The block the output confirmed in; null while unconfirmed. */
+	height: number | null;
 	lock: LiquidCoinLock;
 	rawAssetId: string;
 	scriptPubKey: string;
-	spendable: boolean;
 	txid: string;
 	txOut: string;
 	vout: number;

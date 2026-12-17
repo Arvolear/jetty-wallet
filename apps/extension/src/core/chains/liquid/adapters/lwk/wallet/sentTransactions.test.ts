@@ -116,6 +116,20 @@ describe("a transaction the wallet sent", () => {
 		expect(wallet.applied).toEqual(["beef"]);
 	});
 
+	test("a PQ spend stays out of the descriptor wallet and is listed until the PQ history shows the transaction", async () => {
+		const wallet = walletScanning([]);
+
+		await sentTransactions.broadcast(wallet.account, "f00d", undefined, "pq");
+		await sentTransactions.applyTo(wallet.account);
+		expect(wallet.applied).toEqual([]);
+
+		expect(sentTransactions.pqUnseen("bip122:regtest", new Set())).toEqual([
+			{ hex: "f00d", txid: TXID },
+		]);
+		expect(sentTransactions.pqUnseen("bip122:regtest", new Set([TXID]))).toEqual([]);
+		expect(sentTransactions.pqUnseen("bip122:regtest", new Set())).toEqual([]);
+	});
+
 	test("counts the same way when signed and handed back unsent", async () => {
 		const wallet = walletScanning([]);
 

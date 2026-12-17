@@ -28,5 +28,5 @@
 			"@public": ["./public"]
 		}
 	},
-	"include": ["src", "scripts", ".storybook", "package.json"]
+	"include": ["src", "scripts", ".storybook/**/*.ts", ".storybook/**/*.tsx", "package.json"]
 }

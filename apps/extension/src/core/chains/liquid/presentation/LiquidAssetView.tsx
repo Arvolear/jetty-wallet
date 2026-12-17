@@ -18,6 +18,7 @@ import {
 
 import { DayHeader } from "@/common/DayHeader";
 import { EmptyState } from "@/common/EmptyState";
+import { PqBadge } from "@/common/PqBadge";
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type {
 	PortfolioViewActivity,
@@ -289,7 +290,7 @@ function LiquidActivityRow({
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<div className="flex items-center gap-2">
 					<p className={cn(LIST_TITLE, "capitalize")}>{item.direction}</p>
-					{isPending ? <LiquidTxStatusBadge status="pending" /> : null}
+					{item.pq ? <PqBadge /> : null}
 				</div>
 				<p className={LIST_SUBTITLE}>
 					{isSent ? "To" : "From"}: {item.counterparty}
@@ -300,6 +301,7 @@ function LiquidActivityRow({
 					{isSent ? "−" : "+"}
 					{formatAmount(item.amount, decimals)} {symbol}
 				</p>
+				{isPending ? <LiquidTxStatusBadge status="pending" /> : null}
 				{item.timestamp !== null && <p className={LIST_SUBTITLE}>{activityTime(item.timestamp)}</p>}
 			</div>
 		</button>

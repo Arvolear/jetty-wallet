@@ -144,6 +144,7 @@ export function SendPage() {
 						pending.add({
 							amountSats: quote.amount,
 							createdAt: Date.now(),
+							pq: from === "pq",
 							rawAssetId: assetId,
 							txid: result.txid,
 						});

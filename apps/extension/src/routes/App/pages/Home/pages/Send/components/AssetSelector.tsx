@@ -1,6 +1,7 @@
 import { ArrowDown01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { PqBadge } from "@/common/PqBadge";
 import { AssetAvatar } from "@/routes/App/components/AssetAvatar";
 import { FIELD_PILL } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
@@ -77,13 +78,5 @@ export function AssetSelector({
 				</UiDropdownMenuRadioGroup>
 			</UiDropdownMenuContent>
 		</UiDropdownMenu>
-	);
-}
-
-function PqBadge() {
-	return (
-		<span className="border-jetty-orange/40 bg-jetty-orange/7 text-jetty-paper shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold">
-			PQ
-		</span>
 	);
 }

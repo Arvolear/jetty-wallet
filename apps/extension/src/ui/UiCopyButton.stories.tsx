@@ -2,6 +2,7 @@ import { CheckmarkCircle02Icon, Copy01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MOCK_ADDRESSES } from "@/mocks/world";
 import { cn } from "@/theme/utils";
 
 import { UiCopyButton } from "./UiCopyButton";
@@ -17,7 +18,7 @@ const meta = {
 	),
 	args: {
 		className: cn(OUTLINE_LINK, "gap-2.5"),
-		value: "lq1qqw8re6enadhd82hk9m445kr78e7rlddcu58vypmk9mqa7e989ph30xe8ag",
+		value: MOCK_ADDRESSES.confidential,
 	},
 	argTypes: {
 		children: { control: false },

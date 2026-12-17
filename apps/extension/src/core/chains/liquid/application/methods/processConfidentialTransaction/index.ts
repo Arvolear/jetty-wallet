@@ -302,6 +302,7 @@ function fundable(
 
 	const selectable: SelectableUtxo[] = [];
 
+	// Unconfirmed coins are spendable too, as in the regular send.
 	for (const { blindingSecrets, derivationPath, scriptPubKey, ...utxo } of held) {
 		const candidate: SelectableUtxo = { ...utxo, scriptPubKeyHex: scriptPubKey };
 

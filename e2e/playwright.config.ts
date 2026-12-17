@@ -11,6 +11,7 @@ export default defineConfig({
 	workers: 1,
 	timeout: REGTEST ? 300_000 : 60_000,
 	expect: { timeout: 30_000 },
+	use: { actionTimeout: 60_000 },
 	reporter: [["list"]],
 	webServer: [
 		{

@@ -273,7 +273,6 @@ type SmplxModule = { DraftTransaction: new () => AssemblingDraftTransaction };
 
 const WALLET_UTXO = {
 	amount: "1000000",
-	spendable: true,
 	txOut: TXOUT_HEX,
 	txid: "c".repeat(64),
 	vout: 0,
@@ -870,8 +869,8 @@ describe("assembleReviewedTransaction", () => {
 			const { assemble, recorded } = subject({
 				...issuing,
 				selected: [
-					{ amount: "1000000", spendable: true, txOut: TXOUT_HEX, txid: ISSUANCE_TXID, vout: 0 },
-					{ amount: "2000", spendable: true, txOut: TXOUT_HEX, txid: "d".repeat(64), vout: 3 },
+					{ amount: "1000000", txOut: TXOUT_HEX, txid: ISSUANCE_TXID, vout: 0 },
+					{ amount: "2000", txOut: TXOUT_HEX, txid: "d".repeat(64), vout: 3 },
 				],
 			});
 
@@ -929,7 +928,6 @@ describe("assembleReviewedTransaction", () => {
 			test("one of the wallet's outputs selected more than once", async () => {
 				const spent = {
 					amount: "1000000",
-					spendable: true,
 					txOut: TXOUT_HEX,
 					txid: ISSUANCE_TXID,
 					vout: 0,
@@ -950,7 +948,6 @@ describe("assembleReviewedTransaction", () => {
 			test("and the same output written in two cases", async () => {
 				const spent = {
 					amount: "1000000",
-					spendable: true,
 					txOut: TXOUT_HEX,
 					txid: ISSUANCE_TXID,
 					vout: 0,

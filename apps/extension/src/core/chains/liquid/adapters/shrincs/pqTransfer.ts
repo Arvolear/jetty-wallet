@@ -29,7 +29,7 @@ import type {
 import { loadLwkWasm } from "../lwk/loadLwkWasm";
 import { getSyncWorkerClient } from "../lwk/sync-worker/createSyncWorkerClient";
 import { fetchPqTransactions } from "../lwk/sync-worker/fetchPqTransactions";
-import { readPqWallet } from "../lwk/sync-worker/readPqWallet";
+import { type PqTransaction, readPqWallet } from "../lwk/sync-worker/readPqWallet";
 import { validateRecipientNetwork } from "../lwk/wallet/sendTransfer";
 import { sentTransactions, TransactionRefusedError } from "../lwk/wallet/sentTransactions";
 import { withAccountMnemonic } from "../lwk/wallet/withAccountMnemonic";
@@ -79,7 +79,7 @@ export async function estimatePqMaxSend(send: PqSend): Promise<LiquidEstimateMax
 
 	if (send.rawAssetId !== send.account.rawPolicyAssetId) {
 		const held = context.request.coins
-			.filter((coin) => coin.rawAssetId === send.rawAssetId && coin.spendable)
+			.filter((coin) => coin.rawAssetId === send.rawAssetId && coin.height !== null)
 			.reduce((total, coin) => total + BigInt(coin.amountSats), 0n);
 
 		return { feeSats: "0", maxAmount: held.toString() };
@@ -138,7 +138,7 @@ export function sendPqTransfer(
 				},
 			);
 
-			return { txid: await sentTransactions.broadcast(send.account, hex, note) };
+			return { txid: await sentTransactions.broadcast(send.account, hex, note, "pq") };
 		} catch (error) {
 			if (
 				error instanceof WalletRpcInvalidParamsError ||
@@ -201,6 +201,10 @@ async function readContext(send: PqSend, fingerprint: string): Promise<PqContext
 		fetchPqTransactions(input.chain, pq.address),
 	]);
 	const recipient = recipientOf(lwk, account, params.recipientAddress);
+	const seen = new Set(transactions.map(({ txid }) => txid));
+	const held = sentTransactions
+		.pqUnseen(input.chain.id, seen)
+		.map((sent): PqTransaction => ({ ...sent, height: null, timestamp: null }));
 	const shrincs = input.keyManagerState.shrincs;
 	const nextLeaf = shrincs?.nextLeaves[fingerprint] ?? 0;
 	const stateful = input.keySourceId && shrincs?.statefulKeySources.includes(input.keySourceId);
@@ -208,7 +212,7 @@ async function readContext(send: PqSend, fingerprint: string): Promise<PqContext
 	return {
 		request: {
 			amountSats: BigInt(params.amount),
-			coins: readPqWallet(pq, transactions).utxos,
+			coins: readPqWallet(pq, [...transactions, ...held]).utxos,
 			pq,
 			rawAssetId,
 			rawPolicyAssetId: account.rawPolicyAssetId,
@@ -240,9 +244,16 @@ function recipientOf(
 	try {
 		validateRecipientNetwork(account, address);
 
-		const blindingKey = address.blindingPubkey()?.toString();
+		const scriptPubKey = address.scriptPubkey().toString();
+		const key = address.blindingPubkey()?.toString();
 
-		return { ...(blindingKey && { blindingKey }), scriptPubKey: address.scriptPubkey().toString() };
+		if (key === undefined) return { scriptPubKey };
+
+		// A random split hides how the payment was divided; the total stays public.
+		return {
+			blinding: { key, split: crypto.getRandomValues(new Uint32Array(1))[0]! / 2 ** 32 },
+			scriptPubKey,
+		};
 	} finally {
 		address.free();
 	}

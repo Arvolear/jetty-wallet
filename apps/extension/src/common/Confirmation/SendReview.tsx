@@ -91,12 +91,17 @@ export function SendReview({
 					<strong className="font-bold">{review.recipientAddress.slice(-EDGE)}</strong>
 				</span>
 			</TextBlock>
-			{!review.recipientConfidential && (
+			{!review.recipientConfidential ? (
 				<ConfirmationNote tone="warning">
 					This address is explicit. Anyone can see the amount and asset of this transfer on the
 					Liquid network.
 				</ConfirmationNote>
-			)}
+			) : pqSigning.length > 0 ? (
+				<ConfirmationNote tone="warning">
+					PQ coins are explicit, so anyone can work out the amount and asset of this transfer. The
+					recipient gets the amount as two confidential coins.
+				</ConfirmationNote>
+			) : null}
 			{pqSigning.length > 0 && (
 				<ConfirmationSection title="PQ inputs">
 					{pqSigning

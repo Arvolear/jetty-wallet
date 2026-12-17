@@ -106,6 +106,11 @@ mock.module("../readWalletData", () => ({
 	readWalletBalanceForAsset: () => "100000",
 }));
 
+mock.module("../explicitWalletCoins", () => ({
+	explicitWalletBalance: () => 0n,
+	explicitWalletCoins: () => [],
+}));
+
 const { quoteTransfer, sendTransfer } = await import("./index");
 
 const account = {

@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useState } from "react";
 import { expect, within } from "storybook/test";
 
 import type { PortfolioViewActivityFeed } from "@/core/chains/application/PortfolioView";
+import { MOCK_CHAIN, MOCK_LBTC, MOCK_UNVERIFIED_ASSET, MOCK_USDT } from "@/mocks/world";
 import { QuickActions } from "@/routes/App/pages/Home/components/QuickActions";
 import { UiScrollArea } from "@/ui/UiScrollArea";
 
@@ -11,11 +12,7 @@ import {
 	confirmedReceived,
 	confirmedSent,
 	feed,
-	issuedUnverifiedToken,
-	issuedVerifiedToken,
 	makeLongItems,
-	mockLiquidChain,
-	nativeToken,
 	pendingSent,
 } from "./liquidStoryFixtures";
 
@@ -38,10 +35,10 @@ const meta = {
 		</AssetViewFrame>
 	),
 	args: {
-		actions: <QuickActions assetId={nativeToken.id} />,
+		actions: <QuickActions assetId={MOCK_LBTC.id} />,
 		activity: feed([confirmedSent, confirmedReceived]),
-		chain: mockLiquidChain,
-		token: nativeToken,
+		chain: MOCK_CHAIN,
+		token: MOCK_LBTC,
 	},
 } satisfies Meta<typeof LiquidAssetView>;
 
@@ -52,27 +49,27 @@ type Story = StoryObj<typeof meta>;
 export const Native: Story = {
 	args: {
 		activity: feed([confirmedSent, confirmedReceived]),
-		token: nativeToken,
+		token: MOCK_LBTC,
 	},
 };
 
 export const IssuedAsset: Story = {
 	args: {
 		activity: feed([confirmedReceived, confirmedSent]),
-		token: issuedVerifiedToken,
+		token: MOCK_USDT,
 	},
 };
 
 export const UnknownAsset: Story = {
 	args: {
 		activity: feed([confirmedReceived]),
-		token: issuedUnverifiedToken,
+		token: MOCK_UNVERIFIED_ASSET,
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByText("1,500,000")).toBeVisible();
-		await expect(canvas.getByLabelText("Asset ID")).toHaveTextContent(issuedUnverifiedToken.id);
+		await expect(canvas.getByLabelText("Asset ID")).toHaveTextContent(MOCK_UNVERIFIED_ASSET.id);
 		await expect(canvas.getByText(/^No verified registry entry/)).toBeVisible();
 	},
 };
@@ -80,28 +77,31 @@ export const UnknownAsset: Story = {
 export const WithPendingTx: Story = {
 	args: {
 		activity: feed([pendingSent, confirmedSent, confirmedReceived]),
-		token: nativeToken,
+		token: MOCK_LBTC,
+	},
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).getByText("PQ", { exact: true })).toBeVisible();
 	},
 };
 
 export const EmptyActivity: Story = {
 	args: {
 		activity: feed([]),
-		token: nativeToken,
+		token: MOCK_LBTC,
 	},
 };
 
 export const LoadingActivity: Story = {
 	args: {
 		activity: feed([], { isLoading: true }),
-		token: nativeToken,
+		token: MOCK_LBTC,
 	},
 };
 
 export const ActivityError: Story = {
 	args: {
 		activity: feed([], { error: true }),
-		token: nativeToken,
+		token: MOCK_LBTC,
 	},
 };
 
@@ -133,10 +133,10 @@ function LongHistoryHarness() {
 	return (
 		<AssetViewFrame>
 			<LiquidAssetView
-				actions={<QuickActions assetId={nativeToken.id} />}
+				actions={<QuickActions assetId={MOCK_LBTC.id} />}
 				activity={activity}
-				chain={mockLiquidChain}
-				token={nativeToken}
+				chain={MOCK_CHAIN}
+				token={MOCK_LBTC}
 			/>
 		</AssetViewFrame>
 	);

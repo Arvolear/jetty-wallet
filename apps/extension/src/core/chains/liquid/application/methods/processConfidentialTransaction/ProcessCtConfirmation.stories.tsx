@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { MOCK_ACCOUNT_GROUP, MOCK_CHAIN } from "@/mocks/world";
+
 import { ProcessCtConfirmation, ProcessCtUnreadable } from "./ProcessCtConfirmation";
 import { LENDING_OFFER, PAYEE_ADDRESS } from "./processCtFixtures";
 
@@ -36,7 +38,7 @@ export const Default: Story = {
 		).toBeVisible();
 		await userEvent.click(canvas.getByRole("radio", { name: /slow/i }));
 		await expect(canvas.getByText("−0.00500026")).toBeVisible();
-		await expect(canvas.getByText("Signing with Account 0")).toBeVisible();
+		await expect(canvas.getByText(`Signing with ${MOCK_ACCOUNT_GROUP.name}`)).toBeVisible();
 
 		await expect(canvas.getAllByText("Lending contract")[0]).toBeVisible();
 		await expect(canvas.getByText("This account, change")).toBeVisible();
@@ -119,7 +121,7 @@ export const Unreadable: StoryObj<typeof ProcessCtUnreadable> = {
 	render: () => (
 		<ProcessCtUnreadable
 			origin="https://app.lending.example"
-			network="Liquid Testnet"
+			network={MOCK_CHAIN.name}
 			onClose={fn()}
 		/>
 	),

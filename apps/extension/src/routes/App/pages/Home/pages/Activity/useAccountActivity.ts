@@ -7,6 +7,7 @@ import type {
 	ActivityPage,
 	HeldTransaction,
 } from "@/core/accounts/application/accounts-rpc/model/types";
+import type { PendingTransfer } from "@/core/accounts/application/pending-transfers/pendingTransfersStore";
 import { usePendingTransfers } from "@/core/accounts/application/pending-transfers/usePendingTransfers";
 
 const HELD_REFRESH_MS = 30_000;
@@ -74,16 +75,7 @@ export function useAccountActivity(keys: {
 	);
 	const pending = useMemo(() => {
 		const known = new Set(synced.map(({ txid }) => txid));
-		const sending = transfers.entries
-			.filter(({ txid }) => !known.has(txid))
-			.map(
-				({ amountSats, rawAssetId, txid }): ActivityEntry => ({
-					changes: [{ amountSats: `-${amountSats}`, rawAssetId }],
-					feeSats: "0",
-					timestamp: null,
-					txid,
-				}),
-			);
+		const sending = transfers.entries.filter(({ txid }) => !known.has(txid)).map(toSendingEntry);
 
 		return [...sending, ...synced.filter(({ timestamp }) => timestamp === null)];
 	}, [synced, transfers.entries]);
@@ -101,5 +93,20 @@ export function useAccountActivity(keys: {
 		onRelease: release.mutate,
 		pending,
 		releasing: release.isPending ? release.variables : null,
+	};
+}
+
+export function toSendingEntry({
+	amountSats,
+	pq,
+	rawAssetId,
+	txid,
+}: PendingTransfer): ActivityEntry {
+	return {
+		changes: [{ amountSats: `-${amountSats}`, rawAssetId }],
+		feeSats: "0",
+		pq,
+		timestamp: null,
+		txid,
 	};
 }

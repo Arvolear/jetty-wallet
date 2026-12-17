@@ -35,7 +35,7 @@ describe("readPqWallet", () => {
 
 	test("only unspent outputs to the PQ script are coins", () => {
 		expect(wallet.utxos).toMatchObject([
-			{ amountSats: "300", lock: "pq", spendable: false, txid: spending.txid, vout: 0 },
+			{ amountSats: "300", height: null, lock: "pq", txid: spending.txid, vout: 0 },
 		]);
 	});
 
@@ -44,12 +44,14 @@ describe("readPqWallet", () => {
 			{
 				changes: [{ amountSats: "1000", rawAssetId: ASSET }],
 				feeSats: "0",
+				pq: true,
 				timestamp: 100,
 				txid: funding.txid,
 			},
 			{
 				changes: [{ amountSats: "-700", rawAssetId: ASSET }],
 				feeSats: "50",
+				pq: true,
 				timestamp: null,
 				txid: spending.txid,
 			},
@@ -58,21 +60,26 @@ describe("readPqWallet", () => {
 });
 
 describe("mergeActivity", () => {
-	test("a transaction seen by the descriptor and the PQ script sums the changes", () => {
-		const entry = (amountSats: string, timestamp: number | null, txid: string) => ({
+	test("a transaction seen by the descriptor and the PQ script sums the changes and is PQ", () => {
+		const entry = (amountSats: string, timestamp: number | null, txid: string, pq: boolean) => ({
 			changes: [{ amountSats, rawAssetId: ASSET }],
 			feeSats: "50",
+			pq,
 			timestamp,
 			txid,
 		});
 
 		expect(
 			mergeActivity(
-				[entry("-1000", 5, "a"), entry("200", 1, "b")],
-				[entry("950", 5, "a"), entry("300", null, "c")],
+				[entry("-1000", 5, "a", false), entry("200", 1, "b", false)],
+				[entry("950", 5, "a", true), entry("300", null, "c", true)],
 				null,
 			),
-		).toEqual([entry("300", null, "c"), entry("-50", 5, "a"), entry("200", 1, "b")]);
+		).toEqual([
+			entry("300", null, "c", true),
+			entry("-50", 5, "a", true),
+			entry("200", 1, "b", false),
+		]);
 	});
 });
 

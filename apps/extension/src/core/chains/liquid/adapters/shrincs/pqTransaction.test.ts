@@ -25,6 +25,7 @@ const MNEMONIC =
 const POLICY = "5ac9f65c0efcc4775e0baec4ec03abdde22473cd3cf33c0419ca290e0751b225";
 const TOKEN = "aa".repeat(32);
 const RECIPIENT = `0014${"22".repeat(20)}`;
+const BLINDING_KEY = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
 const PQ = { address: "ert1p", publicKey: "00".repeat(48), scriptPubKey: `5120${"33".repeat(32)}` };
 
 describe("planPqTransfer", () => {
@@ -67,6 +68,23 @@ describe("planPqTransfer", () => {
 
 		expect(plan.inputs.map(({ signing }) => signing)).toEqual(["stateful", "stateless"]);
 	});
+
+	test("a confidential recipient gets two blinded outputs split as requested", () => {
+		const plan = planPqTransfer(
+			request({
+				amountSats: 600n,
+				coins: [coin(1, 1_000n)],
+				recipient: { blinding: { key: BLINDING_KEY, split: 0.25 }, scriptPubKey: RECIPIENT },
+			}),
+			estimate,
+		);
+
+		expect(plan.outputs.map(({ amountSats, blindingKey }) => [amountSats, blindingKey])).toEqual([
+			[150n, BLINDING_KEY],
+			[450n, BLINDING_KEY],
+			[1_000n - 600n - plan.feeSats, undefined],
+		]);
+	});
 });
 
 describe("signPqPlan", async () => {
@@ -86,7 +104,10 @@ describe("signPqPlan", async () => {
 
 	program.free();
 
-	const spend = async (statefulLeaves: number) => {
+	const spend = async (
+		statefulLeaves: number,
+		recipient: PqTransferRequest["recipient"] = { scriptPubKey: RECIPIENT },
+	) => {
 		const plan = createPqPlanner(
 			tools,
 			request({
@@ -99,6 +120,7 @@ describe("signPqPlan", async () => {
 					},
 				],
 				pq,
+				recipient,
 				statefulLeaves,
 			}),
 		)(100);
@@ -128,10 +150,14 @@ describe("signPqPlan", async () => {
 		]);
 	}, 60_000);
 
-	test("a stateless spend finalizes", async () => {
-		const { plan } = await spend(0);
+	test("a stateless spend to a confidential recipient finalizes", async () => {
+		const { plan, txOuts } = await spend(0, {
+			blinding: { key: BLINDING_KEY, split: 0.5 },
+			scriptPubKey: RECIPIENT,
+		});
 
 		expect(plan.inputs[0]?.signing).toBe("stateless");
+		expect(txOuts).toHaveLength(4);
 	}, 60_000);
 });
 
@@ -162,7 +188,7 @@ function coin(index: number, amountSats: bigint, rawAssetId = POLICY): LiquidUtx
 		lock: "pq",
 		rawAssetId,
 		scriptPubKey: PQ.scriptPubKey,
-		spendable: true,
+		height: 1,
 		txid: txid(index),
 		txOut: txOut(PQ.scriptPubKey, amountSats, rawAssetId),
 		vout: 0,

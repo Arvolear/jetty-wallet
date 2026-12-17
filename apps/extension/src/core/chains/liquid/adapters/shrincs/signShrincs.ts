@@ -2,6 +2,8 @@ import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
 import { loadShrincsSigner } from "./loadShrincsTools";
 
+const OPT_RAND_BYTES = 16;
+
 export type ShrincsSignInput = {
 	/** Null signs stateless. */
 	leaf: number | null;
@@ -9,7 +11,10 @@ export type ShrincsSignInput = {
 	sighashHex: string;
 };
 
-/** Signs where the sync worker runs, off the service worker. Returns the signature as hex. */
+/**
+ * Signs where the sync worker runs, off the service worker. Returns the signature as hex.
+ * Stateless signing is hedged with fresh randomness, as FIPS 205 recommends.
+ */
 export async function signShrincs({
 	leaf,
 	seedHex,
@@ -23,7 +28,11 @@ export async function signShrincs({
 
 		return bytesToHex(
 			leaf === null
-				? signer.signStateless(seed, sighash)
+				? signer.signStateless(
+						seed,
+						sighash,
+						crypto.getRandomValues(new Uint8Array(OPT_RAND_BYTES)),
+					)
 				: signer.signStateful(seed, leaf, sighash),
 		);
 	} finally {

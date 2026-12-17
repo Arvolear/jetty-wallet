@@ -10,6 +10,7 @@ import { type ReactNode, useState } from "react";
 
 import { DayHeader } from "@/common/DayHeader";
 import { Page } from "@/common/Page";
+import { PqBadge } from "@/common/PqBadge";
 import type {
 	ActivityEntry,
 	HeldTransaction,
@@ -205,6 +206,7 @@ function TransactionRow({
 			amount={primary && assets.amount(primary, true)}
 			icon={iconOf(entry)}
 			onOpen={onOpen}
+			pq={entry.pq}
 			subtitle={
 				entry.timestamp === null
 					? "Waiting for the confirmation"
@@ -220,6 +222,7 @@ function Row({
 	held = false,
 	icon,
 	onOpen,
+	pq = false,
 	subtitle,
 	title,
 }: {
@@ -227,6 +230,7 @@ function Row({
 	held?: boolean;
 	icon: IconSvgElement;
 	onOpen: () => void;
+	pq?: boolean;
 	subtitle: string;
 	title: string;
 }) {
@@ -236,7 +240,10 @@ function Row({
 				<HugeiconsIcon icon={icon} size={18} />
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col gap-1">
-				<span className={LIST_TITLE}>{title}</span>
+				<span className="flex min-w-0 items-center gap-2">
+					<span className={LIST_TITLE}>{title}</span>
+					{pq ? <PqBadge /> : null}
+				</span>
 				<span className={cn(LIST_SUBTITLE, held && "text-jetty-orange opacity-100")}>
 					{subtitle}
 				</span>

@@ -118,10 +118,11 @@ export type PortfolioUtxo = {
 	address: string;
 	amountSats: string;
 	confidential: boolean;
+	/** The block the output confirmed in; null while unconfirmed. */
+	height: number | null;
 	lock: "descriptor" | "pq";
 	rawAssetId: string;
 	scriptPubKey: string;
-	spendable: boolean;
 	txid: string;
 	txOut: string;
 	vout: number;
@@ -137,6 +138,8 @@ export type ActivityEntry = {
 	changes: { amountSats: string; rawAssetId: string }[];
 	feeSats: string;
 	label?: { action: string; origin: string };
+	/** The transaction moved PQ coins. */
+	pq: boolean;
 	timestamp: number | null;
 	txid: string;
 };

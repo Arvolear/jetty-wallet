@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { liquidExplorerTxUrl } from "@/core/chains/liquid/presentation/liquidExplorerTxUrl";
+import { MOCK_CHAIN, MOCK_LBTC, MOCK_LBTC_ID } from "@/mocks/world";
+
 import { ConfirmationFailure, TransactionReceipt } from "./TransactionReceipt";
 
-const LBTC = "144c654344aa716d6f3abcc1ca90e5641e4e2a7f633bc09fe3baf64585819a49";
 const TOKEN = `3f9a${"5c".repeat(28)}c21e`;
 const TXID = "7e1c4f0a9b2d83e65c0f7a41d9b3e2c8a05f6d17e3b9c2a4d80f1e6b7c3a95d2";
 
@@ -12,14 +14,14 @@ const meta = {
 	component: TransactionReceipt,
 	args: {
 		receipt: {
-			assets: { [LBTC]: { decimals: 8, ticker: "L-BTC" } },
+			assets: { [MOCK_LBTC_ID]: { decimals: MOCK_LBTC.decimals, ticker: MOCK_LBTC.symbol } },
 			changes: [
-				{ amount: "-500052", asset: LBTC },
+				{ amount: "-500052", asset: MOCK_LBTC_ID },
 				{ amount: "1", asset: TOKEN },
 			],
-			explorerUrl: `https://blockstream.info/liquidtestnet/tx/${TXID}`,
+			explorerUrl: liquidExplorerTxUrl(MOCK_CHAIN, TXID) ?? undefined,
 			fee: "52 sats",
-			network: "Liquid Testnet",
+			network: MOCK_CHAIN.name,
 			txid: TXID,
 		},
 		origin: "https://app.lending.example",

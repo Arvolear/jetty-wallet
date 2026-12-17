@@ -1,29 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import type { ChainRecord } from "@/core/chains/application/ChainRecord";
+import { MOCK_CHAINS } from "@/mocks/world";
 
 import { ChainListView } from "./components/ChainListView";
-
-const LIQUID_CHAINS: ChainRecord[] = [
-	{
-		chainGroupId: "liquid",
-		id: "bip122:1466275836220db2944ca059a3a10ef6",
-		name: "Liquid",
-		settings: {},
-	},
-	{
-		chainGroupId: "liquid",
-		id: "bip122:a771da8e52ee6ad581ed1e9a99825e5b",
-		name: "Liquid Testnet",
-		settings: {},
-	},
-];
 
 const meta = {
 	title: "Settings/Networks/List",
 	component: ChainListView,
 	args: {
-		groups: [{ chains: LIQUID_CHAINS, id: "liquid", name: "Liquid" }],
+		groups: [{ chains: MOCK_CHAINS, id: "liquid", name: "Liquid" }],
 	},
 } satisfies Meta<typeof ChainListView>;
 

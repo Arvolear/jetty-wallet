@@ -117,7 +117,7 @@ describe("the wallet's own outputs that are not blinded", () => {
 			address: "confidential-address-0",
 			amountSats: "30000",
 			confidential: false,
-			spendable: true,
+			height: 12,
 			txid: A,
 			txOut: txOutOf({ amount: "30000", blinded: false }),
 			vout: 0,
@@ -162,12 +162,12 @@ describe("the wallet's own outputs that are not blinded", () => {
 		expect(utxos.map((utxo) => utxo.txid)).toEqual([B]);
 	});
 
-	test("an output still in the mempool is reported, and not as spendable", () => {
+	test("an output still in the mempool is reported with no height", () => {
 		const utxos = readExplicitWalletUtxos(
 			wollet([walletTx(A, [{ amount: "30000", blinded: false, vout: 0 }])]),
 		);
 
-		expect(utxos[0]).toMatchObject({ spendable: false });
+		expect(utxos[0]).toMatchObject({ height: null });
 	});
 
 	test("only the wallet's own outputs, never a counterparty's", () => {
