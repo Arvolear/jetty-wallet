@@ -25,6 +25,7 @@ import { DEFAULT_TARGET_BLOCKS, FeeSpeedPicker } from "@/common/Confirmation/Fee
 import { ShownAsset } from "@/common/Confirmation/ShownAsset";
 import { PqBadge } from "@/common/PqBadge";
 import type { KnownAsset } from "@/core/chains/liquid/application/confirmationFacts";
+import type { LiquidPqSigning } from "@/core/chains/liquid/domain/LiquidRpc";
 import { issuanceNote } from "@/core/chains/liquid/presentation/issuanceNote";
 import { SEGMENTED_TRACK } from "@/theme/surfaces";
 import { cn } from "@/theme/utils";
@@ -34,6 +35,8 @@ import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 export const PROCESS_CT_CONFIRMATION_KIND = "liquid.processConfidentialTransaction";
 
 export type ProcessCtSpeed = {
+	/** PQ side only: how each input signs, null for an input the wallet doesn't sign. */
+	pqSigning?: (LiquidPqSigning | null)[];
 	shown: ShownConfirmation;
 	targetBlocks: number;
 };
@@ -45,6 +48,7 @@ export type ProcessCtConfirmationData = {
 	kind: typeof PROCESS_CT_CONFIRMATION_KIND;
 	network: string;
 	pq?: ProcessCtSpeed[];
+	pqUnread?: true;
 	regular?: ProcessCtSpeed[];
 };
 
@@ -94,6 +98,7 @@ export function isProcessCtConfirmationData(value: unknown): value is ProcessCtC
 	}
 
 	return (
+		(value.pqUnread === undefined || value.pqUnread === true) &&
 		(value.regular !== undefined || value.pq !== undefined) &&
 		(value.regular === undefined || isSide(value.regular)) &&
 		(value.pq === undefined || isSide(value.pq))
@@ -105,8 +110,22 @@ function isSide(speeds: unknown): speeds is ProcessCtSpeed[] {
 		Array.isArray(speeds) &&
 		speeds.length > 0 &&
 		speeds.every(
-			(speed) => isRecord(speed) && typeof speed.targetBlocks === "number" && isShown(speed.shown),
+			(speed) =>
+				isRecord(speed) &&
+				typeof speed.targetBlocks === "number" &&
+				isShown(speed.shown) &&
+				(speed.pqSigning === undefined || isPqSigning(speed.pqSigning, speed.shown)),
 		)
+	);
+}
+
+function isPqSigning(signing: unknown, shown: unknown): boolean {
+	return (
+		Array.isArray(signing) &&
+		isRecord(shown) &&
+		Array.isArray(shown.inputs) &&
+		signing.length === shown.inputs.length &&
+		signing.every((each) => each === null || each === "stateful" || each === "stateless")
 	);
 }
 
@@ -231,8 +250,13 @@ export function ProcessCtConfirmation({
 					onChange={setFrom}
 				/>
 			) : null}
+			{data.pqUnread ? (
+				<ConfirmationNote tone="warning">
+					The PQ address could not be read. Only regular coins are offered.
+				</ConfirmationNote>
+			) : null}
 			{data.regular ? null : (
-				<ConfirmationNote tone="pq">
+				<ConfirmationNote tone="info">
 					Regular coins can't cover this action, so it's paid from the PQ address.
 				</ConfirmationNote>
 			)}
@@ -358,8 +382,15 @@ function SideReview({
 			>
 				<DetailsGroup title="Inputs">
 					{shown.inputs.map((row, at) => (
-						// oxlint-disable-next-line react/no-array-index-key
-						<FlowDetailsRow key={at} index={at + 1} pq={pq} row={row} assetOf={assetOf} />
+						<FlowDetailsRow
+							// oxlint-disable-next-line react/no-array-index-key
+							key={at}
+							index={at + 1}
+							pq={pq}
+							row={row}
+							assetOf={assetOf}
+							signing={speed.pqSigning?.[at] ?? undefined}
+						/>
 					))}
 				</DetailsGroup>
 				<DetailsGroup title="Outputs">
@@ -397,11 +428,13 @@ function FlowDetailsRow({
 	pq,
 	row,
 	assetOf,
+	signing,
 }: {
 	index: number;
 	pq: boolean;
 	row: ShownFlowRow;
 	assetOf: (id: string) => ShownAsset;
+	signing?: LiquidPqSigning;
 }) {
 	const amount = assetOf(row.asset.value).amountWithLabel(BigInt(row.sats.value));
 	const labelled =
@@ -412,6 +445,7 @@ function FlowDetailsRow({
 			return (
 				<DetailsRow
 					badge={pq ? <PqBadge /> : undefined}
+					{...(signing && { detail: `${signing} signature` })}
 					index={index}
 					label="This account"
 					value={amount}

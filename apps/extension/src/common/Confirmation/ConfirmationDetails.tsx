@@ -44,6 +44,7 @@ export function DetailsRow({
 	address,
 	addressByDapp = false,
 	badge,
+	detail,
 	index,
 	label,
 	note,
@@ -54,6 +55,7 @@ export function DetailsRow({
 	address?: string;
 	addressByDapp?: boolean;
 	badge?: ReactNode;
+	detail?: string;
 	index?: number;
 	label: string;
 	note?: string;
@@ -81,6 +83,9 @@ export function DetailsRow({
 						<span className="text-base font-medium break-words">{label}</span>
 						{badge}
 					</span>
+				)}
+				{detail !== undefined && (
+					<span className="truncate font-mono text-xs opacity-40">{detail}</span>
 				)}
 				{note !== undefined && (
 					<span

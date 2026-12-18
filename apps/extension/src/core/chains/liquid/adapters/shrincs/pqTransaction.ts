@@ -15,9 +15,10 @@ import type {
 } from "../../application/backends/LiquidWalletBackend";
 import type { LiquidPqSign } from "../../application/methods/processConfidentialTransaction";
 import type { LiquidPqSigning } from "../../domain/LiquidRpc";
+import { pqSigningAt } from "../../domain/pqSigning";
 import type { SmplxElements } from "../smplx/loadSmplxWasm";
 
-/** The bound covers the extra padding, so a retry with the extra padding pays no more. */
+/** Every stateful signature carries the extra padding, which the bound already pays for. */
 const STACK_BOUNDS: Record<LiquidPqSigning, number> = {
 	stateful: STATEFUL_STACK_BYTES + EXTRA_PADDING_STACK_BYTES,
 	stateless: STATELESS_STACK_BYTES,
@@ -29,8 +30,6 @@ export function pqStackBound(signing: LiquidPqSigning): number {
 
 // Each round adds coins only when the fee grew, so few rounds settle the fee
 const MAX_FEE_ROUNDS = 8;
-
-const BUDGET_SHORTFALL = "exceeds the witness budget";
 
 const VSIZE_RATE = 1_000;
 
@@ -161,7 +160,6 @@ export async function signPqDraft(
 	sign: LiquidPqSign,
 ): Promise<{ feeSats: bigint; hex: string; txid: string }> {
 	const prepared = wallet.prepareStrictFee(dt, feeRate);
-	const stateful: { index: number; signature: Uint8Array }[] = [];
 
 	try {
 		for (const external of prepared.externalInputs()) {
@@ -173,12 +171,10 @@ export async function signPqDraft(
 			// oxlint-disable-next-line no-await-in-loop -- each leaf is persisted before the next one is taken
 			const signature = await sign(leafNeeded, sighashAll);
 
-			prepared.setWitness(index, shrincsWitness(signature));
-
-			if (leafNeeded) stateful.push({ index, signature });
+			prepared.setWitness(index, shrincsWitness(signature, { extraPadding: leafNeeded }));
 		}
 
-		const signed = finalize(wallet, prepared, stateful);
+		const signed = wallet.finalizePrepared(prepared);
 
 		try {
 			return { feeSats: signed.feeSats, hex: signed.hex, txid: signed.txid };
@@ -260,7 +256,7 @@ function layOut(request: PqTransferRequest, feeSats: bigint): PqLayout {
 	return {
 		inputs: coins.map((coin, index) => ({
 			coin,
-			signing: index < request.statefulLeaves ? "stateful" : "stateless",
+			signing: pqSigningAt(index, request.statefulLeaves),
 		})),
 		outputs,
 		recipientSats,
@@ -329,25 +325,6 @@ function shortfall(): WalletRpcInvalidParamsError {
 		undefined,
 		WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
 	);
-}
-
-/** A stateful signature whose pruned program is too small for its cost needs the extra padding. */
-function finalize(
-	wallet: InstanceType<SmplxElements["Wallet"]>,
-	prepared: Parameters<InstanceType<SmplxElements["Wallet"]>["finalizePrepared"]>[0],
-	stateful: { index: number; signature: Uint8Array }[],
-) {
-	try {
-		return wallet.finalizePrepared(prepared);
-	} catch (error) {
-		if (stateful.length === 0 || !String(error).includes(BUDGET_SHORTFALL)) throw error;
-
-		for (const { index, signature } of stateful) {
-			prepared.setWitness(index, shrincsWitness(signature, { extraPadding: true }));
-		}
-
-		return wallet.finalizePrepared(prepared);
-	}
 }
 
 /** smplx's `ceil(vsize * rate / 1000)` in f32. */

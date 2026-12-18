@@ -5,14 +5,13 @@ import {
 	type TransactionDraft,
 } from "@jetty/tx-manifest";
 
-import { pqSigningOf } from "../../application/methods/processConfidentialTransaction";
+import { pqSigningOf } from "../../domain/pqSigning";
 import { pqStackBound } from "../shrincs/pqTransaction";
 import type { SmplxElements } from "./loadSmplxWasm";
 
 export type PqDraftInputs = {
 	argumentsJson: string;
 	source: string;
-	/** Wallet inputs in this order sign stateful while leaves remain, then stateless. */
 	statefulLeaves: number;
 };
 

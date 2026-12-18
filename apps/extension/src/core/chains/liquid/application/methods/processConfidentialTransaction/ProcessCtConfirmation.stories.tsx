@@ -13,6 +13,7 @@ import {
 	LENDING_OFFER,
 	LENDING_OFFER_BOTH_SIDES,
 	LENDING_OFFER_ONLY_PQ,
+	LENDING_OFFER_PQ_UNREAD,
 	PAYEE_ADDRESS,
 } from "./processCtFixtures";
 
@@ -106,9 +107,21 @@ export const OnlyPq: Story = {
 		await expect(canvas.queryByRole("radiogroup", { name: "Pay from" })).toBeNull();
 		await expect(canvas.getByText(/paid from the PQ address/)).toBeVisible();
 		await expect(canvas.getAllByText("PQ").length).toBeGreaterThan(1);
+		await expect(canvas.getByText("stateful signature")).toBeVisible();
+		await expect(canvas.getByText("stateless signature")).toBeVisible();
 
 		await userEvent.click(canvas.getByRole("button", { name: /sign and send/i }));
 		await expect(args.onConfirm).toHaveBeenCalledWith({ from: "pq", targetBlocks: 1 });
+	},
+};
+
+export const PqUnread: Story = {
+	args: { data: LENDING_OFFER_PQ_UNREAD },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(canvas.queryByRole("radiogroup", { name: "Pay from" })).toBeNull();
+		await expect(canvas.getByText(/PQ address could not be read/)).toBeVisible();
 	},
 };
 

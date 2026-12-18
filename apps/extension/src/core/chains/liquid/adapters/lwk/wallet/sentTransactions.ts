@@ -124,9 +124,16 @@ export class SentTransactions {
 			.map(({ at, signed, txid }) => ({ ...signed!, at, txid }));
 	}
 
-	/** Raw PQ spends on the chain that the PQ history does not show yet. */
-	pqUnseen(chainId: string, seen: ReadonlySet<string>): { hex: string; txid: string }[] {
-		const ours = this.#live().filter((sent) => sent.lock === "pq" && sent.chainId === chainId);
+	pqUnseen(
+		account: Pick<LiquidWalletAccount, "chainId" | "descriptor">,
+		seen: ReadonlySet<string>,
+	): { hex: string; txid: string }[] {
+		const ours = this.#live().filter(
+			(sent) =>
+				sent.lock === "pq" &&
+				sent.chainId === account.chainId &&
+				sent.descriptor === account.descriptor,
+		);
 
 		this.#forget(ours.filter(({ txid }) => seen.has(txid)));
 

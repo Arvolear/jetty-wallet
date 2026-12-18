@@ -4,11 +4,11 @@ import { hexToBytes } from "@noble/hashes/utils.js";
 
 import { WalletRpcError } from "@/core/wallet-rpc/errors";
 
-import {
-	type LiquidContractTools,
-	type LiquidPqDraftWallet,
-	pqSigningOf,
+import type {
+	LiquidContractTools,
+	LiquidPqDraftWallet,
 } from "../../application/methods/processConfidentialTransaction";
+import { pqSigningOf } from "../../domain/pqSigning";
 import { createFeeSizer, signPqDraft } from "../shrincs/pqTransaction";
 import {
 	asBuildFailure,
@@ -27,10 +27,6 @@ import { loadSmplxWasm } from "./loadSmplxWasm";
 // Any valid key sizes a confidential output; fee estimates never sign.
 const SIZING_BLINDING_KEY = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
 
-// smplx's SingleBlindedOutput error
-const SINGLE_BLINDED_OUTPUT =
-	"The only blinded output of a transaction without confidential inputs";
-
 /** `shrincsSource` sizes PQ wallet inputs; without the source, a PQ draft is refused. */
 export function smplxContractTools(load = loadSmplxWasm, shrincsSource?: string) {
 	return async (network: string): Promise<LiquidContractTools> => {
@@ -46,29 +42,27 @@ export function smplxContractTools(load = loadSmplxWasm, shrincsSource?: string)
 			},
 
 			estimateFee(draft, feeRateSatsPerKvb, signingDerivationPath, pqWallet) {
-				try {
-					const estimateAt = (rate: number) =>
-						assembleReviewedTransaction(
-							draft,
-							{
-								blindingPublicKeyHex: SIZING_BLINDING_KEY,
-								...(pqWallet && { pqWallet: pqDraftInputs(pqWallet, shrincsSource) }),
-								signingDerivationPath,
-								smplx,
-							},
-							(dt) => smplx.Wallet.estimateStrictFee(dt, network, rate),
-						);
-
-					return pqWallet
-						? pqFeeOf(sizeKey(draft, pqWallet), estimateAt, feeRateSatsPerKvb)
-						: estimateAt(feeRateSatsPerKvb);
-				} catch (error) {
-					if (!String(error).includes(SINGLE_BLINDED_OUTPUT)) throw error;
-
+				if (blindsLoneOutput(draft)) {
 					throw new Refusal(
 						`"${draft.action}" blinds only one output and spends no confidential input, so anyone could work out the blinded amount and asset.`,
 					);
 				}
+
+				const estimateAt = (rate: number) =>
+					assembleReviewedTransaction(
+						draft,
+						{
+							blindingPublicKeyHex: SIZING_BLINDING_KEY,
+							...(pqWallet && { pqWallet: pqDraftInputs(pqWallet, shrincsSource) }),
+							signingDerivationPath,
+							smplx,
+						},
+						(dt) => smplx.Wallet.estimateStrictFee(dt, network, rate),
+					);
+
+				return pqWallet
+					? pqFeeOf(sizeKey(draft, pqWallet), estimateAt, feeRateSatsPerKvb)
+					: estimateAt(feeRateSatsPerKvb);
 			},
 
 			sign(mnemonic, review, signingDerivationPath) {
@@ -149,4 +143,15 @@ function sizeKey(draft: TransactionDraft, pqWallet: LiquidPqDraftWallet): string
 		],
 		(_, value: unknown) => (typeof value === "bigint" ? value.toString() : value),
 	);
+}
+
+// smplx's SingleBlindedOutput rule, checked here to refuse without matching its error text.
+function blindsLoneOutput(draft: TransactionDraft): boolean {
+	const confidentialInput = draft.inputOrder.some((planned) =>
+		planned.source === "program"
+			? Boolean(planned.program.blindingSecretsJson)
+			: planned.utxo.confidential === true,
+	);
+
+	return !confidentialInput && draft.outputs.filter(({ blinded }) => blinded).length === 1;
 }

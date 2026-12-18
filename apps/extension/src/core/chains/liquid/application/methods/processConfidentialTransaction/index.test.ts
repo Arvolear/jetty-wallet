@@ -15,7 +15,10 @@ import {
 	type LiquidProcessCtDependencies,
 	type LiquidProcessCtResult,
 } from "./index";
-import { PROCESS_CT_CONFIRMATION_KIND } from "./ProcessCtConfirmation";
+import {
+	PROCESS_CT_CONFIRMATION_KIND,
+	type ProcessCtConfirmationData,
+} from "./ProcessCtConfirmation";
 
 const SOURCE_PATH = "./p2pk.simf";
 const SOURCE = readFileSync(
@@ -733,8 +736,36 @@ describe("the PQ side", () => {
 			}),
 		).catch(() => {});
 
-		expect(shown[0]).toMatchObject({ pq: expect.any(Array) });
+		const { pq } = shown[0] as ProcessCtConfirmationData;
+
+		expect(pq?.[0]?.pqSigning).toContain("stateless");
 		expect(shown[0]).not.toHaveProperty("regular");
+	});
+
+	test("notes an unreadable PQ address on the confirmation, and keeps the regular side", async () => {
+		const log = journal();
+		const shown: unknown[] = [];
+		const method = createProcessLiquidConfidentialTransaction(
+			dependencies(log, {
+				readPqWallet: async () => {
+					throw new Error("The Liquid backend answered 503");
+				},
+			}),
+		);
+
+		await method(
+			payRequest(),
+			context(log, {
+				confirm: async (request) => {
+					shown.push((await request).data);
+
+					return { approved: false };
+				},
+			}),
+		).catch(() => {});
+
+		expect(shown[0]).toMatchObject({ pqUnread: true, regular: expect.any(Array) });
+		expect(shown[0]).not.toHaveProperty("pq");
 	});
 
 	test("signs from the PQ side when the confirmation picks PQ, and holds the coins as PQ", async () => {

@@ -20,6 +20,7 @@ import {
 import { ShownAsset } from "@/common/Confirmation/ShownAsset";
 import type { KeySourceId } from "@/core/accounts/application/account-registry/model/identifiers";
 import type { KeyManagerState } from "@/core/key-manager/types";
+import { logger } from "@/core/logger";
 import { createWalletMethod } from "@/core/wallet-methods/createWalletMethod";
 import { WALLET_RPC_ERROR_REASONS, WalletRpcInvalidParamsError } from "@/core/wallet-rpc/errors";
 
@@ -28,11 +29,8 @@ import {
 	liquidChainLabel,
 	smplxNetworkOf,
 } from "../../../chains/LiquidChainRecord";
-import {
-	LIQUID_WALLET_RPC_METHODS,
-	type LiquidPqSigning,
-	type LiquidCoinLock,
-} from "../../../domain/LiquidRpc";
+import { LIQUID_WALLET_RPC_METHODS, type LiquidCoinLock } from "../../../domain/LiquidRpc";
+import { pqSigningOf } from "../../../domain/pqSigning";
 import type {
 	LiquidFundingUtxo,
 	LiquidUtxoSnapshot,
@@ -66,7 +64,7 @@ type SpeedReviews = {
 	targetBlocks: number;
 }[];
 
-type ProcessCtReview = { pqWallet?: LiquidPqDraftWallet; speeds: SpeedReviews };
+type ProcessCtReview = { pqUnread?: true; pqWallet?: LiquidPqDraftWallet; speeds: SpeedReviews };
 
 /** Signs a PQ input's sighash; a stateful signature takes the next leaf. */
 export type LiquidPqSign = (stateful: boolean, sighashHex: string) => Promise<Uint8Array>;
@@ -75,7 +73,6 @@ type SignedTransaction = { feeSats: bigint; hex: string; txid: string };
 
 export type LiquidPqDraftWallet = { publicKey: string; statefulLeaves: number };
 
-/** What a dapp review may spend from the PQ address: confirmed coins no pending PQ spend holds. */
 export type LiquidPqReviewWallet = LiquidPqDraftWallet & {
 	address: string;
 	coins: LiquidUtxoSnapshot[];
@@ -303,8 +300,13 @@ export const createProcessLiquidConfidentialTransaction = (
 
 				const rates = await readSpeedRates(context.chain, dependencies.readFeeRate(context.chain));
 				const distinct = [...new Set(rates.map(({ feeRateSatsPerKvb }) => feeRateSatsPerKvb))];
-				// A PQ wallet that cannot be read leaves the regular side alone.
-				const pq = await dependencies.readPqWallet(context, account).catch(() => undefined);
+				let pqUnread = false;
+				const pq = await dependencies.readPqWallet(context, account).catch((error: unknown) => {
+					logger.warn("[liquid] Could not read the PQ wallet", { error: String(error) });
+					pqUnread = true;
+
+					return undefined;
+				});
 				const [results, pqResults] = await Promise.all([
 					Promise.all(distinct.map((rate) => reviewAt(rate))),
 					pq ? Promise.all(distinct.map((rate) => reviewAt(rate, pq))) : undefined,
@@ -351,6 +353,7 @@ export const createProcessLiquidConfidentialTransaction = (
 				}
 
 				return {
+					...(pqUnread ? { pqUnread: true as const } : {}),
 					...(pq && { pqWallet: { publicKey: pq.publicKey, statefulLeaves: pq.statefulLeaves } }),
 					speeds: rates.map(({ feeRateSatsPerKvb, targetBlocks }) => {
 						const at = distinct.indexOf(feeRateSatsPerKvb);
@@ -404,27 +407,42 @@ function chosenReview(
 }
 
 function shownSides({
+	pqUnread,
 	pqWallet,
 	speeds,
-}: ProcessCtReview): Pick<ProcessCtConfirmationData, "pq" | "regular"> {
+}: ProcessCtReview): Pick<ProcessCtConfirmationData, "pq" | "pqUnread" | "regular"> {
 	const regularSide = shownSpeeds(
 		speeds.map(({ regular, targetBlocks }) => ({ outcome: regular, targetBlocks })),
 	);
 	const pqSide =
-		pqWallet && shownSpeeds(speeds.map(({ pq, targetBlocks }) => ({ outcome: pq!, targetBlocks })));
+		pqWallet &&
+		shownSpeeds(
+			speeds.map(({ pq, targetBlocks }) => ({ outcome: pq!, targetBlocks })),
+			pqWallet.statefulLeaves,
+		);
 
-	return { ...(pqSide && { pq: pqSide }), ...(regularSide && { regular: regularSide }) };
+	return {
+		...(pqSide && { pq: pqSide }),
+		...(pqUnread && { pqUnread }),
+		...(regularSide && { regular: regularSide }),
+	};
 }
 
+/** `statefulLeaves` marks the PQ side, whose inputs say how each signs. */
 function shownSpeeds(
 	speeds: { outcome: ManifestReview | ReviewRefusal; targetBlocks: number }[],
+	statefulLeaves?: number,
 ): ProcessCtSpeed[] | undefined {
 	if (speeds.some(({ outcome }) => isRefusal(outcome))) return undefined;
 
 	return speeds.map(({ outcome, targetBlocks }) => {
 		const review = outcome as ManifestReview;
+		const signing = statefulLeaves === undefined ? undefined : pqSigningOf(review, statefulLeaves);
 
 		return {
+			...(signing && {
+				pqSigning: review.inputOrder.map((_, index) => signing.get(index) ?? null),
+			}),
 			shown: toShownConfirmation(review.confirmation),
 			targetBlocks,
 		};
@@ -440,22 +458,6 @@ function shortfallSentence(
 	const needs = asset === rawPolicyAssetId.toLowerCase() ? "needs, fee included" : "needs";
 
 	return `This account holds ${shown.amountWithLabel(heldSats)} of the ${shown.amountWithLabel(neededSats)} this action ${needs}.`;
-}
-
-/** How each wallet input of a PQ draft signs, by input index: stateful while leaves remain. */
-export function pqSigningOf(
-	draft: TransactionDraft,
-	statefulLeaves: number,
-): Map<number, LiquidPqSigning> {
-	const signing = new Map<number, LiquidPqSigning>();
-
-	for (const [index, planned] of draft.inputOrder.entries()) {
-		if (planned.source === "wallet") {
-			signing.set(index, signing.size < statefulLeaves ? "stateful" : "stateless");
-		}
-	}
-
-	return signing;
 }
 
 async function refusedAsRpcError<T>(run: () => Promise<T>): Promise<T> {

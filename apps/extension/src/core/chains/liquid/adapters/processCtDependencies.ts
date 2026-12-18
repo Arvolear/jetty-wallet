@@ -32,7 +32,7 @@ export const processCtDependencies: LiquidProcessCtDependencies = {
 		return addressReader(lwk, createLwkNetwork(lwk, chain));
 	},
 	readFeeRate: (chain) => createEsploraFeeRateReader(chain.settings.backend),
-	readPqWallet: (context, account) => readPqReviewWallet(pqInputOf(context, account)),
+	readPqWallet: (context, account) => readPqReviewWallet(pqInputOf(context, account), account),
 	readTxOut: (chain) => createEsploraTxOutReader(chain.settings.backend),
 	rememberTransaction: (account, txHex, signedFor, from) =>
 		sentTransactions.remember(account, txHex, signedFor, from),

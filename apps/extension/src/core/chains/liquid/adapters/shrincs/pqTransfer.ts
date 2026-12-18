@@ -48,7 +48,7 @@ export async function quotePqTransferSpeeds(
 	send: PqSend,
 	rates: SpeedRate[],
 ): Promise<SpeedQuote[]> {
-	const context = await readContext(send, await accountFingerprint(send.input));
+	const context = await readContext(send, await accountFingerprint(send.input, send.account));
 
 	const planAt = createPqPlanner(context.tools, context.request);
 
@@ -68,7 +68,7 @@ export async function quotePqTransferSpeeds(
 export async function estimatePqMaxSend(send: PqSend): Promise<LiquidEstimateMaxSendResult> {
 	const context = await readContext(
 		{ ...send, params: { ...send.params, amount: "0", sendAll: true } },
-		await accountFingerprint(send.input),
+		await accountFingerprint(send.input, send.account),
 	);
 
 	if (send.rawAssetId !== send.account.rawPolicyAssetId) {
@@ -160,7 +160,7 @@ async function readContext(send: PqSend, fingerprint: string): Promise<PqContext
 	const [lwk, smplx, { coins, statefulLeaves }] = await Promise.all([
 		loadLwkWasm(),
 		loadSmplxWasm(),
-		readPqHoldings(input, pq, fingerprint),
+		readPqHoldings(input, account, pq, fingerprint),
 	]);
 	const recipient = recipientOf(lwk, account, params.recipientAddress);
 

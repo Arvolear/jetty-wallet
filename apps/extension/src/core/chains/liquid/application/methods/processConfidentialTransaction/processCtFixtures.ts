@@ -131,10 +131,11 @@ const REGULAR: ProcessCtSpeed[] = [
 	{ shown: atFee(52), targetBlocks: 1 },
 ];
 
+const PQ_SIGNING: ProcessCtSpeed["pqSigning"] = [null, "stateful", "stateless"];
 const PAID_FROM_PQ: ProcessCtSpeed[] = [
-	{ shown: atFee(1135), targetBlocks: 60 },
-	{ shown: atFee(1703), targetBlocks: 10 },
-	{ shown: atFee(2270), targetBlocks: 1 },
+	{ pqSigning: PQ_SIGNING, shown: atFee(1135), targetBlocks: 60 },
+	{ pqSigning: PQ_SIGNING, shown: atFee(1703), targetBlocks: 10 },
+	{ pqSigning: PQ_SIGNING, shown: atFee(2270), targetBlocks: 1 },
 ];
 
 /** Only regular coins build the action: the PQ address is not revealed, or the PQ side refused. */
@@ -157,4 +158,9 @@ export const LENDING_OFFER_ONLY_PQ: ProcessCtConfirmationData = {
 	kind: PROCESS_CT_CONFIRMATION_KIND,
 	network: MOCK_CHAIN.name,
 	pq: PAID_FROM_PQ,
+};
+
+export const LENDING_OFFER_PQ_UNREAD: ProcessCtConfirmationData = {
+	...LENDING_OFFER,
+	pqUnread: true,
 };

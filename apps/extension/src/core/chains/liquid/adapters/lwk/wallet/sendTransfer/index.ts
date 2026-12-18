@@ -168,25 +168,16 @@ function buildTransfer(
 	feeRateSatsPerKvb: number | undefined,
 ): Pset {
 	const { wollet } = getLwkImplementation(account);
-	const sendAll = isSendAll(account, params, rawAssetId);
 	const explicit = (...assets: string[]) => explicitWalletCoins(lwk, wollet, new Set(assets));
+	const assemble = (external: ExternalUtxo[]) =>
+		assembleTransfer(lwk, account, params, rawAssetId, feeRateSatsPerKvb, external);
 
 	try {
-		try {
-			const external = sendAll ? explicit(account.rawPolicyAssetId) : [];
-
-			return assembleTransfer(lwk, account, params, rawAssetId, feeRateSatsPerKvb, external);
-		} catch (error) {
-			// Explicit coins join only when the confidential ones fall short.
-			const external =
-				sendAll || !isInsufficientFunds(error)
-					? []
-					: explicit(rawAssetId, account.rawPolicyAssetId);
-
-			if (external.length === 0) throw error;
-
-			return assembleTransfer(lwk, account, params, rawAssetId, feeRateSatsPerKvb, external);
-		}
+		return isSendAll(account, params, rawAssetId)
+			? assemble(explicit(account.rawPolicyAssetId))
+			: assembleWithExplicitFallback(assemble, () =>
+					explicit(rawAssetId, account.rawPolicyAssetId),
+				);
 	} catch (error) {
 		if (error instanceof WalletRpcInvalidParamsError) {
 			throw error;
@@ -257,6 +248,27 @@ function assembleTransfer(
 	return builder.finish(implementation.wollet);
 }
 
+// Explicit coins join only when the confidential ones can't build the send.
+function assembleWithExplicitFallback(
+	assemble: (external: ExternalUtxo[]) => Pset,
+	explicit: () => ExternalUtxo[],
+): Pset {
+	try {
+		return assemble([]);
+	} catch (error) {
+		const external = explicit();
+
+		if (external.length === 0) throw error;
+
+		try {
+			return assemble(external);
+		} catch {
+			throw error;
+		}
+	}
+}
+
+// LWK's errors carry no finer code than "Wollet", so only the wording tells this one apart.
 function isInsufficientFunds(error: unknown): boolean {
 	return String(error).includes("Insufficient funds");
 }

@@ -21,9 +21,20 @@ export function deriveShrincsKey(mnemonic: string): ShrincsKey {
 
 	try {
 		return {
-			fingerprint: root.fingerprint.toString(16).padStart(8, "0"),
+			fingerprint: fingerprintOf(root),
 			seed: deriveBip85Hex(root, SEED_BYTES, SEED_INDEX),
 		};
+	} finally {
+		root.wipePrivateData();
+	}
+}
+
+/** Keys the leaf counter. */
+export function shrincsFingerprint(mnemonic: string): string {
+	const root = HDKey.fromMasterSeed(mnemonicToSeedSync(mnemonic));
+
+	try {
+		return fingerprintOf(root);
 	} finally {
 		root.wipePrivateData();
 	}
@@ -42,4 +53,8 @@ export function deriveBip85Hex(root: HDKey, bytes: number, index: number): Uint8
 	} finally {
 		child.wipePrivateData();
 	}
+}
+
+function fingerprintOf(root: HDKey): string {
+	return root.fingerprint.toString(16).padStart(8, "0");
 }
