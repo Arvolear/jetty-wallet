@@ -118,16 +118,56 @@ export function mergeActivity(
 
 		const known = byTxid.get(entry.txid);
 
-		byTxid.set(
-			entry.txid,
-			known
-				? { ...known, changes: sumChanges([...known.changes, ...changes]), pq: true }
-				: { ...entry, changes },
-		);
+		byTxid.set(entry.txid, known ? joined(known, changes) : { ...entry, changes });
 	}
 
 	return [...byTxid.values()].toSorted(
 		(a, b) => (b.timestamp ?? Number.POSITIVE_INFINITY) - (a.timestamp ?? Number.POSITIVE_INFINITY),
+	);
+}
+
+function joined(
+	descriptor: LiquidActivityEntry,
+	pqChanges: LiquidActivityEntry["changes"],
+): LiquidActivityEntry {
+	const move = moveOf(descriptor.changes, pqChanges);
+
+	return {
+		...descriptor,
+		changes: sumChanges([...descriptor.changes, ...pqChanges]),
+		...(move && { move }),
+		pq: true,
+	};
+}
+
+function moveOf(
+	descriptorChanges: LiquidActivityEntry["changes"],
+	pqChanges: LiquidActivityEntry["changes"],
+): LiquidActivityEntry["move"] {
+	const moves = pqChanges.flatMap(({ amountSats, rawAssetId }) => {
+		const toPq = BigInt(amountSats);
+		const regular = BigInt(
+			descriptorChanges.find((change) => change.rawAssetId === rawAssetId)?.amountSats ?? "0",
+		);
+
+		if (toPq === 0n || regular === 0n || toPq > 0n === regular > 0n) return [];
+
+		// What the receiving side got, so the fee stays out of the move.
+		const moved = toPq > 0n ? toPq : regular;
+
+		return [
+			{ amountSats: moved.toString(), rawAssetId, to: toPq > 0n ? "pq" : "regular" } as const,
+		];
+	});
+	const to = moves[0]?.to;
+
+	return (
+		to && {
+			amounts: moves
+				.filter((move) => move.to === to)
+				.map(({ amountSats, rawAssetId }) => ({ amountSats, rawAssetId })),
+			to,
+		}
 	);
 }
 

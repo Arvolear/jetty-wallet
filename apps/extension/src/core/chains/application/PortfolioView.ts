@@ -11,7 +11,7 @@ export type PortfolioViewActivity = {
 	amount: bigint;
 	counterparty: string;
 	date: string;
-	direction: string;
+	direction: "from PQ" | "received" | "sent" | "to PQ";
 	fee: bigint | null;
 	id: string;
 	pq: boolean;

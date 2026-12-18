@@ -1,5 +1,5 @@
 import { chainGroupUis } from "@/routes/App/chainGroupUis";
-import { HideAmountsToggle } from "@/routes/App/components/HideAmountsToggle";
+import { BalanceLabel } from "@/routes/App/components/BalanceLabel";
 import { useHome } from "@/routes/App/pages/Home/HomeContext";
 import { UiSpinner } from "@/ui/UiSpinner";
 
@@ -7,10 +7,12 @@ export function BalanceSummary({
 	error,
 	isSyncing,
 	native,
+	withCoinViews = false,
 }: {
 	error: string | null;
 	isSyncing: boolean;
 	native: { amount: bigint; decimals: number; symbol: string } | null;
+	withCoinViews?: boolean;
 }) {
 	const { chain } = useHome();
 	const BalanceHeadline = chainGroupUis[chain.chainGroupId]?.BalanceHeadline;
@@ -36,7 +38,7 @@ export function BalanceSummary({
 
 	return (
 		<div className="flex flex-col items-center gap-1">
-			<HideAmountsToggle label="Wallet balance" />
+			<BalanceLabel label="Wallet balance" withCoinViews={withCoinViews} />
 			<BalanceHeadline native={native} />
 		</div>
 	);

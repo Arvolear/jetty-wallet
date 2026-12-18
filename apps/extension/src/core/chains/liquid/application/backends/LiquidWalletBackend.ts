@@ -63,6 +63,8 @@ export type LiquidActivityEntry = {
 	/** Signed: what the transaction added to or took from this account, per asset. */
 	changes: { amountSats: string; rawAssetId: string }[];
 	feeSats: string;
+	/** Coins the transaction moved between this account's regular and PQ coins. */
+	move?: { amounts: { amountSats: string; rawAssetId: string }[]; to: "pq" | "regular" };
 	pq: boolean;
 	timestamp: number | null;
 	txid: string;

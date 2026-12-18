@@ -1,5 +1,3 @@
-import { ArrowDownLeft01Icon, ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
-
 import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type {
 	PortfolioViewActivity,
@@ -8,6 +6,7 @@ import type {
 import { formatAmount } from "@/helpers/formatters";
 
 import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
+import { directionLook } from "./activityDirection";
 import { liquidExplorerTxUrl } from "./liquidExplorerTxUrl";
 import { LiquidTxStatusBadge } from "./LiquidTxStatus";
 import { TransactionSheet } from "./TransactionSheet";
@@ -27,7 +26,6 @@ export function LiquidTxDetailSheet({
 	onClose: () => void;
 	token: PortfolioViewAsset;
 }) {
-	const isSent = item?.direction === "sent";
 	const listed = (token.metadata as LiquidAssetMetadata).verified;
 
 	return (
@@ -39,8 +37,8 @@ export function LiquidTxDetailSheet({
 						{ label: "Transaction ID", value: item.id },
 					],
 					explorerUrl: liquidExplorerTxUrl(chain, item.id),
-					headline: `${isSent ? "−" : "+"}${formatAmount(item.amount, token.decimals)} ${token.symbol}`,
-					icon: isSent ? ArrowUpRight01Icon : ArrowDownLeft01Icon,
+					headline: `${directionLook(item.direction).sign}${formatAmount(item.amount, token.decimals)} ${token.symbol}`,
+					icon: directionLook(item.direction).icon,
 					rows: [
 						{ label: "Direction", value: <span className="capitalize">{item.direction}</span> },
 						{ label: "Status", value: <LiquidTxStatusBadge status={item.status} /> },

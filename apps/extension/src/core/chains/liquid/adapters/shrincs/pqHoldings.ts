@@ -17,7 +17,6 @@ import { readPqScript } from "./revealPqAddress";
 
 type PqHoldings = { coins: LiquidUtxoSnapshot[]; statefulLeaves: number };
 
-// One descriptor, one mnemonic, so one fingerprint.
 const fingerprints = new Map<string, Promise<string>>();
 
 /** None before the PQ address is revealed. */

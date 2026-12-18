@@ -41,7 +41,7 @@ test("dapp actions pay from the PQ address when picked, and when only PQ coins b
 	const runner = await PresetRunner.open(dapp, wallet);
 	const steps = [
 		// The PQ side has no key to put in the minted asset's p2pk.
-		{ preset: "multiasset", action: "MintReissuable", sides: "regular" },
+		{ preset: "pq", action: "MintReissuable", sides: "regular" },
 		{ preset: "pq", action: "CreateFactory", sides: "both" },
 		// The factory asset sits on the PQ address.
 		{ preset: "pq", action: "CreateOffer", sides: "pq" },

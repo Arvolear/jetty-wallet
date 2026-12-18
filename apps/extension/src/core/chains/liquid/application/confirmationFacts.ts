@@ -49,8 +49,14 @@ export async function transactionReceipt(
 	{
 		changes,
 		feeSats,
+		pq = false,
 		txid,
-	}: { changes: TransactionReceiptData["changes"]; feeSats: string; txid?: string },
+	}: {
+		changes: TransactionReceiptData["changes"];
+		feeSats: string;
+		pq?: boolean;
+		txid?: string;
+	},
 ): Promise<TransactionReceiptData> {
 	return {
 		assets: await readKnownAssets(context, account),
@@ -59,6 +65,7 @@ export async function transactionReceipt(
 			txid === undefined ? undefined : (liquidExplorerTxUrl(context.chain, txid) ?? undefined),
 		fee: `${feeSats} sats`,
 		network: liquidChainLabel(context.chain),
+		...(pq && { pq }),
 		txid,
 	};
 }

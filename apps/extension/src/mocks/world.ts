@@ -99,7 +99,7 @@ export const MOCK_USDT: PortfolioViewAsset = {
 	symbol: "USDt",
 };
 
-/** Not in the portfolio; for the screens of an asset without a registry entry. */
+/** An asset without a registry entry. */
 export const MOCK_UNVERIFIED_ASSET: PortfolioViewAsset = {
 	amount: 1_500_000n,
 	decimals: 0,
@@ -113,6 +113,7 @@ export const MOCK_UNVERIFIED_ASSET: PortfolioViewAsset = {
 export const MOCK_NATIVE = {
 	amount: MOCK_LBTC.amount,
 	decimals: MOCK_LBTC.decimals,
+	id: MOCK_LBTC.id,
 	symbol: MOCK_LBTC.symbol,
 };
 
@@ -123,7 +124,7 @@ export const MOCK_PORTFOLIO: Portfolio = {
 	native: MOCK_NATIVE,
 	pqHoldings: { [MOCK_LBTC_ID]: 15_000_000n },
 	syncedAt: Date.now() - 120_000,
-	tokens: [MOCK_LBTC, MOCK_USDT],
+	tokens: [MOCK_LBTC, MOCK_USDT, MOCK_UNVERIFIED_ASSET],
 };
 
 /** The clock the activity is dated against: 15:00 local time. */
@@ -178,6 +179,14 @@ export const MOCK_ACTIVITY: ActivityEntry[] = [
 		pq: true,
 		timestamp: hoursAgo(26),
 		txid: "c2".repeat(32),
+	},
+	{
+		changes: [{ amountSats: "-300", rawAssetId: MOCK_LBTC_ID }],
+		feeSats: "300",
+		move: { amounts: [{ amountSats: "18000000", rawAssetId: MOCK_LBTC_ID }], to: "pq" },
+		pq: true,
+		timestamp: hoursAgo(30),
+		txid: "c5".repeat(32),
 	},
 	{
 		changes: [{ amountSats: "24130000", rawAssetId: MOCK_LBTC_ID }],

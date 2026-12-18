@@ -53,7 +53,8 @@ export const Default: Story = {
 		await expect(canvas.getByText("Settle · dex.example.org")).toBeVisible();
 		await expect(canvas.getByText("Today")).toBeVisible();
 		await expect(canvas.getByText("Yesterday")).toBeVisible();
-		await expect(canvas.getAllByText("PQ", { exact: true })).toHaveLength(2);
+		await expect(canvas.getAllByText("PQ", { exact: true })).toHaveLength(3);
+		await expect(canvas.getByText("To PQ")).toBeVisible();
 	},
 };
 

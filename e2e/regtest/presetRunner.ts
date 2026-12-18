@@ -34,10 +34,11 @@ export class PresetRunner {
 		action: string,
 		{ broadcast = true, from }: { broadcast?: boolean; from?: "PQ" | "Regular" } = {},
 	): Promise<SentAction> {
-		await this.#page
-			.getByRole("group", { name: preset })
-			.getByRole("button", { exact: true, name: action })
-			.click();
+		const group = this.#page.getByRole("group", { name: preset });
+
+		if (!(await group.isVisible())) await this.#page.getByText("More", { exact: true }).click();
+
+		await group.getByRole("button", { exact: true, name: action }).click();
 
 		if (!broadcast) {
 			const request = this.#page.getByLabel("Or paste the request JSON");

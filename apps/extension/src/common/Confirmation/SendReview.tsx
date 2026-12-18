@@ -52,7 +52,6 @@ export function SendReview({
 	const amount = BigInt(quote.amount);
 	const fee = BigInt(quote.feeSats);
 	const pqSigning = quote.pqSigning ?? [];
-	const sendingLabel = pqSigning.length > 0 ? "Signing…" : "Sending…";
 
 	return (
 		<ConfirmationLayout
@@ -67,7 +66,8 @@ export function SendReview({
 				<ConfirmationActions
 					signer={signer}
 					rejectLabel={rejectLabel}
-					confirmLabel={isSending ? sendingLabel : "Send"}
+					confirmLabel="Send"
+					busyLabel={pqSigning.length > 0 ? "Signing" : "Sending"}
 					busy={isSending}
 					onReject={onReject}
 					onConfirm={() => onConfirm(quote)}

@@ -2,10 +2,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { accountsClient } from "@/core/accounts/application/accounts-rpc/client";
-import type {
-	ActivityEntry,
-	ActivityPage,
-} from "@/core/accounts/application/accounts-rpc/model/types";
+import type { ActivityPage } from "@/core/accounts/application/accounts-rpc/model/types";
 import type { PendingTransfer } from "@/core/accounts/application/pending-transfers/pendingTransfersStore";
 import { usePendingTransfers } from "@/core/accounts/application/pending-transfers/usePendingTransfers";
 import type {
@@ -13,7 +10,9 @@ import type {
 	PortfolioViewActivityFeed,
 	PortfolioViewAsset,
 } from "@/core/chains/application/PortfolioView";
-import { handleTimestamp, parseBaseUnits, truncateMiddle } from "@/helpers/formatters";
+import { parseBaseUnits, truncateMiddle } from "@/helpers/formatters";
+
+import { toPortfolioViewActivity } from "./portfolioViewActivity";
 
 export function useActivity(
 	token: PortfolioViewAsset,
@@ -78,27 +77,6 @@ export function useActivity(
 		isLoadingMore: isFetchingNextPage,
 		items,
 		onLoadMore,
-	};
-}
-
-export function toPortfolioViewActivity(
-	entry: ActivityEntry,
-	rawAssetId: string,
-): PortfolioViewActivity {
-	const change = BigInt(
-		entry.changes.find((candidate) => candidate.rawAssetId === rawAssetId)?.amountSats ?? "0",
-	);
-
-	return {
-		amount: change < 0n ? -change : change,
-		counterparty: truncateMiddle(entry.txid),
-		date: entry.timestamp ? handleTimestamp(entry.timestamp).format("MMM D, YYYY") : "Pending",
-		direction: change < 0n ? "sent" : "received",
-		fee: parseBaseUnits(entry.feeSats),
-		id: entry.txid,
-		pq: entry.pq,
-		status: entry.timestamp === null ? "pending" : "confirmed",
-		timestamp: entry.timestamp,
 	};
 }
 

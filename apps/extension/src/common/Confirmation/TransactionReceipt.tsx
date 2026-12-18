@@ -1,6 +1,7 @@
 import { LinkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { PqBadge } from "@/common/PqBadge";
 import { PqDappNotice } from "@/common/PqDappNotice";
 import type { WalletNotice } from "@/core/wallet-rpc/errors";
 import { hostOf } from "@/helpers/formatters";
@@ -18,6 +19,7 @@ export type TransactionReceiptData = {
 	explorerUrl?: string;
 	fee: string;
 	network: string;
+	pq?: boolean;
 	txid?: string;
 };
 
@@ -72,7 +74,16 @@ export function TransactionReceipt({
 				</UiPrimaryButton>
 			}
 		>
-			<ConfirmationSection title={sent ? "Balance changes" : "If the dapp sends the transaction"}>
+			<ConfirmationSection
+				title={sent ? "Balance changes" : "If the dapp sends the transaction"}
+				aside={
+					receipt.pq ? (
+						<span className="-my-1 flex">
+							<PqBadge />
+						</span>
+					) : undefined
+				}
+			>
 				{receipt.changes.map((change) => (
 					<AmountRow
 						key={change.asset}

@@ -199,11 +199,9 @@ function TransactionRow({
 	now: number;
 	onOpen: () => void;
 }) {
-	const primary = assets.primary(entry.changes);
-
 	return (
 		<Row
-			amount={primary && assets.amount(primary, true)}
+			amount={headlineOf(entry, assets)}
 			icon={iconOf(entry)}
 			onOpen={onOpen}
 			pq={entry.pq}
@@ -212,7 +210,7 @@ function TransactionRow({
 					? "Waiting for the confirmation"
 					: activityTime(entry.timestamp, now)
 			}
-			title={entry.label ? titleOf(entry.label) : spends(entry) ? "Sent" : "Received"}
+			title={entry.label ? titleOf(entry.label) : plainTitleOf(entry)}
 		/>
 	);
 }
@@ -258,15 +256,13 @@ function entrySheet(
 	assets: AssetNames,
 	chain: ChainRecord,
 ): TransactionSheetContent {
-	const primary = assets.primary(entry.changes);
-
 	return {
 		copies: [
 			...assets.unlistedCopies(entry.changes),
 			{ label: "Transaction ID", value: entry.txid },
 		],
 		explorerUrl: liquidExplorerTxUrl(chain, entry.txid),
-		headline: primary ? assets.amount(primary, true) : "",
+		headline: headlineOf(entry, assets) ?? "",
 		icon: iconOf(entry),
 		rows: [
 			...(entry.label ? dappRows(entry.label) : []),
@@ -355,8 +351,26 @@ function spends(entry: ActivityEntry): boolean {
 	return entry.changes.some(({ amountSats }) => amountSats.startsWith("-"));
 }
 
+function plainTitleOf(entry: ActivityEntry): string {
+	if (entry.move) return entry.move.to === "pq" ? "To PQ" : "From PQ";
+
+	return spends(entry) ? "Sent" : "Received";
+}
+
+function headlineOf(entry: ActivityEntry, assets: AssetNames): string | undefined {
+	if (entry.move && !entry.label) {
+		const moved = assets.primary(entry.move.amounts);
+
+		return moved && assets.amount(moved, false);
+	}
+
+	const primary = assets.primary(entry.changes);
+
+	return primary && assets.amount(primary, true);
+}
+
 function iconOf(entry: ActivityEntry): IconSvgElement {
-	if (entry.label) return ArrowDataTransferHorizontalIcon;
+	if (entry.label || entry.move) return ArrowDataTransferHorizontalIcon;
 
 	return spends(entry) ? ArrowUpRight01Icon : ArrowDownLeft01Icon;
 }

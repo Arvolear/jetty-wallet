@@ -20,7 +20,7 @@ export type Portfolio = {
 	error: string | null;
 	isLoading: boolean;
 	isSyncing: boolean;
-	native: { amount: bigint; decimals: number; symbol: string } | null;
+	native: { amount: bigint; decimals: number; id: string; symbol: string } | null;
 	pqHoldings: Record<string, bigint>;
 	syncedAt: number | null;
 	tokens: PortfolioViewAsset[];
@@ -67,6 +67,7 @@ function toPortfolio(snapshot: PortfolioSnapshot | undefined, isPending: boolean
 			? {
 					amount: parseBaseUnits(nativeAsset.amountSats),
 					decimals: nativeAsset.decimals,
+					id: nativeAsset.rawAssetId,
 					symbol: nativeAsset.symbol,
 				}
 			: null,

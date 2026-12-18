@@ -46,6 +46,13 @@ export const Sent: Story = {
 	},
 };
 
+export const PaidFromPq: Story = {
+	args: { receipt: { ...meta.args.receipt, pq: true } },
+	play: async ({ canvasElement }) => {
+		await expect(within(canvasElement).getByText("PQ")).toBeVisible();
+	},
+};
+
 export const SignedNotSent: Story = {
 	args: {
 		receipt: { ...meta.args.receipt, explorerUrl: undefined, txid: undefined },

@@ -197,6 +197,7 @@ export function SendPage() {
 						chainGroupUis[chain.chainGroupId]?.explorerTxUrl(chain, send.data.txid) ?? undefined,
 					fee: `${sentQuote.feeSats} sats`,
 					network: chain.name,
+					pq: from === "pq",
 					txid: send.data.txid,
 				}}
 				onDone={() => navigate({ to: "/app" })}

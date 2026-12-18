@@ -60,7 +60,7 @@ describe("readPqWallet", () => {
 });
 
 describe("mergeActivity", () => {
-	test("a transaction seen by the descriptor and the PQ script sums the changes and is PQ", () => {
+	test("a transaction seen by the descriptor and the PQ script sums the changes, is PQ, and moves what the PQ address got", () => {
 		const entry = (amountSats: string, timestamp: number | null, txid: string, pq: boolean) => ({
 			changes: [{ amountSats, rawAssetId: ASSET }],
 			feeSats: "50",
@@ -77,7 +77,10 @@ describe("mergeActivity", () => {
 			),
 		).toEqual([
 			entry("300", null, "c", true),
-			entry("-50", 5, "a", true),
+			{
+				...entry("-50", 5, "a", true),
+				move: { amounts: [{ amountSats: "950", rawAssetId: ASSET }], to: "pq" },
+			},
 			entry("200", 1, "b", false),
 		]);
 	});

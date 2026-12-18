@@ -1,9 +1,4 @@
-import {
-	Alert02Icon,
-	ArrowDownLeft01Icon,
-	ArrowUpRight01Icon,
-	Clock01Icon,
-} from "@hugeicons/core-free-icons";
+import { Alert02Icon, Clock01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import {
@@ -26,7 +21,7 @@ import type {
 	PortfolioViewAsset,
 } from "@/core/chains/application/PortfolioView";
 import { activityDay, activityTime, formatAmount } from "@/helpers/formatters";
-import { HideAmountsToggle } from "@/routes/App/components/HideAmountsToggle";
+import { BalanceLabel } from "@/routes/App/components/BalanceLabel";
 import {
 	LIST_AMOUNT,
 	LIST_CARD,
@@ -40,6 +35,7 @@ import { UiCopyCard } from "@/ui/UiCopyButton";
 import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
+import { directionLook } from "./activityDirection";
 import { LiquidBalanceHeadline } from "./LiquidBalanceHeadline";
 import { LiquidTxDetailSheet, UNLISTED_ASSET_NOTE } from "./LiquidTxDetailSheet";
 import { LiquidTxStatusBadge } from "./LiquidTxStatus";
@@ -49,17 +45,19 @@ export function LiquidAssetView({
 	activity,
 	chain,
 	token,
+	withCoinViews = false,
 }: {
 	actions: ReactNode;
 	activity: PortfolioViewActivityFeed;
 	chain: ChainRecord;
 	token: PortfolioViewAsset;
+	withCoinViews?: boolean;
 }) {
 	return (
 		<>
 			<div className="flex flex-col gap-3">
 				<div className="flex flex-col items-center gap-1">
-					<HideAmountsToggle label="Balance" />
+					<BalanceLabel label="Balance" withCoinViews={withCoinViews} />
 					<LiquidBalanceHeadline maxSize={36} native={token} withSymbol={false} />
 				</div>
 				<UiCopyCard
@@ -279,13 +277,13 @@ function LiquidActivityRow({
 	onOpen: () => void;
 	symbol: string;
 }) {
-	const isSent = item.direction === "sent";
+	const { counterpartyLabel, icon, sign } = directionLook(item.direction);
 	const isPending = item.status === "pending";
 
 	return (
 		<button className={LIST_CARD} onClick={onOpen} type="button">
 			<div className={LIST_GLYPH}>
-				<HugeiconsIcon icon={isSent ? ArrowUpRight01Icon : ArrowDownLeft01Icon} size={18} />
+				<HugeiconsIcon icon={icon} size={18} />
 			</div>
 			<div className="flex min-w-0 flex-1 flex-col gap-1">
 				<div className="flex items-center gap-2">
@@ -293,12 +291,13 @@ function LiquidActivityRow({
 					{item.pq ? <PqBadge /> : null}
 				</div>
 				<p className={LIST_SUBTITLE}>
-					{isSent ? "To" : "From"}: {item.counterparty}
+					{counterpartyLabel}
+					{item.counterparty}
 				</p>
 			</div>
 			<div className="flex shrink-0 flex-col items-end gap-1">
 				<p className={cn(LIST_AMOUNT, "text-base leading-[22px]")}>
-					{isSent ? "−" : "+"}
+					{sign}
 					{formatAmount(item.amount, decimals)} {symbol}
 				</p>
 				{isPending ? <LiquidTxStatusBadge status="pending" /> : null}

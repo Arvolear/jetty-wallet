@@ -252,7 +252,8 @@ export const createProcessLiquidConfidentialTransaction = (
 			id: LIQUID_WALLET_RPC_METHODS.PROCESS_CONFIDENTIAL_TRANSACTION,
 			parse: parseRequest,
 			receipt: async ({ choice, context, result, review: reviewed }) => {
-				const { review } = chosenReview(reviewed, chosenTargetBlocks(choice), chosenFrom(choice));
+				const from = chosenFrom(choice);
+				const { review } = chosenReview(reviewed, chosenTargetBlocks(choice), from);
 				const shown = toShownConfirmation(review.confirmation);
 
 				return transactionReceipt(context, await dependencies.resolveAccount(context), {
@@ -261,6 +262,7 @@ export const createProcessLiquidConfidentialTransaction = (
 						asset: effect.asset.value,
 					})),
 					feeSats: shown.feeSats.value,
+					pq: from === "pq",
 					txid: result.broadcast ? result.txid : undefined,
 				});
 			},
@@ -428,7 +430,6 @@ function shownSides({
 	};
 }
 
-/** `statefulLeaves` marks the PQ side, whose inputs say how each signs. */
 function shownSpeeds(
 	speeds: { outcome: ManifestReview | ReviewRefusal; targetBlocks: number }[],
 	statefulLeaves?: number,

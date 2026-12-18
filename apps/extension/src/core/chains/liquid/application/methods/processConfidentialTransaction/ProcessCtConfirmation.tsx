@@ -14,7 +14,7 @@ import {
 import {
 	ConfirmationActions,
 	ConfirmationLayout,
-	signLabel,
+	signLabels,
 } from "@/common/Confirmation/ConfirmationLayout";
 import {
 	AmountRow,
@@ -35,7 +35,6 @@ import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 export const PROCESS_CT_CONFIRMATION_KIND = "liquid.processConfidentialTransaction";
 
 export type ProcessCtSpeed = {
-	/** PQ side only: how each input signs, null for an input the wallet doesn't sign. */
 	pqSigning?: (LiquidPqSigning | null)[];
 	shown: ShownConfirmation;
 	targetBlocks: number;
@@ -230,7 +229,7 @@ export function ProcessCtConfirmation({
 			footer={
 				<ConfirmationActions
 					signer={`Signing with ${titled.account.value}`}
-					confirmLabel={signLabel(data.broadcast, busy)}
+					{...signLabels(data.broadcast)}
 					busy={busy}
 					onReject={onReject}
 					onConfirm={() => onConfirm({ from, targetBlocks })}

@@ -137,6 +137,7 @@ export type ActivityEntry = {
 	changes: { amountSats: string; rawAssetId: string }[];
 	feeSats: string;
 	label?: { action: string; origin: string };
+	move?: { amounts: { amountSats: string; rawAssetId: string }[]; to: "pq" | "regular" };
 	pq: boolean;
 	timestamp: number | null;
 	txid: string;

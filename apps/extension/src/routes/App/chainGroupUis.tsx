@@ -14,7 +14,10 @@ import { LiquidAssetAbout } from "@/core/chains/liquid/presentation/LiquidAssetA
 import { LiquidAssetView } from "@/core/chains/liquid/presentation/LiquidAssetView";
 import { LiquidBalanceHeadline } from "@/core/chains/liquid/presentation/LiquidBalanceHeadline";
 import { liquidExplorerTxUrl } from "@/core/chains/liquid/presentation/liquidExplorerTxUrl";
-import { LiquidTokenRow } from "@/core/chains/liquid/presentation/LiquidTokenRow";
+import {
+	isUnknownLiquidToken,
+	LiquidTokenRow,
+} from "@/core/chains/liquid/presentation/LiquidTokenRow";
 
 type ChainComponent = ComponentType<{
 	chain: ChainRecord;
@@ -27,6 +30,7 @@ type TokenRowComponent = ComponentType<{ token: PortfolioViewAsset }>;
 type AssetViewComponent = ComponentType<{
 	actions: ReactNode;
 	activity: PortfolioViewActivityFeed;
+	withCoinViews?: boolean;
 	chain: ChainRecord;
 	token: PortfolioViewAsset;
 }>;
@@ -47,6 +51,7 @@ export type ChainGroupUi = {
 	createDraft: (name: string) => ChainRecord;
 	explorerTxUrl: (chain: ChainRecord, txid: string) => string | null;
 	isBuiltIn: (chainId: string) => boolean;
+	isUnknownToken: (token: PortfolioViewAsset) => boolean;
 	name: string;
 };
 
@@ -61,6 +66,7 @@ export const chainGroupUis: Record<string, ChainGroupUi> = {
 		createDraft: (name) => createCustomLiquidChainRecord(name),
 		explorerTxUrl: liquidExplorerTxUrl,
 		isBuiltIn: isBuiltInLiquidChainId,
+		isUnknownToken: isUnknownLiquidToken,
 		name: "Liquid",
 	},
 };

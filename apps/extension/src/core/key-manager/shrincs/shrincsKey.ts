@@ -29,7 +29,6 @@ export function deriveShrincsKey(mnemonic: string): ShrincsKey {
 	}
 }
 
-/** Keys the leaf counter. */
 export function shrincsFingerprint(mnemonic: string): string {
 	const root = HDKey.fromMasterSeed(mnemonicToSeedSync(mnemonic));
 
