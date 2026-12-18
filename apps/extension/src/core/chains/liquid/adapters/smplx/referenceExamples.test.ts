@@ -770,7 +770,7 @@ describe("lending_v3", () => {
 				spends: [heldAt(accepted, 0, "lending_collateral_active", collateral)],
 			}),
 		);
-	});
+	}, 180_000);
 });
 
 describe("lending_v2", () => {

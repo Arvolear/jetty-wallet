@@ -25,6 +25,9 @@ const SOURCE = readFileSync(new URL("shrincs.simf", import.meta.url), "utf8").re
 	"witness::MSG",
 );
 const ARGUMENTS = shrincsArguments(hexToBytes(vectors.publicKey));
+const PROGRAM = new smplx.Program(SOURCE, ARGUMENTS);
+// Each spend runs the whole SHRINCS verification, which takes seconds on CI runners.
+const TIMEOUT_MS = 30_000;
 const STATEFUL = vectors.signatures.filter(({ signature }) => signature.startsWith("f5"));
 const STATELESS = vectors.signatures.filter(({ signature }) => signature.startsWith("ff"));
 
@@ -34,53 +37,69 @@ describe("shrincs.simf", () => {
 		(_, { message, signature }) => {
 			expect(() => spend(message, hexToBytes(signature))).not.toThrow();
 		},
+		TIMEOUT_MS,
 	);
 
 	test.each(
 		STATELESS.map((vector) => [vector.optRand === null ? "deterministic" : "hedged", vector]),
-	)("%s stateless signature verifies", (_, { message, signature }) => {
-		expect(() => spend(message, hexToBytes(signature))).not.toThrow();
-	});
+	)(
+		"%s stateless signature verifies",
+		(_, { message, signature }) => {
+			expect(() => spend(message, hexToBytes(signature))).not.toThrow();
+		},
+		TIMEOUT_MS,
+	);
 
-	test("stateful signature with extra padding verifies", () => {
-		const { message, signature } = STATEFUL[0] ?? { message: "", signature: "" };
+	test(
+		"stateful signature with extra padding verifies",
+		() => {
+			const { message, signature } = STATEFUL[0] ?? { message: "", signature: "" };
 
-		expect(() => spend(message, hexToBytes(signature), true)).not.toThrow();
-	});
-
-	test.each([
-		["stateful", STATEFUL[0]],
-		["stateless", STATELESS[0]],
-	])("%s signature over another message fails", (_, vector) => {
-		const other = hexToBytes(vector?.message ?? "");
-
-		other[0] ^= 1;
-
-		expect(() => spend(bytesToHex(other), hexToBytes(vector?.signature ?? ""))).toThrow(
-			"did not execute",
-		);
-	});
+			expect(() => spend(message, hexToBytes(signature), true)).not.toThrow();
+		},
+		TIMEOUT_MS,
+	);
 
 	test.each([
 		["stateful", STATEFUL[0]],
 		["stateless", STATELESS[0]],
-	])("%s signature with a changed last auth path node fails", (_, vector) => {
-		const changed = hexToBytes(vector?.signature ?? "");
+	])(
+		"%s signature over another message fails",
+		(_, vector) => {
+			const other = hexToBytes(vector?.message ?? "");
 
-		changed[changed.length - 1] ^= 1;
+			other[0] ^= 1;
 
-		expect(() => spend(vector?.message ?? "", changed)).toThrow("did not execute");
-	});
+			expect(() => spend(bytesToHex(other), hexToBytes(vector?.signature ?? ""))).toThrow(
+				"did not execute",
+			);
+		},
+		TIMEOUT_MS,
+	);
+
+	test.each([
+		["stateful", STATEFUL[0]],
+		["stateless", STATELESS[0]],
+	])(
+		"%s signature with a changed last auth path node fails",
+		(_, vector) => {
+			const changed = hexToBytes(vector?.signature ?? "");
+
+			changed[changed.length - 1] ^= 1;
+
+			expect(() => spend(vector?.message ?? "", changed)).toThrow("did not execute");
+		},
+		TIMEOUT_MS,
+	);
 });
 
 function spend(message: string, signature: Uint8Array, extraPadding = false) {
-	const program = new smplx.Program(SOURCE, ARGUMENTS);
 	const dt = new smplx.DraftTransaction();
 
 	dt.addProgramInput(
 		"11".repeat(32),
 		0,
-		explicitTxOut(program.scriptPubkey(NETWORK), 100_000n),
+		explicitTxOut(PROGRAM.scriptPubkey(NETWORK), 100_000n),
 		SOURCE,
 		ARGUMENTS,
 	);
