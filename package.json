@@ -8,7 +8,7 @@
 	"type": "module",
 	"scripts": {
 		"dev": "bun --filter=@jetty/extension run dev",
-		"build": "bun run check:wasm:lwk && bun run check:wasm:smplx && bun --filter=@jetty/extension run build",
+		"build": "bun run check:wasm:lwk && bun run check:wasm:smplx && bun run check:wasm:shrincs && bun --filter=@jetty/extension run build",
 		"build:watch": "bun --filter=@jetty/extension run build:watch",
 		"build:wasm:lwk": "scripts/buildLwkWasm.sh",
 		"build:wasm:smplx": "smplx/crates/wasm/build.sh",
@@ -35,7 +35,8 @@
 		"e2e:regtest": "cross-env E2E_REGTEST=1 playwright test -c e2e",
 		"check": "bun run typecheck && bun run typecheck:packages && bun run typecheck:e2e && bun run web:typecheck && bun run lint && bun run format:check && bun run test && bun run test:stories",
 		"check:wasm:lwk": "bun run scripts/checkWasm.ts lwk",
-		"check:wasm:smplx": "bun run scripts/checkWasm.ts smplx"
+		"check:wasm:smplx": "bun run scripts/checkWasm.ts smplx",
+		"check:wasm:shrincs": "bun run scripts/checkWasm.ts shrincs"
 	},
 	"devDependencies": {
 		"@playwright/test": "1.65.1",

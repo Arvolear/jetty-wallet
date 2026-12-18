@@ -22,7 +22,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (with the lwk and smplx submodules)
+      - name: Checkout (with the lwk, smplx and shrincs-cpp submodules)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           submodules: recursive
@@ -39,6 +39,11 @@ jobs:
 
       - name: Build smplx_wasm
         uses: ./.github/actions/build-smplx-wasm
+        with:
+          cache: "false"
+
+      - name: Build shrincs.wasm
+        uses: ./.github/actions/build-shrincs-wasm
         with:
           cache: "false"
 

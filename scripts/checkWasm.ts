@@ -5,9 +5,8 @@ import { fileURLToPath } from "node:url";
 
 type WasmPackage = {
 	built: string;
-	installed: string;
+	installed?: string;
 	buildScript: string;
-	/** Declarations that must exist in the built package, with why they are required. */
 	requiredDeclarations?: { declarationsFile: string; markers: string[]; reason: string };
 };
 
@@ -30,6 +29,10 @@ const packages: Record<string, WasmPackage> = {
 		installed: "apps/extension/node_modules/smplx-wasm/smplx_wasm_bg.wasm",
 		buildScript: "build:wasm:smplx",
 	},
+	shrincs: {
+		built: "packages/shrincs/dist/shrincs.wasm",
+		buildScript: "build:wasm:shrincs",
+	},
 };
 
 const name = process.argv[2] ?? "";
@@ -51,11 +54,11 @@ function digestOf(path: string): string {
 }
 
 const builtDigest = digestOf(wasmPackage.built);
-const installedDigest = digestOf(wasmPackage.installed);
+const rebuild = `bun run ${wasmPackage.buildScript}${wasmPackage.installed ? " && bun install --force" : ""}`;
 
 if (builtDigest === "") {
 	console.error(`No compiled ${name} wasm at ${wasmPackage.built}. Build it with:`);
-	console.error(`  bun run ${wasmPackage.buildScript} && bun install --force`);
+	console.error(`  ${rebuild}`);
 	process.exit(1);
 }
 
@@ -76,10 +79,12 @@ if (required) {
 		);
 		console.error("");
 		console.error("Rebuild it with:");
-		console.error(`  bun run ${wasmPackage.buildScript} && bun install --force`);
+		console.error(`  ${rebuild}`);
 		process.exit(1);
 	}
 }
+
+const installedDigest = wasmPackage.installed ? digestOf(wasmPackage.installed) : builtDigest;
 
 if (builtDigest !== installedDigest) {
 	console.error(`The installed ${name} wasm is not the one that was last compiled.`);
