@@ -2,7 +2,14 @@ export { type ActionRequest, parseActionRequest } from "./request/request";
 
 export type { EsploraEndpoint, ReadChainTip, ReadFeeRate, ReadTxOut } from "./chain/chainRead";
 export { createEsploraFeeRateReader, createEsploraTxOutReader } from "./chain/chainRead";
-export { parseTxOut, txOutAt, type TxOutCommitments } from "./chain/rawTransaction";
+export {
+	type ParsedTransaction,
+	type ParsedTxOut,
+	parseTransaction,
+	parseTxOut,
+	txOutAt,
+	type TxOutCommitments,
+} from "./chain/rawTransaction";
 
 export {
 	type EstimateFee,
@@ -10,6 +17,7 @@ export {
 	type PlannedInput,
 	type ReadAddress,
 	type ReviewDependencies,
+	type ReviewRefusal,
 	type ReviewedProgramInput,
 	type TransactionDraft,
 	type TypedWitness,
@@ -18,7 +26,7 @@ export {
 	reviewManifestAction,
 } from "./review";
 export type { ProgramAbi } from "./programs/program";
-export { type RejectToken, Refusal } from "./refusal";
+export { type RejectToken, Refusal, type Shortfall } from "./refusal";
 
 export {
 	type IntentPart,

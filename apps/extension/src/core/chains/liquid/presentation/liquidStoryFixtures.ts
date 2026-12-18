@@ -1,95 +1,22 @@
-import type { ChainRecord } from "@/core/chains/application/ChainRecord";
 import type {
 	PortfolioViewActivity,
 	PortfolioViewActivityFeed,
-	PortfolioViewAsset,
 } from "@/core/chains/application/PortfolioView";
 import { truncateMiddle } from "@/helpers/formatters";
+import { MOCK_ACTIVITY, MOCK_LBTC_ID } from "@/mocks/world";
+import { toPortfolioViewActivity } from "@/routes/App/pages/Home/pages/Asset/portfolioViewActivity";
 
-import type { LiquidAssetMetadata } from "../domain/LiquidAsset";
-import { LIQUID_TESTNET_CHAIN_ID } from "../domain/LiquidChain";
+export const lbtcActivity: PortfolioViewActivity[] = MOCK_ACTIVITY.filter(({ changes }) =>
+	changes.some(({ rawAssetId }) => rawAssetId === MOCK_LBTC_ID),
+).map((entry) => toPortfolioViewActivity(entry, MOCK_LBTC_ID));
 
-export const mockLiquidChain: ChainRecord = {
-	chainGroupId: "liquid",
-	id: LIQUID_TESTNET_CHAIN_ID,
-	name: "Liquid Testnet",
-	settings: { explorerUrl: "https://blockstream.info/liquidtestnet" },
-};
+const pick = (match: (item: PortfolioViewActivity) => boolean) => lbtcActivity.findLast(match)!;
 
-export const mockLiquidChainNoExplorer: ChainRecord = {
-	chainGroupId: "liquid",
-	id: LIQUID_TESTNET_CHAIN_ID,
-	name: "Liquid Testnet",
-	settings: {},
-};
-
-export const nativeToken: PortfolioViewAsset = {
-	amount: 245_000_000n,
-	decimals: 8,
-	id: "144c654344aa716d6f3abcc1ca90e5641e4e2a7f633bc09fe3baf64585819a49",
-	metadata: { isNative: true, issuerDomain: null, verified: true } satisfies LiquidAssetMetadata,
-	name: "Liquid Bitcoin",
-	symbol: "L-BTC",
-};
-
-export const issuedVerifiedToken: PortfolioViewAsset = {
-	amount: 42_210_000_000n,
-	decimals: 8,
-	id: "ce091c998b83c78bb71a632313ba3760f1763d9cfcffae02258ffa9865a37bd2",
-	metadata: {
-		isNative: false,
-		issuerDomain: "tether.to",
-		verified: true,
-	} satisfies LiquidAssetMetadata,
-	name: "Tether USD",
-	symbol: "USDt",
-};
-
-export const issuedUnverifiedToken: PortfolioViewAsset = {
-	amount: 1_500_000n,
-	decimals: 0,
-	id: "9a8b7c6d5e4fa1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f607183f2c",
-	metadata: { isNative: false, issuerDomain: null, verified: false } satisfies LiquidAssetMetadata,
-	name: "Unknown asset",
-	symbol: "9a8b…3f2c",
-};
-
-const SENT_TXID = "d7dac82bea7d3738ba3b3b4d2eeab89dbcc0ad1d6f2a90d3f79f18721a108479";
-const RECEIVED_TXID = "a94059e6e943633c1353e9dc247a6f6fb91e393dfdf21e5ba6185a87fc82f8c1";
-const PENDING_TXID = "bdc8f312bbbc5555698bc1b8bb4d636f457b355536ed3c51c1c5002389d26d48";
-
-export const confirmedSent: PortfolioViewActivity = {
-	amount: 12_500_000n,
-	counterparty: truncateMiddle(SENT_TXID),
-	date: "May 3, 2026",
-	direction: "sent",
-	fee: 258n,
-	id: SENT_TXID,
-	status: "confirmed",
-	timestamp: new Date("2026-05-03T00:00:00Z").getTime(),
-};
-
-export const confirmedReceived: PortfolioViewActivity = {
-	amount: 8_000_000n,
-	counterparty: truncateMiddle(RECEIVED_TXID),
-	date: "Apr 28, 2026",
-	direction: "received",
-	fee: 191n,
-	id: RECEIVED_TXID,
-	status: "confirmed",
-	timestamp: new Date("2026-04-28T00:00:00Z").getTime(),
-};
-
-export const pendingSent: PortfolioViewActivity = {
-	amount: 5_000_000n,
-	counterparty: truncateMiddle(PENDING_TXID),
-	date: "Pending",
-	direction: "sent",
-	fee: null,
-	id: PENDING_TXID,
-	status: "pending",
-	timestamp: null,
-};
+export const pendingSent = pick(({ pq, status }) => pq && status === "pending");
+export const confirmedSent = pick(
+	({ direction, status }) => direction === "sent" && status === "confirmed",
+);
+export const confirmedReceived = pick(({ direction }) => direction === "received");
 
 function hexId(seed: number): string {
 	let out = "";
@@ -126,6 +53,7 @@ export function makeLongItems(count: number, start = 0): PortfolioViewActivity[]
 			direction: isSent ? "sent" : "received",
 			fee: isSent ? 258n : 191n,
 			id,
+			pq: false,
 			status: "confirmed",
 			timestamp: LONG_LIST_BASE_MS - index * 86_400_000,
 		};

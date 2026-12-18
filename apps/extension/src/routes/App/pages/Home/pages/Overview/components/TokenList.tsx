@@ -1,6 +1,6 @@
 import { Coins01Icon } from "@hugeicons/core-free-icons";
 import { Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { EmptyState } from "@/common/EmptyState";
 import { usePendingTransfers } from "@/core/accounts/application/pending-transfers/usePendingTransfers";
@@ -11,7 +11,12 @@ import { LIST_CARD, SECTION_LABEL } from "@/theme/surfaces";
 
 export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 	const { accountGroup, chain } = useHome();
-	const TokenRow = chainGroupUis[chain.chainGroupId]?.TokenRow;
+	const groupUi = chainGroupUis[chain.chainGroupId];
+	const TokenRow = groupUi?.TokenRow;
+	const [showUnknown, setShowUnknown] = useState(false);
+	const known = tokens.filter((token) => !groupUi?.isUnknownToken(token));
+	const unknownCount = tokens.length - known.length;
+	const shown = showUnknown ? tokens : known;
 
 	const pending = usePendingTransfers(accountGroup.id, chain.id);
 	const pendingAssetIds = useMemo(
@@ -30,7 +35,7 @@ export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 				/>
 			) : (
 				<div className="flex flex-col gap-1">
-					{tokens.map((token) => (
+					{shown.map((token) => (
 						<Link
 							key={token.id}
 							to="/app/asset/$assetId"
@@ -50,6 +55,15 @@ export function TokenList({ tokens }: { tokens: PortfolioViewAsset[] }) {
 							<TokenRow token={token} />
 						</Link>
 					))}
+					{unknownCount > 0 ? (
+						<button
+							type="button"
+							className="self-center px-3 py-2 text-[13px] opacity-50 transition-opacity hover:opacity-100"
+							onClick={() => setShowUnknown((current) => !current)}
+						>
+							{showUnknown ? "Hide unknown assets" : `Show unknown assets (${unknownCount})`}
+						</button>
+					) : null}
 				</div>
 			)}
 		</div>

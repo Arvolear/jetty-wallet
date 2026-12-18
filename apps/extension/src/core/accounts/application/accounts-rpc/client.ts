@@ -11,6 +11,7 @@ import type {
 	HeldTransaction,
 	ImportAccountInput,
 	PortfolioSnapshot,
+	PqAddress,
 	ReceiveAddress,
 	RecoveryPhrase,
 	RemoveAccountInput,
@@ -37,6 +38,10 @@ function rename(input: RenameAccountInput): Promise<AccountsState> {
 
 function revealRecoveryPhrase(input: RevealRecoveryPhraseInput): Promise<RecoveryPhrase> {
 	return requestBackground<RecoveryPhrase>(accountsRpc.methods.revealRecoveryPhrase, input);
+}
+
+function revealPqAddress(): Promise<PqAddress> {
+	return requestBackground<PqAddress>(accountsRpc.methods.revealPqAddress);
 }
 
 function getReceiveAddress(): Promise<ReceiveAddress> {
@@ -106,6 +111,7 @@ export const accountsClient = {
 	removeAccount,
 	removeWallet,
 	rename,
+	revealPqAddress,
 	revealRecoveryPhrase,
 	sendTransfer,
 	setSelected,

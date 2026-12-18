@@ -17,7 +17,6 @@ import { configureVaultMock, resetVaultMock, type VaultMockConfig } from "./mock
 document.documentElement.classList.add("dark");
 document.documentElement.style.colorScheme = "dark";
 
-// Stub routes so <Link> and <Navigate> resolve in isolation.
 const KNOWN_PATHS = [
 	"/app",
 	"/app/settings",
@@ -90,7 +89,6 @@ function hasAppGlow(title: string) {
 	return /^(Wallet|Settings)\//.test(title) && title !== "Wallet/Home with bottom bar";
 }
 
-// Reproduces the real browser-extension popup viewport (375 x 600).
 const withPopupFrame: Decorator = (Story, { title }) => (
 	<div className="bg-background text-foreground relative isolate flex h-[600px] w-[375px] flex-col overflow-clip rounded-xl border shadow-xl">
 		{hasAppGlow(title) && <AppGlow />}

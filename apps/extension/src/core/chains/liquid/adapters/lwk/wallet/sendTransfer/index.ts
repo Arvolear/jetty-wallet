@@ -1,5 +1,6 @@
-import type { Pset } from "lwk_wasm";
+import type { ExternalUtxo, Pset } from "lwk_wasm";
 
+import { logger } from "@/core/logger";
 import {
 	WALLET_RPC_ERROR_REASONS,
 	WalletRpcInvalidParamsError,
@@ -21,6 +22,7 @@ import type {
 } from "../../../../domain/LiquidRpc";
 import { toLiquidAssetId } from "../../../../domain/validation";
 import { loadLwkWasm, type LwkWasmModule } from "../../loadLwkWasm";
+import { explicitWalletBalance, explicitWalletCoins } from "../explicitWalletCoins";
 import { getLwkImplementation } from "../getLwkImplementation";
 import { readWalletBalanceForAsset } from "../readWalletData";
 import { sentTransactions, TransactionRefusedError } from "../sentTransactions";
@@ -138,9 +140,12 @@ export async function estimateMaxSend(
 	const implementation = getLwkImplementation(account);
 
 	if (rawAssetId !== account.rawPolicyAssetId) {
+		const { wollet } = implementation;
+		const confidential = BigInt(readWalletBalanceForAsset(wollet, account.chainId, rawAssetId));
+
 		return {
 			feeSats: "0",
-			maxAmount: readWalletBalanceForAsset(implementation.wollet, account.chainId, rawAssetId),
+			maxAmount: (confidential + explicitWalletBalance(wollet, rawAssetId)).toString(),
 		};
 	}
 
@@ -162,58 +167,110 @@ function buildTransfer(
 	rawAssetId: string,
 	feeRateSatsPerKvb: number | undefined,
 ): Pset {
-	const implementation = getLwkImplementation(account);
+	const { wollet } = getLwkImplementation(account);
+	const explicit = (...assets: string[]) => explicitWalletCoins(lwk, wollet, new Set(assets));
+	const assemble = (external: ExternalUtxo[]) =>
+		assembleTransfer(lwk, account, params, rawAssetId, feeRateSatsPerKvb, external);
 
 	try {
-		const recipientAddress = new lwk.Address(params.recipientAddress);
-		validateRecipientNetwork(account, recipientAddress);
-		const amount = BigInt(params.amount);
-		let builder = new lwk.TxBuilder(implementation.network);
-
-		if (feeRateSatsPerKvb !== undefined) {
-			builder = builder.feeRate(feeRateSatsPerKvb);
-		}
-
-		if (isSendAll(account, params, rawAssetId)) {
-			const draining = builder.drainLbtcWallet();
-
-			builder = recipientAddress.isBlinded()
-				? draining.drainLbtcTo(recipientAddress)
-				: draining.drainLbtcToExplicit(recipientAddress);
-		} else if (!recipientAddress.isBlinded()) {
-			builder = builder.addExplicitRecipient(
-				recipientAddress,
-				amount,
-				lwk.AssetId.fromString(rawAssetId),
-			);
-		} else if (rawAssetId === account.rawPolicyAssetId) {
-			builder = builder.addLbtcRecipient(recipientAddress, amount);
-		} else {
-			builder = builder.addRecipient(recipientAddress, amount, lwk.AssetId.fromString(rawAssetId));
-		}
-
-		return builder.finish(implementation.wollet);
+		return isSendAll(account, params, rawAssetId)
+			? assemble(explicit(account.rawPolicyAssetId))
+			: assembleWithExplicitFallback(assemble, () =>
+					explicit(rawAssetId, account.rawPolicyAssetId),
+				);
 	} catch (error) {
 		if (error instanceof WalletRpcInvalidParamsError) {
 			throw error;
 		}
 
-		const failure = String(error).includes("InsufficientFunds")
-			? new WalletRpcInvalidParamsError(
-					"Not enough funds to cover the amount and the network fee.",
-					undefined,
-					WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
-				)
-			: new WalletRpcResourceUnavailableError(
-					"Could not build the transfer.",
-					undefined,
-					WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED,
-				);
+		if (isInsufficientFunds(error)) {
+			throw new WalletRpcInvalidParamsError(
+				"Not enough funds to cover the amount and the network fee.",
+				undefined,
+				WALLET_RPC_ERROR_REASONS.INVALID_TRANSFER_REQUEST,
+			);
+		}
+
+		logger.warn("[liquid] Could not build the transfer", { error: String(error) });
+
+		const failure = new WalletRpcResourceUnavailableError(
+			"Could not build the transfer.",
+			undefined,
+			WALLET_RPC_ERROR_REASONS.WALLET_TRANSFER_FAILED,
+		);
 
 		failure.cause = error;
 
 		throw failure;
 	}
+}
+
+function assembleTransfer(
+	lwk: LwkWasmModule,
+	account: LiquidWalletAccount,
+	params: ParsedLiquidSendTransferParams,
+	rawAssetId: string,
+	feeRateSatsPerKvb: number | undefined,
+	external: ExternalUtxo[],
+): Pset {
+	const implementation = getLwkImplementation(account);
+	const recipientAddress = new lwk.Address(params.recipientAddress);
+	validateRecipientNetwork(account, recipientAddress);
+	const amount = BigInt(params.amount);
+	let builder = new lwk.TxBuilder(implementation.network);
+
+	if (feeRateSatsPerKvb !== undefined) {
+		builder = builder.feeRate(feeRateSatsPerKvb);
+	}
+
+	if (external.length > 0) {
+		builder = builder.addExternalUtxos(external);
+	}
+
+	if (isSendAll(account, params, rawAssetId)) {
+		const draining = builder.drainLbtcWallet();
+
+		builder = recipientAddress.isBlinded()
+			? draining.drainLbtcTo(recipientAddress)
+			: draining.drainLbtcToExplicit(recipientAddress);
+	} else if (!recipientAddress.isBlinded()) {
+		builder = builder.addExplicitRecipient(
+			recipientAddress,
+			amount,
+			lwk.AssetId.fromString(rawAssetId),
+		);
+	} else if (rawAssetId === account.rawPolicyAssetId) {
+		builder = builder.addLbtcRecipient(recipientAddress, amount);
+	} else {
+		builder = builder.addRecipient(recipientAddress, amount, lwk.AssetId.fromString(rawAssetId));
+	}
+
+	return builder.finish(implementation.wollet);
+}
+
+// Explicit coins join only when the confidential ones can't build the send.
+function assembleWithExplicitFallback(
+	assemble: (external: ExternalUtxo[]) => Pset,
+	explicit: () => ExternalUtxo[],
+): Pset {
+	try {
+		return assemble([]);
+	} catch (error) {
+		const external = explicit();
+
+		if (external.length === 0) throw error;
+
+		try {
+			return assemble(external);
+		} catch {
+			throw error;
+		}
+	}
+}
+
+// LWK's errors carry no finer code than "Wollet", so only the wording tells this one apart.
+function isInsufficientFunds(error: unknown): boolean {
+	return String(error).includes("Insufficient funds");
 }
 
 function feeOf(pset: Pset): bigint {
@@ -231,7 +288,7 @@ function isSendAll(
 	return params.sendAll === true && rawAssetId === account.rawPolicyAssetId;
 }
 
-function validateRecipientNetwork(
+export function validateRecipientNetwork(
 	account: LiquidWalletAccount,
 	recipientAddress: { isMainnet: () => boolean; toString: () => string },
 ): void {

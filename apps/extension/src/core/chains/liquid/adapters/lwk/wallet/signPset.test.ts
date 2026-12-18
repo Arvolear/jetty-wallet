@@ -32,7 +32,6 @@ async function exerciseSigning() {
 	mock.module("../../../application/transactionLabels", () => ({
 		transactionLabels: { record: async () => {} },
 	}));
-	// Module-loading boundary: install the isolated WASM loader before importing consumers.
 	const { blindAndInspectPset, signPset } = await import("./signPset");
 	const root = new URL("../../../../../../../../../", import.meta.url);
 	const fixtureDirectory = new URL("lwk/lwk_wasm/test_data/update_with_mnemonic/", root);
@@ -407,7 +406,7 @@ function holding(
 	outpoint: Lwk.OutPoint,
 	txOut: Lwk.TxOut,
 	secrets: Lwk.TxOutSecrets,
-	spendable = true,
+	height: number | null = 1,
 ): LiquidUtxoSnapshot {
 	const confidential = txOut.isPartiallyBlinded();
 	return {
@@ -422,9 +421,10 @@ function holding(
 				}
 			: undefined,
 		confidential,
+		height,
+		lock: "descriptor",
 		rawAssetId: secrets.asset().toString(),
 		scriptPubKey: script.toString(),
-		spendable,
 		txid: outpoint.txid().toString(),
 		txOut: hexOf(txOut),
 		vout: outpoint.vout(),
@@ -451,16 +451,11 @@ function holdFixtureInputs(pset: Lwk.Pset) {
 	});
 }
 
-function explicitFunding(spendable = true) {
+function explicitFunding(height: number | null = 1) {
 	const previous = fixture(11_000n, undefined, false).extractTx();
 	const outpoint = lwk.OutPoint.fromParts(previous.txid(), 2);
 	coins = [
-		holding(
-			outpoint,
-			previous.outputs[2]!,
-			lwk.TxOutSecrets.fromExplicit(asset, 10_000n),
-			spendable,
-		),
+		holding(outpoint, previous.outputs[2]!, lwk.TxOutSecrets.fromExplicit(asset, 10_000n), height),
 	];
 	return fixture(10_000n, previous.outputs[2], true, true, outpoint);
 }
@@ -715,11 +710,10 @@ describe("mixed-input PSET signing", () => {
 		expect(result.extractTx().outputs[2].unblind(blindingKey).value()).toBe(9_000n);
 	});
 
-	test("does not hydrate an unconfirmed explicit wallet output", async () => {
-		await expect(sign(explicitFunding(false))).rejects.toThrow(
-			"Every input needs its witness UTXO before blinding.",
-		);
-		expect(signedSource).toBe("");
+	test("hydrates an unconfirmed explicit wallet input", async () => {
+		const result = new lwk.Pset((await sign(explicitFunding(null))).pset);
+
+		expect(result.inputs()[2].previousScriptPubkey()?.toString()).toBe(script.toString());
 	});
 
 	test("rejects missing witness UTXOs for unknown inputs", async () => {

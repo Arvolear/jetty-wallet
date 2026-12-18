@@ -5,9 +5,10 @@ import type {
 	LiquidAssetBalance,
 	LiquidUtxoSnapshot,
 } from "../../../application/backends/LiquidWalletBackend";
-import type { SyncWorkerRequest, SyncWorkerResponse } from "./protocol";
+import type { ShrincsSignInput } from "../../shrincs/signShrincs";
+import type { ScanRequest, SyncWorkerRequest, SyncWorkerResponse } from "./protocol";
 
-export type ScanInput = { chain: SyncWorkerRequest["chain"]; descriptor: string };
+export type ScanInput = Pick<ScanRequest, "chain" | "descriptor" | "pq">;
 export type ScanResult = { updateBytes: Uint8Array | null };
 export type ScanAndReadResult = {
 	assets: LiquidAssetBalance[];
@@ -31,6 +32,7 @@ export type SyncWorkerClient = {
 	readActivity: (input: ReadActivityInput) => Promise<ActivityPageResult>;
 	scan: (input: ScanInput) => Promise<ScanResult>;
 	scanAndRead: (input: ScanInput) => Promise<ScanAndReadResult>;
+	signShrincs: (input: ShrincsSignInput) => Promise<string>;
 };
 
 export function createWorkerScanClient(): SyncWorkerClient {
@@ -103,6 +105,13 @@ export function createWorkerScanClient(): SyncWorkerClient {
 			if (response.op !== "scanAndRead") throw new Error("Unexpected sync worker response.");
 
 			return { assets: response.assets, utxos: response.utxos };
+		},
+		async signShrincs(input) {
+			const response = await request({ op: "signShrincs", ...input });
+
+			if (response.op !== "signShrincs") throw new Error("Unexpected sync worker response.");
+
+			return response.signatureHex;
 		},
 	};
 }

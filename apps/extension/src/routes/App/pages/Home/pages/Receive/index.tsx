@@ -2,11 +2,13 @@ import { UiPageSpinner } from "@/ui/UiSpinner";
 
 import { useHome } from "../../HomeContext";
 import { ReceiveView } from "./components/ReceiveView";
-import { useReceiveAddress } from "./useReceiveAddress";
+import { usePqAddress, useReceiveAddress } from "./useReceiveAddress";
 
 export function ReceivePage() {
 	const { accountGroup, chain } = useHome();
-	const query = useReceiveAddress({ accountGroupId: accountGroup.id, chainId: chain.id });
+	const keys = { accountGroupId: accountGroup.id, chainId: chain.id };
+	const query = useReceiveAddress(keys);
+	const { pq, reveal } = usePqAddress(keys, query.data?.pqRiskAccepted ?? false);
 
 	if (query.isPending) {
 		return <UiPageSpinner />;
@@ -29,6 +31,8 @@ export function ReceivePage() {
 			accountName={accountGroup.name}
 			chainName={chain.name}
 			explicit={query.data.explicit}
+			onRevealPq={reveal}
+			pq={pq}
 		/>
 	);
 }

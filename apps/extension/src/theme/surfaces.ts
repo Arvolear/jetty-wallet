@@ -18,7 +18,7 @@ export const SEGMENTED_TRACK = "border-jetty-line bg-jetty-ink gap-1 rounded-ful
 
 export const SEGMENTED_LIST = `${SEGMENTED_TRACK} w-full group-data-horizontal/tabs:h-[50px]`;
 export const SEGMENTED_TAB =
-	"text-jetty-paper/50 hover:text-jetty-paper data-active:text-jetty-paper data-active:bg-card h-full text-base data-active:shadow-none";
+	"text-jetty-paper/50 hover:text-jetty-paper data-active:text-jetty-paper data-active:bg-card h-full text-sm data-active:shadow-none";
 
 export const TEXT_TABS_LIST = "gap-3 p-0 group-data-horizontal/tabs:h-auto";
 export const TEXT_TAB =

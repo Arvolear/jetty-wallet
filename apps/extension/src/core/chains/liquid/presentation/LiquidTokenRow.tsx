@@ -25,3 +25,9 @@ export function LiquidTokenRow({ token }: { token: PortfolioViewAsset }) {
 		</>
 	);
 }
+
+export function isUnknownLiquidToken(token: PortfolioViewAsset): boolean {
+	const { isNative, verified } = token.metadata as LiquidAssetMetadata;
+
+	return !isNative && !verified;
+}

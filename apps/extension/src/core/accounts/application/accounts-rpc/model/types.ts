@@ -49,11 +49,17 @@ export type HeldTransaction = {
 	txid: string;
 };
 
+/** Which coins a spend uses: the descriptor wallet's, or the PQ address's. */
+export type CoinLock = "descriptor" | "pq";
+
 export type ReceiveAddress = {
 	address: string;
 	index: number;
 	explicit: string;
+	pqRiskAccepted: boolean;
 };
+
+export type PqAddress = { address: string };
 
 export type TransferFee = {
 	feeRateSatsPerKvb: number;
@@ -62,18 +68,21 @@ export type TransferFee = {
 
 export type TransferQuote = TransferFee & {
 	amount: string;
+	pqSigning?: ("stateful" | "stateless")[];
 	targetBlocks: number;
 };
 
 export type SendTransferInput = {
 	amount: string;
 	fee?: TransferFee;
+	from?: CoinLock;
 	rawAssetId?: string;
 	recipientAddress: string;
 	sendAll?: boolean;
 };
 
 export type EstimateMaxSendInput = {
+	from?: CoinLock;
 	rawAssetId?: string;
 	recipientAddress: string;
 };
@@ -109,9 +118,10 @@ export type PortfolioUtxo = {
 	address: string;
 	amountSats: string;
 	confidential: boolean;
+	height: number | null;
+	lock: CoinLock;
 	rawAssetId: string;
 	scriptPubKey: string;
-	spendable: boolean;
 	txid: string;
 	txOut: string;
 	vout: number;
@@ -127,6 +137,8 @@ export type ActivityEntry = {
 	changes: { amountSats: string; rawAssetId: string }[];
 	feeSats: string;
 	label?: { action: string; origin: string };
+	move?: { amounts: { amountSats: string; rawAssetId: string }[]; to: "pq" | "regular" };
+	pq: boolean;
 	timestamp: number | null;
 	txid: string;
 };

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MOCK_NATIVE } from "@/mocks/world";
 import { MockHomeProvider } from "@/routes/App/pages/Home/HomeContext/mock";
 
 import { BalanceSummary } from "./BalanceSummary";
@@ -17,7 +18,7 @@ const meta = {
 	args: {
 		error: null,
 		isSyncing: false,
-		native: { amount: 245_000_000n, decimals: 8, symbol: "L-BTC" },
+		native: MOCK_NATIVE,
 	},
 } satisfies Meta<typeof BalanceSummary>;
 

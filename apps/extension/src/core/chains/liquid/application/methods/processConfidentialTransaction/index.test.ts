@@ -15,7 +15,10 @@ import {
 	type LiquidProcessCtDependencies,
 	type LiquidProcessCtResult,
 } from "./index";
-import { PROCESS_CT_CONFIRMATION_KIND } from "./ProcessCtConfirmation";
+import {
+	PROCESS_CT_CONFIRMATION_KIND,
+	type ProcessCtConfirmationData,
+} from "./ProcessCtConfirmation";
 
 const SOURCE_PATH = "./p2pk.simf";
 const SOURCE = readFileSync(
@@ -29,7 +32,7 @@ const PUBKEY = "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798
 const POLICY_ASSET = "144c654344aa716d6f3abcc1ca90e5641e4e2a7f633bc09fe3baf64585819a49";
 const PROGRAM_SCRIPT = `5120${"11".repeat(32)}`;
 const WALLET_SCRIPT = `0014${"33".repeat(20)}`;
-const SIGNER_SCRIPT = `0014${"77".repeat(20)}`;
+const SMPLX_WALLET_SCRIPT = `0014${"77".repeat(20)}`;
 const BLINDING_KEY = `02${"88".repeat(32)}`;
 const FUNDING_TXID = "c".repeat(64);
 const PROGRAM_TXID = "e".repeat(64);
@@ -68,7 +71,7 @@ function transaction(inputs: string[], outputs: string[]): string {
 
 const SIGNED_HEX = transaction(
 	[txIn(FUNDING_TXID, 0)],
-	[txOut(PROGRAM_SCRIPT, 1000n), txOut(SIGNER_SCRIPT, 998_656n), txOut("", FEE_SATS)],
+	[txOut(PROGRAM_SCRIPT, 1000n), txOut(SMPLX_WALLET_SCRIPT, 998_656n), txOut("", FEE_SATS)],
 );
 
 const explicitUtxo = {
@@ -151,9 +154,9 @@ function smplxSubstitute(log: Journal) {
 		}
 	}
 
-	class TransactionBuilder {
+	class DraftTransaction {
 		constructor() {
-			log.taken.push("builder");
+			log.taken.push("draft transaction");
 		}
 		addProgramInput(
 			txid: string,
@@ -178,27 +181,28 @@ function smplxSubstitute(log: Journal) {
 
 			return { free() {} };
 		}
+		setExternalWitness() {}
 		setLocktimeHeight() {}
 		setInputSequence() {}
 		setUnusedWitnesses() {}
 		free() {
-			log.freed.push("builder");
+			log.freed.push("draft transaction");
 		}
 	}
 
-	class Signer {
+	class Wallet {
 		constructor(
 			readonly mnemonic: string,
 			readonly network: string,
 		) {
-			log.taken.push("signer");
-			log.steps.push(`signer:${network}`);
+			log.taken.push("wallet");
+			log.steps.push(`wallet:${network}`);
 		}
 		blindingPublicKey() {
 			return BLINDING_KEY;
 		}
 		scriptPubKeyHex() {
-			return SIGNER_SCRIPT;
+			return SMPLX_WALLET_SCRIPT;
 		}
 		static estimateStrictFee() {
 			return FEE_SATS;
@@ -216,14 +220,14 @@ function smplxSubstitute(log: Journal) {
 			};
 		}
 		free() {
-			log.freed.push("signer");
+			log.freed.push("wallet");
 		}
 	}
 
 	return {
 		Program,
-		TransactionBuilder,
-		Signer,
+		DraftTransaction,
+		Wallet,
 	};
 }
 
@@ -292,9 +296,12 @@ function dependencies(
 			return SENT_TXID;
 		},
 		rememberTransaction: async () => {},
-		contractTools: smplxContractTools((async () =>
-			smplxSubstitute(log)) as unknown as typeof loadSmplxWasm),
+		contractTools: smplxContractTools((async () => ({
+			elements: smplxSubstitute(log),
+		})) as unknown as typeof loadSmplxWasm),
 		readFeeRate: () => async () => 1000,
+		readPqWallet: async () => undefined,
+		withPqSigner: async (_context, _account, _mnemonic, use) => use(async () => new Uint8Array()),
 		readTxOut: () => async () => ({
 			amountSats: "50000",
 			rawAssetId: POLICY_ASSET,
@@ -376,7 +383,13 @@ async function run(
 async function failing(
 	request: unknown,
 	options: Parameters<typeof run>[1] = {},
-): Promise<{ data: unknown; log: Journal; message: string }> {
+): Promise<{
+	data: unknown;
+	log: Journal;
+	message: string;
+	notice?: unknown;
+	walletMessage?: string;
+}> {
 	const log = journal();
 	const method = createProcessLiquidConfidentialTransaction(
 		dependencies(log, options.dependencies),
@@ -385,9 +398,20 @@ async function failing(
 	try {
 		await method(request, context(log, options.context));
 	} catch (error) {
-		const thrown = error as { data?: unknown; message: string };
+		const thrown = error as {
+			data?: unknown;
+			message: string;
+			notice?: unknown;
+			walletMessage?: string;
+		};
 
-		return { data: thrown.data, log, message: thrown.message };
+		return {
+			data: thrown.data,
+			log,
+			message: thrown.message,
+			notice: thrown.notice,
+			walletMessage: thrown.walletMessage,
+		};
 	}
 
 	throw new Error("The method was expected to refuse and did not.");
@@ -419,7 +443,7 @@ describe("the order a contract action happens in", () => {
 	test("reviews before it asks, and signs only after agreement", async () => {
 		const { log } = await run(payRequest());
 
-		expect(log.steps.filter((step) => step !== "signer:liquid-testnet")).toEqual([
+		expect(log.steps.filter((step) => step !== "wallet:liquid-testnet")).toEqual([
 			"sync",
 			"confirm",
 			"mnemonic",
@@ -443,19 +467,19 @@ describe("the order a contract action happens in", () => {
 			method(payRequest(), context(log, { confirm: async () => ({ approved: false }) })),
 		).rejects.toThrow();
 		expect(log.steps).not.toContain("mnemonic");
-		expect(log.taken).not.toContain("signer");
+		expect(log.taken).not.toContain("wallet");
 	});
 
 	describe("the fee speed", () => {
 		const signedRate = async (result?: unknown) => {
 			const log = journal();
 			const module = smplxSubstitute(log);
-			const finalize = module.Signer.prototype.finalizeStrictFee;
+			const finalize = module.Wallet.prototype.finalizeStrictFee;
 			const rates: number[] = [];
 			const shown: unknown[] = [];
 
-			module.Signer.prototype.finalizeStrictFee = function (
-				this: InstanceType<typeof module.Signer>,
+			module.Wallet.prototype.finalizeStrictFee = function (
+				this: InstanceType<typeof module.Wallet>,
 				...args: unknown[]
 			) {
 				rates.push(args[1] as number);
@@ -465,9 +489,9 @@ describe("the order a contract action happens in", () => {
 
 			const method = createProcessLiquidConfidentialTransaction(
 				dependencies(log, {
-					contractTools: smplxContractTools(
-						(async () => module) as unknown as typeof loadSmplxWasm,
-					),
+					contractTools: smplxContractTools((async () => ({
+						elements: module,
+					})) as unknown as typeof loadSmplxWasm),
 					readFeeRate: () => rateFor,
 				}),
 			);
@@ -484,7 +508,10 @@ describe("the order a contract action happens in", () => {
 				}),
 			);
 
-			return { rates, shown: shown[0] as { speeds: { targetBlocks: number }[] } };
+			return {
+				rates,
+				shown: { speeds: (shown[0] as { regular: { targetBlocks: number }[] }).regular },
+			};
 		};
 
 		test("offers a model for every speed", async () => {
@@ -641,48 +668,230 @@ describe("what it refuses, and how", () => {
 	});
 });
 
+const PQ_SCRIPT = `5120${"77".repeat(32)}`;
+const PQ_TXID = "77".repeat(32);
+
+const pqWallet = (amountSats: string) => async () => ({
+	address: "tex1p_pq",
+	coins: [
+		{
+			address: "tex1p_pq",
+			amountSats,
+			confidential: false,
+			height: 1,
+			lock: "pq" as const,
+			rawAssetId: POLICY_ASSET,
+			scriptPubKey: PQ_SCRIPT,
+			txid: PQ_TXID,
+			txOut: "00",
+			vout: 0,
+		},
+	],
+	publicKey: "88".repeat(48),
+	scriptPubKey: PQ_SCRIPT,
+	statefulLeaves: 0,
+});
+
+describe("the PQ side", () => {
+	test("reviews the action paid from the PQ coins once the PQ address is revealed", async () => {
+		const log = journal();
+		const method = createProcessLiquidConfidentialTransaction(
+			dependencies(log, {
+				contractTools: smplxContractTools(
+					(async () => ({ elements: smplxSubstitute(log) })) as unknown as typeof loadSmplxWasm,
+					"shrincs",
+				),
+				readPqWallet: pqWallet("10000000"),
+			}),
+		);
+
+		await method(payRequest(), context(log));
+
+		expect(log.programInputs).toContainEqual(
+			expect.objectContaining({ source: "shrincs", txid: PQ_TXID }),
+		);
+	});
+
+	test("shows the confirmation when only the PQ side builds the action", async () => {
+		const log = journal();
+		const shown: unknown[] = [];
+		const method = createProcessLiquidConfidentialTransaction(
+			dependencies(log, {
+				contractTools: smplxContractTools(
+					(async () => ({ elements: smplxSubstitute(log) })) as unknown as typeof loadSmplxWasm,
+					"shrincs",
+				),
+				readPqWallet: pqWallet("100000000"),
+			}),
+		);
+
+		await method(
+			{ ...payRequest(), params: { amount_sat: 5_000_000, pubkey: PUBKEY } },
+			context(log, {
+				confirm: async (request) => {
+					shown.push((await request).data);
+
+					return { approved: false };
+				},
+			}),
+		).catch(() => {});
+
+		const { pq } = shown[0] as ProcessCtConfirmationData;
+
+		expect(pq?.[0]?.pqSigning).toContain("stateless");
+		expect(shown[0]).not.toHaveProperty("regular");
+	});
+
+	test("notes an unreadable PQ address on the confirmation, and keeps the regular side", async () => {
+		const log = journal();
+		const shown: unknown[] = [];
+		const method = createProcessLiquidConfidentialTransaction(
+			dependencies(log, {
+				readPqWallet: async () => {
+					throw new Error("The Liquid backend answered 503");
+				},
+			}),
+		);
+
+		await method(
+			payRequest(),
+			context(log, {
+				confirm: async (request) => {
+					shown.push((await request).data);
+
+					return { approved: false };
+				},
+			}),
+		).catch(() => {});
+
+		expect(shown[0]).toMatchObject({ pqUnread: true, regular: expect.any(Array) });
+		expect(shown[0]).not.toHaveProperty("pq");
+	});
+
+	test("signs from the PQ side when the confirmation picks PQ, and holds the coins as PQ", async () => {
+		const log = journal();
+		const signedWith: unknown[] = [];
+		const heldFrom: string[] = [];
+		const tools = smplxContractTools(
+			(async () => ({ elements: smplxSubstitute(log) })) as unknown as typeof loadSmplxWasm,
+			"shrincs",
+		);
+		const method = createProcessLiquidConfidentialTransaction(
+			dependencies(log, {
+				rememberTransaction: async (_account, _hex, _signed, from) => {
+					heldFrom.push(from);
+				},
+				contractTools: async (network) => ({
+					...(await tools(network)),
+					signPq: async (_mnemonic, review, _path, signingWallet) => {
+						signedWith.push(signingWallet);
+
+						return { feeSats: review.estimatedFeeSats, hex: "00", txid: SIGNED_TXID };
+					},
+				}),
+				readPqWallet: pqWallet("10000000"),
+			}),
+		);
+
+		await method(
+			payRequest(),
+			context(log, {
+				confirm: async (request, complete) => {
+					await request;
+					await complete?.({ from: "pq" });
+
+					return { approved: true };
+				},
+			}),
+		);
+
+		expect(signedWith).toEqual([{ publicKey: "88".repeat(48), statefulLeaves: 0 }]);
+		expect(heldFrom).toEqual(["pq"]);
+	});
+});
+
+describe("a shortfall next to PQ coins", () => {
+	const tooMuch = { ...payRequest(), params: { amount_sat: 5_000_000, pubkey: PUBKEY } };
+
+	test("asks for the missing L-BTC plus one more input's fee, outside the error data", async () => {
+		const { data, message, notice } = await failing(tooMuch, {
+			dependencies: { readPqWallet: pqWallet("10000000") },
+		});
+		const [, holds, needed] = /holds (\d+) of the (\d+) needed/.exec(message)!;
+		const extraInputFee = 70n;
+
+		expect(notice).toEqual({
+			asset: { decimals: 8, id: POLICY_ASSET, ticker: "L-BTC" },
+			held: "10000000",
+			kind: "pq-coins",
+			missing: (BigInt(needed!) - BigInt(holds!) + extraInputFee).toString(),
+		});
+		expect(data).toMatchObject({ reject: "shortfall" });
+		expect(JSON.stringify(data)).not.toContain("pq");
+	});
+
+	test("words the shortfall in L-BTC for the wallet, and keeps the plain sentence for the dapp", async () => {
+		const { message, walletMessage } = await failing(tooMuch);
+
+		expect(message).toMatch(/^This account holds \d+ of the \d+ needed sats/);
+		expect(walletMessage).toMatch(
+			/^This account holds [\d.]+ L-BTC of the [\d.]+ L-BTC this action needs, fee included\.$/,
+		);
+	});
+
+	test("carries no notice when PQ coins would not cover the amount", async () => {
+		const { notice } = await failing(tooMuch, { dependencies: { readPqWallet: pqWallet("1000") } });
+
+		expect(notice).toBeUndefined();
+	});
+});
+
 describe("what it holds, and for how long", () => {
 	test("releases every handle it took, on the path that succeeds", async () => {
 		const { log } = await run(payRequest());
 
 		expect(log.freed.toSorted()).toEqual(log.taken.toSorted());
-		expect(log.freed).toContain("signer");
-		expect(log.freed).toContain("builder");
+		expect(log.freed).toContain("wallet");
+		expect(log.freed).toContain("draft transaction");
 		expect(log.freed).toContain("signed");
 	});
 
-	test("releases the signer and the builder when finalising throws", async () => {
+	test("releases the wallet and the draft transaction when finalising throws", async () => {
 		const log = journal();
 		const module = smplxSubstitute(log);
 
-		module.Signer.prototype.finalizeStrictFee = () => {
+		module.Wallet.prototype.finalizeStrictFee = () => {
 			throw new Error("could not balance the transaction");
 		};
 
 		const method = createProcessLiquidConfidentialTransaction(
 			dependencies(log, {
-				contractTools: smplxContractTools((async () => module) as unknown as typeof loadSmplxWasm),
+				contractTools: smplxContractTools((async () => ({
+					elements: module,
+				})) as unknown as typeof loadSmplxWasm),
 			}),
 		);
 
 		await expect(method(payRequest(), context(log))).rejects.toThrow();
-		expect(log.freed).toContain("signer");
-		expect(log.freed).toContain("builder");
+		expect(log.freed).toContain("wallet");
+		expect(log.freed).toContain("draft transaction");
 	});
 
 	test("refuses a signed transaction that pays a fee other than the one shown", async () => {
 		const module = smplxSubstitute(journal());
-		const finalize = module.Signer.prototype.finalizeStrictFee;
+		const finalize = module.Wallet.prototype.finalizeStrictFee;
 
-		module.Signer.prototype.finalizeStrictFee = function (
-			this: InstanceType<typeof module.Signer>,
+		module.Wallet.prototype.finalizeStrictFee = function (
+			this: InstanceType<typeof module.Wallet>,
 		) {
 			return { ...finalize.call(this), feeSats: FEE_SATS + 1n };
 		};
 
 		const { data, log } = await failing(payRequest(), {
 			dependencies: {
-				contractTools: smplxContractTools((async () => module) as unknown as typeof loadSmplxWasm),
+				contractTools: smplxContractTools((async () => ({
+					elements: module,
+				})) as unknown as typeof loadSmplxWasm),
 			},
 		});
 
@@ -723,12 +932,12 @@ describe("spending a program, end to end", () => {
 	const receiveTransaction = (outputs: string[]) =>
 		transaction([txIn(PROGRAM_TXID, 0), txIn(FUNDING_TXID, 0)], outputs);
 
-	test("carries the program and the wallet's fee input into the builder it signs", async () => {
+	test("carries the program and the wallet's fee input into the draft transaction it signs", async () => {
 		const log = journal();
 
 		log.finalizedHex = receiveTransaction([
 			blindedOut(WALLET_SCRIPT),
-			txOut(SIGNER_SCRIPT, 999_656n),
+			txOut(SMPLX_WALLET_SCRIPT, 999_656n),
 			txOut("", FEE_SATS),
 		]);
 

@@ -1,33 +1,30 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import {
+	MOCK_ACCOUNT_GROUP,
+	MOCK_CHAIN,
+	MOCK_LBTC,
+	MOCK_RECIPIENTS,
+	MOCK_USDT,
+} from "@/mocks/world";
+
 import { SendReview } from "./SendReview";
 import { ShownAsset } from "./ShownAsset";
 
-const LBTC = new ShownAsset(
-	"144c654344aa716d6f3abcc1ca90e5641e4e2a7f633bc09fe3baf64585819a49",
-	"L-BTC",
-	8,
-);
-const USDT = new ShownAsset(
-	"b612eb46313a2cd6ebabd8b7a8eed5696e29898b87a43bff41c94f51acef9d73",
-	"USDt",
-	8,
-);
-
-const CONFIDENTIAL =
-	"tlq1qqf8er278e6nyvuwtgf39e6ewvdcnjupn9a86rzpx655y5lhkt0walu3djf9cklkxd3ryld97hu8h3xepw7sh2rlu7q45dcew5h3k0vjw29m4x7c8a";
+const LBTC = new ShownAsset(MOCK_LBTC.id, MOCK_LBTC.symbol, MOCK_LBTC.decimals);
+const USDT = new ShownAsset(MOCK_USDT.id, MOCK_USDT.symbol, MOCK_USDT.decimals);
 
 const meta = {
 	title: "Components/Confirmation/Send review",
 	component: SendReview,
 	args: {
-		account: "Account 0",
+		account: MOCK_ACCOUNT_GROUP.name,
 		asset: LBTC,
 		error: null,
 		feeAsset: LBTC,
 		isSending: false,
-		network: "Liquid Testnet",
+		network: MOCK_CHAIN.name,
 		onConfirm: fn(),
 		onReject: fn(),
 		rejectLabel: "Back",
@@ -37,7 +34,7 @@ const meta = {
 				{ amount: "250000", feeRateSatsPerKvb: 150, feeSats: "39", targetBlocks: 10 },
 				{ amount: "250000", feeRateSatsPerKvb: 200, feeSats: "52", targetBlocks: 1 },
 			],
-			recipientAddress: CONFIDENTIAL,
+			recipientAddress: MOCK_RECIPIENTS.confidential,
 			recipientConfidential: true,
 		},
 	},
@@ -72,7 +69,7 @@ export const TokenToExplicit: Story = {
 				feeSats: "33",
 				targetBlocks,
 			})),
-			recipientAddress: "tex1qjv2q5p8cyl7m3dc5ghwkdw0z3v2rqv3yfm4gz8",
+			recipientAddress: MOCK_RECIPIENTS.explicit,
 			recipientConfidential: false,
 		},
 	},
@@ -107,13 +104,13 @@ export const FromADapp: Story = {
 		account: undefined,
 		origin: "https://app.lending.example",
 		rejectLabel: "Reject",
-		signer: "Signing with Account 0",
+		signer: `Signing with ${MOCK_ACCOUNT_GROUP.name}`,
 	},
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByText("app.lending.example")).toBeVisible();
-		await expect(canvas.getByText("Signing with Account 0")).toBeVisible();
+		await expect(canvas.getByText(`Signing with ${MOCK_ACCOUNT_GROUP.name}`)).toBeVisible();
 		await userEvent.click(canvas.getByRole("button", { name: /reject/i }));
 		await expect(args.onReject).toHaveBeenCalled();
 	},
@@ -130,5 +127,32 @@ export const QuietNetwork: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getAllByText("~ 1 min")).toHaveLength(3);
+	},
+};
+
+export const PqInputs: Story = {
+	args: {
+		isSending: true,
+		review: {
+			quotes: [
+				{
+					amount: "250000",
+					feeRateSatsPerKvb: 100,
+					feeSats: "1135",
+					pqSigning: ["stateful", "stateless"],
+					targetBlocks: 1,
+				},
+			],
+			recipientAddress: MOCK_RECIPIENTS.confidential,
+			recipientConfidential: true,
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await expect(canvas.getByText("stateful signature")).toBeVisible();
+		await expect(canvas.getByText("stateless signature")).toBeVisible();
+		await expect(canvas.getByText(/two confidential coins/)).toBeVisible();
+		await expect(canvas.getByRole("button", { name: "Signing…" })).toBeDisabled();
 	},
 };

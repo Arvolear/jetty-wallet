@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, within } from "storybook/test";
 
+import { MOCK_CHAIN } from "@/mocks/world";
+
 import {
 	IDENTITY_PUBLIC_KEY_CONFIRMATION_KIND,
 	IdentityPublicKeyConfirmation,
@@ -14,7 +16,7 @@ const meta = {
 			identity: "https://lending@app.lending.example/login",
 			index: 0,
 			kind: IDENTITY_PUBLIC_KEY_CONFIRMATION_KIND,
-			network: "Liquid Testnet",
+			network: MOCK_CHAIN.name,
 		},
 		origin: "https://app.lending.example",
 		onConfirm: fn(),
@@ -43,7 +45,7 @@ export const SiteIdentity: Story = {
 			identity: "https://app.lending.example",
 			index: 2,
 			kind: IDENTITY_PUBLIC_KEY_CONFIRMATION_KIND,
-			network: "Liquid Testnet",
+			network: MOCK_CHAIN.name,
 		},
 	},
 	play: async ({ canvasElement }) => {

@@ -1,3 +1,5 @@
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import type { IntentPart, ShownConfirmation, ShownFlowRow } from "@jetty/tx-manifest";
 import { useState } from "react";
 
@@ -12,7 +14,7 @@ import {
 import {
 	ConfirmationActions,
 	ConfirmationLayout,
-	signLabel,
+	signLabels,
 } from "@/common/Confirmation/ConfirmationLayout";
 import {
 	AmountRow,
@@ -21,20 +23,35 @@ import {
 } from "@/common/Confirmation/ConfirmationParts";
 import { DEFAULT_TARGET_BLOCKS, FeeSpeedPicker } from "@/common/Confirmation/FeeSpeedPicker";
 import { ShownAsset } from "@/common/Confirmation/ShownAsset";
+import { PqBadge } from "@/common/PqBadge";
 import type { KnownAsset } from "@/core/chains/liquid/application/confirmationFacts";
+import type { LiquidPqSigning } from "@/core/chains/liquid/domain/LiquidRpc";
 import { issuanceNote } from "@/core/chains/liquid/presentation/issuanceNote";
+import { SEGMENTED_TRACK } from "@/theme/surfaces";
+import { cn } from "@/theme/utils";
 import { UiButton } from "@/ui/UiButton/base";
 import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
 export const PROCESS_CT_CONFIRMATION_KIND = "liquid.processConfidentialTransaction";
 
+export type ProcessCtSpeed = {
+	pqSigning?: (LiquidPqSigning | null)[];
+	shown: ShownConfirmation;
+	targetBlocks: number;
+};
+
+/** Each side is the action paid from those coins, present only when that side builds it. */
 export type ProcessCtConfirmationData = {
 	assets: Record<string, KnownAsset>;
 	broadcast: boolean;
 	kind: typeof PROCESS_CT_CONFIRMATION_KIND;
 	network: string;
-	speeds: { shown: ShownConfirmation; targetBlocks: number }[];
+	pq?: ProcessCtSpeed[];
+	pqUnread?: true;
+	regular?: ProcessCtSpeed[];
 };
+
+type Side = "descriptor" | "pq";
 
 const ROW_KINDS = new Set(["address", "change", "data", "program", "taproot", "wallet"]);
 
@@ -80,11 +97,34 @@ export function isProcessCtConfirmationData(value: unknown): value is ProcessCtC
 	}
 
 	return (
-		Array.isArray(value.speeds) &&
-		value.speeds.length > 0 &&
-		value.speeds.every(
-			(speed) => isRecord(speed) && typeof speed.targetBlocks === "number" && isShown(speed.shown),
+		(value.pqUnread === undefined || value.pqUnread === true) &&
+		(value.regular !== undefined || value.pq !== undefined) &&
+		(value.regular === undefined || isSide(value.regular)) &&
+		(value.pq === undefined || isSide(value.pq))
+	);
+}
+
+function isSide(speeds: unknown): speeds is ProcessCtSpeed[] {
+	return (
+		Array.isArray(speeds) &&
+		speeds.length > 0 &&
+		speeds.every(
+			(speed) =>
+				isRecord(speed) &&
+				typeof speed.targetBlocks === "number" &&
+				isShown(speed.shown) &&
+				(speed.pqSigning === undefined || isPqSigning(speed.pqSigning, speed.shown)),
 		)
+	);
+}
+
+function isPqSigning(signing: unknown, shown: unknown): boolean {
+	return (
+		Array.isArray(signing) &&
+		isRecord(shown) &&
+		Array.isArray(shown.inputs) &&
+		signing.length === shown.inputs.length &&
+		signing.every((each) => each === null || each === "stateful" || each === "stateless")
 	);
 }
 
@@ -169,34 +209,137 @@ export function ProcessCtConfirmation({
 	busy?: boolean;
 	data: ProcessCtConfirmationData;
 	origin?: string;
-	onConfirm: (choice: { targetBlocks: number }) => void;
+	onConfirm: (choice: { from: Side; targetBlocks: number }) => void;
 	onReject: () => void;
 }) {
+	const [from, setFrom] = useState<Side>(data.regular ? "descriptor" : "pq");
 	const [targetBlocks, setTargetBlocks] = useState(DEFAULT_TARGET_BLOCKS);
-	const { shown } =
-		data.speeds.find((speed) => speed.targetBlocks === targetBlocks) ?? data.speeds.at(-1)!;
+	const speeds = (from === "pq" ? data.pq : data.regular)!;
+	const speed = speeds.find((atSpeed) => atSpeed.targetBlocks === targetBlocks) ?? speeds.at(-1)!;
+	const { shown: titled } = speed;
 	const assetOf = (id: string) => ShownAsset.of(id, data.assets);
-	const amountOf = ({ value }: { value: string }, asset: { value: string }) =>
-		assetOf(asset.value).amountWithLabel(BigInt(value));
 
 	return (
 		<ConfirmationLayout
 			origin={origin}
 			network={data.network}
-			title={readable(shown.action.value)}
-			statement={shown.summary && intentText(shown.summary.value, assetOf)}
-			statementByDapp={shown.summary === undefined ? undefined : "Described by the dapp"}
+			title={readable(titled.action.value)}
+			statement={titled.summary && intentText(titled.summary.value, assetOf)}
+			statementByDapp={titled.summary === undefined ? undefined : "Described by the dapp"}
 			footer={
 				<ConfirmationActions
-					signer={`Signing with ${shown.account.value}`}
-					confirmLabel={signLabel(data.broadcast, busy)}
+					signer={`Signing with ${titled.account.value}`}
+					{...signLabels(data.broadcast)}
 					busy={busy}
 					onReject={onReject}
-					onConfirm={() => onConfirm({ targetBlocks })}
+					onConfirm={() => onConfirm({ from, targetBlocks })}
 				/>
 			}
 		>
-			<ConfirmationSection title="Balance changes">
+			{data.regular && data.pq ? (
+				<SideSwitch
+					value={from}
+					feeOf={(paying) => {
+						const paid = (paying === "pq" ? data.pq : data.regular)!;
+						const atSpeed =
+							paid.find((candidate) => candidate.targetBlocks === targetBlocks) ?? paid.at(-1)!;
+
+						return `${atSpeed.shown.feeSats.value} sats`;
+					}}
+					onChange={setFrom}
+				/>
+			) : null}
+			{data.pqUnread ? (
+				<ConfirmationNote tone="warning">
+					The PQ address could not be read. Only regular coins are offered.
+				</ConfirmationNote>
+			) : null}
+			{data.regular ? null : (
+				<ConfirmationNote tone="info">
+					Regular coins can't cover this action, so it's paid from the PQ address.
+				</ConfirmationNote>
+			)}
+			<SideReview
+				broadcast={data.broadcast}
+				pq={from === "pq"}
+				speed={speed}
+				speeds={speeds}
+				assetOf={assetOf}
+				onSpeedChange={setTargetBlocks}
+			/>
+		</ConfirmationLayout>
+	);
+}
+
+const SIDES: { label: string; value: Side }[] = [
+	{ label: "Regular", value: "descriptor" },
+	{ label: "PQ", value: "pq" },
+];
+
+function SideSwitch({
+	value,
+	feeOf,
+	onChange,
+}: {
+	value: Side;
+	feeOf: (side: Side) => string;
+	onChange: (side: Side) => void;
+}) {
+	return (
+		<ConfirmationSection title="Pay from" plain>
+			<RadioGroup
+				aria-label="Pay from"
+				value={value}
+				onValueChange={(next) => onChange(next as Side)}
+				className={cn(SEGMENTED_TRACK, "grid grid-cols-2")}
+			>
+				{SIDES.map((side) => (
+					<Radio.Root
+						key={side.value}
+						value={side.value}
+						className="data-[checked]:bg-card flex cursor-pointer flex-col items-center rounded-full px-3 py-2 opacity-50 transition-opacity outline-none hover:opacity-80 focus-visible:ring-3 data-[checked]:opacity-100"
+					>
+						<span className="text-base font-medium">{side.label}</span>
+						<span className="text-xs opacity-50">{feeOf(side.value)}</span>
+					</Radio.Root>
+				))}
+			</RadioGroup>
+		</ConfirmationSection>
+	);
+}
+
+function SideReview({
+	broadcast,
+	pq,
+	speed,
+	speeds,
+	assetOf,
+	onSpeedChange,
+}: {
+	broadcast: boolean;
+	pq: boolean;
+	speed: ProcessCtSpeed;
+	speeds: ProcessCtSpeed[];
+	assetOf: (id: string) => ShownAsset;
+	onSpeedChange: (targetBlocks: number) => void;
+}) {
+	const { shown } = speed;
+	const amountOf = ({ value }: { value: string }, asset: { value: string }) =>
+		assetOf(asset.value).amountWithLabel(BigInt(value));
+
+	return (
+		<>
+			<ConfirmationSection
+				title="Balance changes"
+				aside={
+					pq ? (
+						// The badge stays inside the header's line height, so the switch moves nothing.
+						<span className="-my-1 flex">
+							<PqBadge />
+						</span>
+					) : undefined
+				}
+			>
 				{shown.netEffect.map((effect) => (
 					<AmountRow
 						key={effect.asset.value}
@@ -206,12 +349,12 @@ export function ProcessCtConfirmation({
 				))}
 			</ConfirmationSection>
 			<FeeSpeedPicker
-				value={targetBlocks}
-				fees={data.speeds.map((speed) => ({
-					feeSats: speed.shown.feeSats.value,
-					targetBlocks: speed.targetBlocks,
+				value={speed.targetBlocks}
+				fees={speeds.map((atSpeed) => ({
+					feeSats: atSpeed.shown.feeSats.value,
+					targetBlocks: atSpeed.targetBlocks,
 				}))}
-				onChange={setTargetBlocks}
+				onChange={onSpeedChange}
 			/>
 			{shown.issuances.map((issuance) => (
 				<ConfirmationNote key={issuance.asset.value} tone="warning">
@@ -228,7 +371,7 @@ export function ProcessCtConfirmation({
 			{shown.publishedAmounts[0] !== undefined && (
 				<ConfirmationNote>{sentence(shown.publishedAmounts[0].reason.value)}</ConfirmationNote>
 			)}
-			{!data.broadcast && (
+			{!broadcast && (
 				<ConfirmationNote>
 					The wallet signs the transaction and hands the result back to the dapp to send.
 				</ConfirmationNote>
@@ -238,14 +381,21 @@ export function ProcessCtConfirmation({
 			>
 				<DetailsGroup title="Inputs">
 					{shown.inputs.map((row, at) => (
-						// oxlint-disable-next-line react/no-array-index-key
-						<FlowDetailsRow key={at} index={at + 1} row={row} assetOf={assetOf} />
+						<FlowDetailsRow
+							// oxlint-disable-next-line react/no-array-index-key
+							key={at}
+							index={at + 1}
+							pq={pq}
+							row={row}
+							assetOf={assetOf}
+							signing={speed.pqSigning?.[at] ?? undefined}
+						/>
 					))}
 				</DetailsGroup>
 				<DetailsGroup title="Outputs">
 					{shown.outputs.map((row, at) => (
 						// oxlint-disable-next-line react/no-array-index-key
-						<FlowDetailsRow key={at} index={at + 1} row={row} assetOf={assetOf} />
+						<FlowDetailsRow key={at} index={at + 1} pq={pq} row={row} assetOf={assetOf} />
 					))}
 				</DetailsGroup>
 				{shown.programs.length > 0 && (
@@ -268,18 +418,22 @@ export function ProcessCtConfirmation({
 					].map(assetOf)}
 				/>
 			</ConfirmationDetails>
-		</ConfirmationLayout>
+		</>
 	);
 }
 
 function FlowDetailsRow({
 	index,
+	pq,
 	row,
 	assetOf,
+	signing,
 }: {
 	index: number;
+	pq: boolean;
 	row: ShownFlowRow;
 	assetOf: (id: string) => ShownAsset;
+	signing?: LiquidPqSigning;
 }) {
 	const amount = assetOf(row.asset.value).amountWithLabel(BigInt(row.sats.value));
 	const labelled =
@@ -287,11 +441,28 @@ function FlowDetailsRow({
 
 	switch (row.kind) {
 		case "wallet": {
-			return <DetailsRow index={index} label="This account" value={amount} {...labelled} />;
+			return (
+				<DetailsRow
+					badge={pq ? <PqBadge /> : undefined}
+					{...(signing && { detail: `${signing} signature` })}
+					index={index}
+					label="This account"
+					value={amount}
+					{...labelled}
+				/>
+			);
 		}
 
 		case "change": {
-			return <DetailsRow index={index} label="This account, change" value={amount} {...labelled} />;
+			return (
+				<DetailsRow
+					badge={pq ? <PqBadge /> : undefined}
+					index={index}
+					label="This account, change"
+					value={amount}
+					{...labelled}
+				/>
+			);
 		}
 
 		case "taproot": {

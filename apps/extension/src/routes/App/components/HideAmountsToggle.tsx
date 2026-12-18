@@ -2,7 +2,7 @@ import eye from "@/routes/App/pages/Home/assets/eye.svg";
 import { useHiddenAmounts } from "@/store/amounts";
 import eyeClosed from "@/ui/assets/eye-closed.svg";
 
-export function HideAmountsToggle({ label }: { label: string }) {
+export function HideAmountsToggle({ label }: { label?: string }) {
 	const { hidden, toggle } = useHiddenAmounts();
 
 	return (

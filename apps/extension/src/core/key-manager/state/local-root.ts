@@ -34,6 +34,9 @@ export function createLocalRootKeyManagerState(
 				value: seedMaterial,
 			},
 		},
+		...(input.source === "generated"
+			? { shrincs: { nextLeaves: {}, scripts: {}, statefulKeySources: [keySourceId] } }
+			: {}),
 		updatedAt: now,
 		version: KEY_MANAGER_STATE_VERSION,
 	};

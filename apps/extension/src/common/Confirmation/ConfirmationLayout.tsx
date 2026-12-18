@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { hostOf } from "@/helpers/formatters";
 import { AppGlow } from "@/routes/App/components/AppGlow";
@@ -90,6 +90,7 @@ export function ConfirmationActions({
 	signer,
 	rejectLabel = "Reject",
 	confirmLabel,
+	busyLabel,
 	onReject,
 	onConfirm,
 	canConfirm = true,
@@ -98,6 +99,7 @@ export function ConfirmationActions({
 	signer?: string;
 	rejectLabel?: string;
 	confirmLabel: string;
+	busyLabel?: string;
 	onReject: () => void;
 	onConfirm: () => void;
 	canConfirm?: boolean;
@@ -121,16 +123,36 @@ export function ConfirmationActions({
 					className="h-[54px] text-lg"
 					disabled={busy || !canConfirm}
 					onClick={onConfirm}
+					{...(busy && busyLabel !== undefined && { "aria-label": `${busyLabel}…` })}
 				>
-					{confirmLabel}
+					{busy && busyLabel !== undefined ? <BusyLabel text={busyLabel} /> : confirmLabel}
 				</UiButton>
 			</div>
 		</>
 	);
 }
 
-export function signLabel(broadcast: boolean, busy: boolean): string {
-	if (busy) return broadcast ? "Sending…" : "Signing…";
+export function signLabels(broadcast: boolean): { busyLabel: string; confirmLabel: string } {
+	return broadcast
+		? { busyLabel: "Sending", confirmLabel: "Sign and send" }
+		: { busyLabel: "Signing", confirmLabel: "Sign" };
+}
 
-	return broadcast ? "Sign and send" : "Sign";
+function BusyLabel({ text }: { text: string }) {
+	const [dots, setDots] = useState(1);
+
+	useEffect(() => {
+		const timer = setInterval(() => setDots((count) => (count % 3) + 1), 400);
+
+		return () => clearInterval(timer);
+	}, []);
+
+	return (
+		<span>
+			{text}
+			<span aria-hidden="true" className="inline-block w-[1em] text-left">
+				{".".repeat(dots)}
+			</span>
+		</span>
+	);
 }

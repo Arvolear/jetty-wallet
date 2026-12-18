@@ -62,6 +62,7 @@ export function readWalletActivity(
 			{
 				changes,
 				feeSats: walletTx.fee().toString(),
+				pq: false,
 				timestamp: typeof timestamp === "number" ? timestamp : null,
 				txid: walletTx.txid().toString(),
 			} satisfies LiquidActivityEntry,

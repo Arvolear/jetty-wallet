@@ -13,7 +13,7 @@ type FieldForm = "commitment" | "explicit" | "null";
 
 export type TxOutCommitments = { asset: string; nonce: string; value: string };
 
-type ParsedTxOut = {
+export type ParsedTxOut = {
 	amountSats?: string;
 	assetForm: FieldForm;
 	commitments: TxOutCommitments;
@@ -24,7 +24,7 @@ type ParsedTxOut = {
 	valueForm: FieldForm;
 };
 
-type ParsedTransaction = { spent: Outpoint[]; txOuts: ParsedTxOut[] };
+export type ParsedTransaction = { spent: Outpoint[]; txOuts: ParsedTxOut[] };
 
 type ParseResult = { ok: false; reason: string } | { ok: true; transaction: ParsedTransaction };
 
@@ -64,7 +64,7 @@ export function txOutAt(transactionHex: string, vout: number): TxOutAt {
 		: { ok: true, txOut };
 }
 
-function parseTransaction(transactionHex: string): ParseResult {
+export function parseTransaction(transactionHex: string): ParseResult {
 	const bytes = decodeHex(transactionHex);
 
 	if (!bytes) {

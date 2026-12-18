@@ -11,7 +11,6 @@ const TOKEN = "aa".repeat(32);
 function utxo(amount: string, overrides: Partial<SelectableUtxo> = {}): SelectableUtxo {
 	return {
 		amount,
-		spendable: true,
 		txid: amount.padStart(64, "0"),
 		txOut: "00",
 		vout: 0,
@@ -60,6 +59,16 @@ describe("funding an action asset by asset", () => {
 			refusalOf(() => fund([entry(POLICY, 0n)], { [POLICY]: [utxo("400")] }, 500n)).reject,
 		).toBe("shortfall");
 		fund([entry(TOKEN, 400n, { change: CHANGE })], { [TOKEN]: [utxo("400")] }, 500n);
+	});
+
+	test("a shortfall names the short asset, what the account holds of it and what the action needs", () => {
+		const shortOfToken = refusalOf(() =>
+			fund([entry(TOKEN, 1000n, { change: CHANGE })], { [TOKEN]: [utxo("300")] }),
+		);
+		const shortOfPolicy = refusalOf(() => fund([entry(POLICY, 0n)], { [POLICY]: [utxo("400")] }));
+
+		expect(shortOfToken.shortfall).toEqual({ asset: TOKEN, heldSats: 300n, neededSats: 1000n });
+		expect(shortOfPolicy.shortfall).toEqual({ asset: POLICY, heldSats: 400n, neededSats: 500n });
 	});
 
 	test("returns the exact surplus of every asset, net of the fee in the network's own", () => {

@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, within } from "storybook/test";
 
+import { MOCK_CHAIN } from "@/mocks/world";
+
 import {
 	SIGN_IDENTITY_CONFIRMATION_KIND,
 	SignIdentityConfirmation,
@@ -16,7 +18,7 @@ const meta = {
 			identity: "https://app.lending.example",
 			index: 0,
 			kind: SIGN_IDENTITY_CONFIRMATION_KIND,
-			network: "Liquid Testnet",
+			network: MOCK_CHAIN.name,
 		},
 		origin: "https://app.lending.example",
 		onConfirm: fn(),
@@ -47,7 +49,7 @@ export const TextChallenge: Story = {
 			identity: "https://lending@app.lending.example/login",
 			index: 0,
 			kind: SIGN_IDENTITY_CONFIRMATION_KIND,
-			network: "Liquid Testnet",
+			network: MOCK_CHAIN.name,
 			text: "Sign in to Lending: nonce 7f3a2c",
 		},
 	},

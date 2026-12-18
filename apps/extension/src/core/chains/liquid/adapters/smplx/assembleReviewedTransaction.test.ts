@@ -2,7 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import { type ManifestReview, Refusal, computed, fromDapp } from "@jetty/tx-manifest";
 
-import { type AssemblingBuilder, assembleReviewedTransaction } from "./assembleReviewedTransaction";
+import { pqStackBound } from "../shrincs/pqTransaction";
+import {
+	type AssemblingDraftTransaction,
+	assembleReviewedTransaction,
+	type PqDraftInputs,
+} from "./assembleReviewedTransaction";
 
 const PROGRAM_SCRIPT = `5120${"11".repeat(32)}`;
 const PROGRAM_BUILD = {
@@ -58,6 +63,7 @@ type Recorded = {
 		sats: bigint;
 		script: string;
 	}[];
+	externalWitnesses: { inputIndex: number; maxStackBytes: number }[];
 	locktimes: number[];
 	sequences: { inputIndex: number; sequence: number }[];
 	reissues: {
@@ -92,7 +98,7 @@ const plannedIssuance = () => ({
 
 function substitute(recorded: Recorded, reports: Partial<typeof ISSUED> = {}): SmplxModule {
 	return {
-		TransactionBuilder: class {
+		DraftTransaction: class {
 			addOutput(
 				script: string,
 				sats: bigint,
@@ -250,6 +256,9 @@ function substitute(recorded: Recorded, reports: Partial<typeof ISSUED> = {}): S
 					inflationAssetId: reports.reissuanceToken ?? ISSUED.reissuanceToken,
 				};
 			}
+			setExternalWitness(inputIndex: number, maxStackBytes: number) {
+				recorded.externalWitnesses.push({ inputIndex, maxStackBytes });
+			}
 			setLocktimeHeight(height: number) {
 				recorded.locktimes.push(height);
 			}
@@ -266,11 +275,10 @@ function substitute(recorded: Recorded, reports: Partial<typeof ISSUED> = {}): S
 	};
 }
 
-type SmplxModule = { TransactionBuilder: new () => AssemblingBuilder };
+type SmplxModule = { DraftTransaction: new () => AssemblingDraftTransaction };
 
 const WALLET_UTXO = {
 	amount: "1000000",
-	spendable: true,
 	txOut: TXOUT_HEX,
 	txid: "c".repeat(64),
 	vout: 0,
@@ -347,6 +355,7 @@ function emptyRecord(): Recorded {
 		programs: [],
 		freed: 0,
 		freedReports: 0,
+		externalWitnesses: [],
 		issues: [],
 		locktimes: [],
 		outputs: [],
@@ -373,8 +382,12 @@ function attempt(run: () => unknown): Attempt {
 
 function subject(
 	overrides: Partial<ManifestReview> = {},
-	finish: (builder: AssemblingBuilder) => unknown = () => SIGNED,
-	extra: { blindingPublicKeyHex?: string; reports?: Partial<typeof ISSUED> } = {},
+	finish: (dt: AssemblingDraftTransaction) => unknown = () => SIGNED,
+	extra: {
+		blindingPublicKeyHex?: string;
+		pqWallet?: PqDraftInputs;
+		reports?: Partial<typeof ISSUED>;
+	} = {},
 ) {
 	const recorded = emptyRecord();
 
@@ -385,6 +398,7 @@ function subject(
 					review(overrides),
 					{
 						blindingPublicKeyHex: extra.blindingPublicKeyHex ?? BLINDING_KEY,
+						...(extra.pqWallet && { pqWallet: extra.pqWallet }),
 						signingDerivationPath: SIGNING_PATH,
 						smplx: substitute(recorded, extra.reports),
 					},
@@ -396,6 +410,25 @@ function subject(
 }
 
 describe("assembleReviewedTransaction", () => {
+	test("spends PQ wallet coins as SHRINCS inputs, stateful while leaves remain", async () => {
+		const second = { ...WALLET_UTXO, txid: "d".repeat(64) };
+		const { assemble, recorded } = subject({ selected: [WALLET_UTXO, second] }, () => SIGNED, {
+			pqWallet: { argumentsJson: "{}", source: "shrincs", statefulLeaves: 1 },
+		});
+
+		await assemble();
+
+		expect(recorded.spends).toEqual([]);
+		expect(recorded.programs.map(({ source, txid }) => [source, txid])).toEqual([
+			["shrincs", "c".repeat(64)],
+			["shrincs", "d".repeat(64)],
+		]);
+		expect(recorded.externalWitnesses).toEqual([
+			{ inputIndex: 0, maxStackBytes: pqStackBound("stateful") },
+			{ inputIndex: 1, maxStackBytes: pqStackBound("stateless") },
+		]);
+	});
+
 	test("spends exactly the wallet outputs the review selected, with what each holds", async () => {
 		const { assemble, recorded } = subject();
 
@@ -414,7 +447,7 @@ describe("assembleReviewedTransaction", () => {
 		]);
 	});
 
-	test("every output script is hex the builder can decode", async () => {
+	test("every output script is hex the draft transaction can decode", async () => {
 		const { assemble, recorded } = subject();
 
 		await assemble();
@@ -426,10 +459,10 @@ describe("assembleReviewedTransaction", () => {
 		}
 	});
 
-	test("hands the finisher the builder it assembled, and returns what the finisher made", async () => {
-		const handed: AssemblingBuilder[] = [];
-		const { assemble } = subject({}, (builder) => {
-			handed.push(builder);
+	test("hands the finisher the draft transaction it assembled, and returns what the finisher made", async () => {
+		const handed: AssemblingDraftTransaction[] = [];
+		const { assemble } = subject({}, (dt) => {
+			handed.push(dt);
 
 			return SIGNED;
 		});
@@ -439,7 +472,7 @@ describe("assembleReviewedTransaction", () => {
 	});
 
 	describe("what it releases", () => {
-		test("releases the builder once the transaction is finished", async () => {
+		test("releases the draft transaction once the transaction is finished", async () => {
 			const { assemble, recorded } = subject();
 
 			await assemble();
@@ -447,7 +480,7 @@ describe("assembleReviewedTransaction", () => {
 			expect(recorded.freed).toBe(1);
 		});
 
-		test("releases the builder when the finisher fails", async () => {
+		test("releases the draft transaction when the finisher fails", async () => {
 			const { assemble, recorded } = subject({}, () => {
 				throw new Error("could not balance");
 			});
@@ -462,11 +495,11 @@ describe("assembleReviewedTransaction", () => {
 			}
 		});
 
-		test("releases the builder when an output the module will not take throws", async () => {
+		test("releases the draft transaction when an output the module will not take throws", async () => {
 			const recorded = emptyRecord();
 			const smplx = substitute(recorded);
 
-			smplx.TransactionBuilder.prototype.addOutput = () => {
+			smplx.DraftTransaction.prototype.addOutput = () => {
 				throw new Error("Invalid script: Odd number of digits");
 			};
 
@@ -566,7 +599,7 @@ describe("assembleReviewedTransaction", () => {
 			);
 		});
 
-		test("signs the program with the wallet's signing key, not the signer's default", async () => {
+		test("signs the program with the account's signing key, not the wallet's default", async () => {
 			const { assemble, recorded } = subject(spendingPlan(), spent);
 
 			expect(await assemble()).toMatchObject({ ok: true });
@@ -708,7 +741,7 @@ describe("assembleReviewedTransaction", () => {
 			expect(recorded.sequences).toEqual([]);
 		});
 
-		test("releases the builder whatever the module hands back", async () => {
+		test("releases the draft transaction whatever the module hands back", async () => {
 			const { assemble, recorded } = subject(spendingPlan(), () => SIGNED);
 
 			await assemble();
@@ -867,8 +900,8 @@ describe("assembleReviewedTransaction", () => {
 			const { assemble, recorded } = subject({
 				...issuing,
 				selected: [
-					{ amount: "1000000", spendable: true, txOut: TXOUT_HEX, txid: ISSUANCE_TXID, vout: 0 },
-					{ amount: "2000", spendable: true, txOut: TXOUT_HEX, txid: "d".repeat(64), vout: 3 },
+					{ amount: "1000000", txOut: TXOUT_HEX, txid: ISSUANCE_TXID, vout: 0 },
+					{ amount: "2000", txOut: TXOUT_HEX, txid: "d".repeat(64), vout: 3 },
 				],
 			});
 
@@ -885,7 +918,7 @@ describe("assembleReviewedTransaction", () => {
 			expect(recorded.freedReports).toBe(1);
 		});
 
-		describe("what it settles before starting a builder", () => {
+		describe("what it settles before starting a draft transaction", () => {
 			test("an issuance derived from an output this transaction does not spend", async () => {
 				const { assemble, recorded } = subject({
 					issuances: [{ ...plannedIssuance(), outpoint: { txid: "e".repeat(64), vout: 7 } }],
@@ -926,7 +959,6 @@ describe("assembleReviewedTransaction", () => {
 			test("one of the wallet's outputs selected more than once", async () => {
 				const spent = {
 					amount: "1000000",
-					spendable: true,
 					txOut: TXOUT_HEX,
 					txid: ISSUANCE_TXID,
 					vout: 0,
@@ -947,7 +979,6 @@ describe("assembleReviewedTransaction", () => {
 			test("and the same output written in two cases", async () => {
 				const spent = {
 					amount: "1000000",
-					spendable: true,
 					txOut: TXOUT_HEX,
 					txid: ISSUANCE_TXID,
 					vout: 0,

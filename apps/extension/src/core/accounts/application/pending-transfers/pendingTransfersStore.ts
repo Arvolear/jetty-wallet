@@ -5,6 +5,7 @@ import { logger } from "@/core/logger";
 export type PendingTransfer = {
 	amountSats: string;
 	createdAt: number;
+	pq: boolean;
 	rawAssetId: string;
 	txid: string;
 };
@@ -86,6 +87,7 @@ function isPendingTransfer(value: unknown): value is PendingTransfer {
 	return (
 		typeof candidate.amountSats === "string" &&
 		typeof candidate.createdAt === "number" &&
+		typeof candidate.pq === "boolean" &&
 		typeof candidate.rawAssetId === "string" &&
 		typeof candidate.txid === "string"
 	);

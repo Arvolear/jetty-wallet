@@ -27,20 +27,24 @@ type PreparedTransfer = {
 
 export function SendPage() {
 	const { accountGroup, chain, portfolio } = useHome();
-	const assets = useMemo(() => toSendableAssets(portfolio.tokens), [portfolio.tokens]);
+	const assets = useMemo(
+		() => toSendableAssets(portfolio.tokens, portfolio.pqHoldings),
+		[portfolio.pqHoldings, portfolio.tokens],
+	);
 
 	const pending = usePendingTransfers(accountGroup.id, chain.id);
-	const nativeAsset = assets.find((asset) => asset.isNative);
+	const nativeAsset = useMemo(
+		() => toSendableAssets(portfolio.tokens, {}).find((asset) => asset.isNative),
+		[portfolio.tokens],
+	);
 
 	const { asset: initialRawAssetId } = Route.useSearch();
 
 	const [step, setStep] = useState<Step>("form");
 	const [recipient, setRecipient] = useState("");
 	const [amount, setAmount] = useState("");
-	const [selectedRawAssetId, setSelectedRawAssetId] = useState<string | null>(() =>
-		initialRawAssetId && assets.some((asset) => asset.rawAssetId === initialRawAssetId)
-			? initialRawAssetId
-			: null,
+	const [selectedKey, setSelectedKey] = useState<string | null>(
+		() => assets.find((asset) => asset.rawAssetId === initialRawAssetId)?.key ?? null,
 	);
 	const [nativeSendAll, setNativeSendAll] = useState(false);
 	const [prepared, setPrepared] = useState<PreparedTransfer | null>(null);
@@ -51,8 +55,8 @@ export function SendPage() {
 	const estimateMax = useEstimateMaxSend();
 	const send = useSendTransfer();
 
-	const selectedAsset =
-		assets.find((asset) => asset.rawAssetId === selectedRawAssetId) ?? assets[0] ?? null;
+	const selectedAsset = assets.find((asset) => asset.key === selectedKey) ?? assets[0] ?? null;
+	const from = selectedAsset?.from ?? "descriptor";
 
 	const baseAmount = selectedAsset ? parseUnits(amount, selectedAsset.decimals) : null;
 	const amountValid = baseAmount !== null && BigInt(baseAmount) > 0n;
@@ -68,8 +72,8 @@ export function SendPage() {
 		setNativeSendAll(false);
 	};
 
-	const handleSelectAsset = (rawAssetId: string) => {
-		setSelectedRawAssetId(rawAssetId);
+	const handleSelectAsset = (key: string) => {
+		setSelectedKey(key);
 		setNativeSendAll(false);
 	};
 
@@ -88,7 +92,11 @@ export function SendPage() {
 		if (!recipientAddress) return;
 
 		estimateMax.mutate(
-			{ rawAssetId: selectedAsset.rawAssetId, recipientAddress },
+			{
+				rawAssetId: selectedAsset.rawAssetId,
+				recipientAddress,
+				...(from === "pq" ? { from } : {}),
+			},
 			{
 				onSuccess: (result) => {
 					setAmount(formatUnits(result.maxAmount, selectedAsset.decimals));
@@ -106,6 +114,7 @@ export function SendPage() {
 			rawAssetId: selectedAsset.rawAssetId,
 			recipientAddress: recipient.trim(),
 			...(nativeSendAll && selectedAsset.isNative ? { sendAll: true } : {}),
+			...(from === "pq" ? { from } : {}),
 		};
 
 		setPrepared({ asset: selectedAsset, input });
@@ -135,6 +144,7 @@ export function SendPage() {
 						pending.add({
 							amountSats: quote.amount,
 							createdAt: Date.now(),
+							pq: from === "pq",
 							rawAssetId: assetId,
 							txid: result.txid,
 						});
@@ -187,6 +197,7 @@ export function SendPage() {
 						chainGroupUis[chain.chainGroupId]?.explorerTxUrl(chain, send.data.txid) ?? undefined,
 					fee: `${sentQuote.feeSats} sats`,
 					network: chain.name,
+					pq: from === "pq",
 					txid: send.data.txid,
 				}}
 				onDone={() => navigate({ to: "/app" })}

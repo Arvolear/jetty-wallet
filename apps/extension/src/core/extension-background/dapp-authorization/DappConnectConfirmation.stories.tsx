@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { MOCK_ACCOUNT_GROUP, MOCK_ACCOUNT_GROUPS, MOCK_CHAIN } from "@/mocks/world";
+
 import { DappConnectConfirmation } from "./DappConnectConfirmation";
 
 const methods = [
@@ -20,14 +22,16 @@ const meta = {
 	component: DappConnectConfirmation,
 	args: {
 		data: {
-			accounts: [
-				{ id: "account-group:1", isConnected: false, isCurrent: true, name: "Account 1" },
-				{ id: "account-group:2", isConnected: true, isCurrent: false, name: "Account 2" },
-			],
-			chains: ["bip122:a771da8e52ee6ad581ed1e9a99825e5b"],
+			accounts: MOCK_ACCOUNT_GROUPS.map(({ id, name }, index) => ({
+				id,
+				isConnected: index === 1,
+				isCurrent: id === MOCK_ACCOUNT_GROUP.id,
+				name,
+			})),
+			chains: [MOCK_CHAIN.id],
 			kind: "dappConnect",
 			methods,
-			networks: ["Liquid Testnet"],
+			networks: [MOCK_CHAIN.name],
 			origin: "https://app.example.org",
 		},
 		onConfirm: fn(),
@@ -44,7 +48,7 @@ export const Default: Story = {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByRole("heading", { name: "Connect to app.example.org" })).toBeVisible();
-		await expect(canvas.getByText("Liquid Testnet")).toBeVisible();
+		await expect(canvas.getByText(MOCK_CHAIN.name)).toBeVisible();
 	},
 };
 
@@ -52,8 +56,10 @@ export const NeedsAnAccount: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		await userEvent.click(canvas.getByRole("checkbox", { name: /account 1/i }));
-		await userEvent.click(canvas.getByRole("checkbox", { name: /account 2/i }));
+		const [current, connected] = MOCK_ACCOUNT_GROUPS;
+
+		await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(current!.name) }));
+		await userEvent.click(canvas.getByRole("checkbox", { name: new RegExp(connected!.name) }));
 		await expect(canvas.getByRole("button", { name: /^connect$/i })).toBeDisabled();
 	},
 };

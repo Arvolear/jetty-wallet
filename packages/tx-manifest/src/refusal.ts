@@ -16,17 +16,27 @@ export type RejectToken =
 	| "program-mismatch"
 	| "no-fee-rate"
 	| "no-funds-at-signing-address"
+	| "no-wallet-key"
+	| "unblindable-wallet-output"
 	| "shortfall"
 	| "document-fault"
 	| "built-something-else";
 
+/** What the wallet holds of an asset it cannot fund, and what the action needs of that asset. */
+export type Shortfall = { asset: string; heldSats: bigint; neededSats: bigint };
+
 export class Refusal extends Error {
 	readonly reject: RejectToken;
+	readonly shortfall?: Shortfall;
 
-	constructor(reason: string, reject: RejectToken = "document-fault") {
+	constructor(reason: string, reject: RejectToken = "document-fault", shortfall?: Shortfall) {
 		super(reason);
 		this.name = "Refusal";
 		this.reject = reject;
+
+		if (shortfall) {
+			this.shortfall = shortfall;
+		}
 	}
 
 	get reason(): string {
@@ -50,7 +60,7 @@ export class Refusal extends Error {
 			return run();
 		} catch (error) {
 			if (error instanceof Refusal) {
-				throw new Refusal(amend(error.reason), reject ?? error.reject);
+				throw new Refusal(amend(error.reason), reject ?? error.reject, error.shortfall);
 			}
 
 			throw error;

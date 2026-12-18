@@ -6,17 +6,10 @@ import type {
 	PortfolioViewActivity,
 	PortfolioViewAsset,
 } from "@/core/chains/application/PortfolioView";
+import { MOCK_CHAIN, MOCK_LBTC, MOCK_UNVERIFIED_ASSET } from "@/mocks/world";
 import { UiButton } from "@/ui/UiButton/base";
 
-import {
-	confirmedReceived,
-	confirmedSent,
-	issuedUnverifiedToken,
-	mockLiquidChain,
-	mockLiquidChainNoExplorer,
-	nativeToken,
-	pendingSent,
-} from "./liquidStoryFixtures";
+import { confirmedReceived, confirmedSent, pendingSent } from "./liquidStoryFixtures";
 import { LiquidTxDetailSheet } from "./LiquidTxDetailSheet";
 
 function DetailSheetHarness({
@@ -46,6 +39,8 @@ function DetailSheetHarness({
 	);
 }
 
+const NO_EXPLORER_CHAIN = { ...MOCK_CHAIN, settings: {} };
+
 const meta = {
 	title: "Components/Liquid/Transaction details",
 	component: LiquidTxDetailSheet,
@@ -53,10 +48,10 @@ const meta = {
 		<DetailSheetHarness chain={chain} item={item ?? confirmedSent} token={token} />
 	),
 	args: {
-		chain: mockLiquidChain,
+		chain: MOCK_CHAIN,
 		item: confirmedSent,
 		onClose: () => {},
-		token: nativeToken,
+		token: MOCK_LBTC,
 	},
 } satisfies Meta<typeof LiquidTxDetailSheet>;
 
@@ -77,9 +72,9 @@ export const PendingSent: Story = {
 };
 
 export const NoExplorer: Story = {
-	args: { chain: mockLiquidChainNoExplorer, item: confirmedSent },
+	args: { chain: NO_EXPLORER_CHAIN, item: confirmedSent },
 };
 
 export const UnknownAsset: Story = {
-	args: { item: confirmedReceived, token: issuedUnverifiedToken },
+	args: { item: confirmedReceived, token: MOCK_UNVERIFIED_ASSET },
 };

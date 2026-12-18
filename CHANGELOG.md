@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0]
+
+- Experimental post-quantum (PQ) coins on Liquid, secured by SHRINCS signatures. Each account can reveal a PQ address, send from and to the address, and pay dapp actions from PQ coins.
+- Balances, activity and confirmations show which coins are regular and which are PQ.
+- Simplex updated past 0.4.0.
+
 ## [0.1.2]
 
 - Simplex updated to 0.3.1: contracts compile with SimplicityHL 0.10.0 and manifests written for 0.9.0 are still accepted.

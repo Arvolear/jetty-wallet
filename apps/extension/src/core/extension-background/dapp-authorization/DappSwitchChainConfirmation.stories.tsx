@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { MOCK_CHAIN } from "@/mocks/world";
+
 import { DappSwitchChainConfirmation } from "./DappSwitchChainConfirmation";
 
 const meta = {
@@ -8,8 +10,8 @@ const meta = {
 	component: DappSwitchChainConfirmation,
 	args: {
 		data: {
-			chainId: "bip122:a771da8e52ee6ad581ed1e9a99825e5b",
-			chainName: "Liquid Testnet",
+			chainId: MOCK_CHAIN.id,
+			chainName: MOCK_CHAIN.name,
 			kind: "dappSwitchChain",
 			origin: "https://app.example.org",
 		},

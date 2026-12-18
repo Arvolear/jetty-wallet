@@ -11,6 +11,7 @@
 	"ignorePatterns": [
 		"lwk/**",
 		"smplx/**",
+		"shrincs-cpp/**",
 		"**/__fixtures__/**",
 		"AGENTS.md",
 		"CLAUDE.md",

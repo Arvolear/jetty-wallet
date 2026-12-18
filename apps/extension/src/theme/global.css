@@ -27,6 +27,12 @@
 	#root {
 		@apply overflow-hidden;
 	}
+
+	/* A two-finger swipe would otherwise step through the router's history. */
+	html,
+	body {
+		@apply overscroll-x-none;
+	}
 }
 
 @custom-variant dark (&:where(.dark, .dark *));

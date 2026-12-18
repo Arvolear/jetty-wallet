@@ -50,11 +50,19 @@ export type ParsedLiquidGetUTXOsParams = {
 
 export type ParsedLiquidSendTransferParams = Omit<LiquidSendTransferParams, "assetId"> & {
 	assetId?: LiquidAssetId;
+	/** Spends only the coins of this lock. Set only by the wallet's own send screen. */
+	from?: LiquidCoinLock;
 	/** Set only by the wallet's own send screen, never parsed from a dapp. */
 	sendAll?: boolean;
 };
 
+/** Which coins a spend uses: the descriptor wallet's, or the PQ address's. */
+export type LiquidCoinLock = "descriptor" | "pq";
+
+export type LiquidPqSigning = "stateful" | "stateless";
+
 export type LiquidEstimateMaxSendParams = {
+	from?: LiquidCoinLock;
 	recipientAddress: string;
 };
 
@@ -81,4 +89,5 @@ export type LiquidTransferFee = {
 
 export type LiquidTransferQuote = LiquidTransferFee & {
 	amount: string;
+	pqSigning?: LiquidPqSigning[];
 };

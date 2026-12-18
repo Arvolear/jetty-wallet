@@ -48,6 +48,10 @@ async function initializeStorage(): Promise<WalletVaultStatus> {
 async function create(input: WalletVaultCreateInput): Promise<WalletVaultStatus> {
 	const seedMaterial = requireNonEmpty(input.seedMaterial, "Missing seed material");
 
+	if (input.source !== "generated" && input.source !== "imported") {
+		throw new Error("Missing seed source");
+	}
+
 	await createSecureVault({
 		passphrase: input.passphrase,
 	});
@@ -57,6 +61,7 @@ async function create(input: WalletVaultCreateInput): Promise<WalletVaultStatus>
 		const keyManagerState = createLocalRootKeyManagerState({
 			createdAt: Date.now(),
 			seedMaterial,
+			source: input.source,
 		});
 
 		await keyManagerStore.setUnlockedState(keyManagerState, storage);

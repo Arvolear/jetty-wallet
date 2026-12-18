@@ -1,3 +1,7 @@
+import { MOCK_SENDING } from "@/mocks/world";
+
+const PENDING_TRANSFERS_PREFIX = "pending-transfers:";
+
 const noopListener = {
 	addListener() {},
 	removeListener() {},
@@ -7,6 +11,10 @@ const noopListener = {
 };
 
 const asyncNoop = async () => undefined;
+
+// Every account and chain reads the world's popup pending list.
+const sessionGet = async (key: string) =>
+	key.startsWith(PENDING_TRANSFERS_PREFIX) ? { [key]: MOCK_SENDING } : {};
 
 const browser = {
 	action: {
@@ -32,7 +40,7 @@ const browser = {
 	storage: {
 		local: { clear: asyncNoop, get: async () => ({}), remove: asyncNoop, set: asyncNoop },
 		onChanged: { ...noopListener },
-		session: { clear: asyncNoop, get: async () => ({}), remove: asyncNoop, set: asyncNoop },
+		session: { clear: asyncNoop, get: sessionGet, remove: asyncNoop, set: asyncNoop },
 	},
 	tabs: {
 		get: asyncNoop,

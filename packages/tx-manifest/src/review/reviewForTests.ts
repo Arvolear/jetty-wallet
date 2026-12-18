@@ -98,7 +98,7 @@ export function utxo(
 	txid = FUNDING_TXID,
 	overrides: Partial<SelectableUtxo> = {},
 ): SelectableUtxo {
-	return { amount, spendable: true, txOut: "00", txid, vout: 0, ...overrides };
+	return { amount, txOut: "00", txid, vout: 0, ...overrides };
 }
 
 export function chainHolding(scriptPubKeyHex = DERIVED_SCRIPT, amountSats = "50000"): ReadTxOut {
@@ -128,8 +128,11 @@ export type Overrides = {
 	compile?: Dependencies["compiler"]["compile"];
 	compilerVersions?: string[];
 	estimateFee?: Dependencies["estimateFee"];
+	explicitOnly?: boolean;
 	fundingUtxos?: SelectableUtxo[];
 	holdingsOf?: Dependencies["wallet"]["holdingsOf"];
+	/** null leaves the wallet without a key. */
+	key?: string | null;
 	programAbi?: Dependencies["compiler"]["abi"];
 	readAddress?: Dependencies["chain"]["readAddress"];
 	readChainTip?: Dependencies["chain"]["readChainTip"];
@@ -163,7 +166,8 @@ export function dependencies(overrides: Overrides = {}): Dependencies {
 			address: WALLET_ADDRESS,
 			holdingsOf: (asset) =>
 				asset === POLICY_ASSET ? funding : (overrides.holdingsOf?.(asset) ?? []),
-			key: PUBKEY,
+			...(overrides.key !== null && { key: overrides.key ?? PUBKEY }),
+			...(overrides.explicitOnly !== undefined && { explicitOnly: overrides.explicitOnly }),
 			scriptPubKeyHex: WALLET_SCRIPT,
 			unblind: overrides.unblind,
 		},

@@ -4,3 +4,6 @@
 [submodule "smplx"]
 	path = smplx
 	url = https://github.com/BlockstreamResearch/smplx.git
+[submodule "shrincs-cpp"]
+	path = shrincs-cpp
+	url = https://github.com/BlockstreamResearch/shrincs-cpp.git

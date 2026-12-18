@@ -9,7 +9,7 @@ import {
 import {
 	ConfirmationActions,
 	ConfirmationLayout,
-	signLabel,
+	signLabels,
 } from "@/common/Confirmation/ConfirmationLayout";
 import {
 	AmountRow,
@@ -90,7 +90,7 @@ export function SignPsetConfirmation({
 			footer={
 				<ConfirmationActions
 					signer={`Signing with ${data.account}`}
-					confirmLabel={signLabel(data.broadcast, busy)}
+					{...signLabels(data.broadcast)}
 					busy={busy}
 					onReject={onReject}
 					onConfirm={onConfirm}

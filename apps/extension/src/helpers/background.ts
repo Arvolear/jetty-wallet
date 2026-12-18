@@ -2,6 +2,7 @@ import browser from "webextension-polyfill";
 
 import type { TransactionReceiptData } from "@/common/Confirmation/TransactionReceipt";
 import { logger } from "@/core/logger";
+import type { WalletNotice } from "@/core/wallet-rpc/errors";
 import { defaultZoom } from "@/helpers/surface";
 
 export type ConfirmationRequest = {
@@ -21,7 +22,9 @@ export type ConfirmationDecision<TResult = unknown> = {
 	result?: TResult;
 };
 
-export type ConfirmationOutcome = { error: string } | { receipt: TransactionReceiptData };
+export type ConfirmationOutcome =
+	| { error: string; notice?: WalletNotice }
+	| { receipt: TransactionReceiptData };
 
 export type ConfirmationCompletion = (choice: unknown) => Promise<TransactionReceiptData>;
 

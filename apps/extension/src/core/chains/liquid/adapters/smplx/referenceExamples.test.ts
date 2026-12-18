@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
+import { shrincsArguments, ShrincsSigner } from "@jetty/shrincs";
 import {
 	isRefusal,
 	type ManifestReview,
@@ -14,6 +16,9 @@ import { hmac } from "@noble/hashes/hmac.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { bytesToHex, hexToBytes } from "@noble/hashes/utils.js";
 
+import { deriveShrincsKey } from "@/core/key-manager/shrincs/shrincsKey";
+
+import type { LiquidPqDraftWallet } from "../../application/methods/processConfidentialTransaction";
 import { lwk } from "../lwk/lwkWasmForTests";
 import { addressReader } from "../lwk/wallet/readAddress";
 import { walletUnblinder } from "../lwk/wallet/walletUnblinder";
@@ -24,15 +29,17 @@ import {
 	createSmplxScriptHasher,
 } from "./compileProgramWithSmplx";
 import { SMPLX_COMPILER_VERSIONS } from "./compilerVersion";
+import type { loadSmplxWasm } from "./loadSmplxWasm";
+import { smplxContractTools } from "./smplxContractTools";
 import { smplx } from "./smplxWasmForTests";
 
 const NETWORK = "liquidtestnet";
 const POLICY_ASSET = "144c654344aa716d6f3abcc1ca90e5641e4e2a7f633bc09fe3baf64585819a49";
 const MNEMONIC =
 	"abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
-const SIGNER = new smplx.Signer(MNEMONIC, NETWORK);
-const KEY = SIGNER.schnorrPublicKey().slice(-64);
-const WALLET_SCRIPT = SIGNER.scriptPubKeyHex();
+const WALLET = new smplx.Wallet(MNEMONIC, NETWORK);
+const KEY = WALLET.schnorrPublicKey().slice(-64);
+const WALLET_SCRIPT = WALLET.scriptPubKeyHex();
 const DESCRIPTOR = new lwk.Signer(new lwk.Mnemonic(MNEMONIC), lwk.Network.testnet())
 	.wpkhSlip77Descriptor()
 	.toString();
@@ -41,6 +48,21 @@ const WALLET_BLINDING_KEY = hmac(
 	hexToBytes(/slip77\((?<key>[0-9a-f]{64})\)/.exec(DESCRIPTOR)?.groups?.key ?? ""),
 	hexToBytes(WALLET_SCRIPT),
 );
+const require = createRequire(import.meta.url);
+const SHRINCS = ShrincsSigner.load(readFileSync(require.resolve("@jetty/shrincs/shrincs.wasm")));
+const SHRINCS_SOURCE = readFileSync(require.resolve("@jetty/shrincs/shrincs.simf"), "utf8");
+const PQ_SEED = deriveShrincsKey(MNEMONIC).seed;
+const PQ_KEY = (await SHRINCS).keyGen(PQ_SEED);
+const PQ_PROGRAM = new smplx.Program(SHRINCS_SOURCE, shrincsArguments(PQ_KEY));
+const PQ = {
+	address: PQ_PROGRAM.trAddress(NETWORK),
+	scriptPubKey: PQ_PROGRAM.scriptPubkey(NETWORK),
+};
+const PQ_WALLET: LiquidPqDraftWallet = { publicKey: bytesToHex(PQ_KEY), statefulLeaves: 1024 };
+const CONTRACT_TOOLS = await smplxContractTools(
+	(async () => ({ elements: smplx })) as unknown as typeof loadSmplxWasm,
+	SHRINCS_SOURCE,
+)(NETWORK);
 const PLENTY = "100000000";
 const CHAIN_TIP = 3_000_000;
 const CHAIN = new Map<string, string>();
@@ -61,6 +83,7 @@ type Request = {
 	owned?: Record<string, SelectableUtxo[]>;
 	instance?: Record<string, string>;
 	params?: Record<string, unknown>;
+	pq?: boolean;
 	spends?: Spend[];
 };
 
@@ -159,18 +182,22 @@ class ReferenceExample {
 					scriptHashOf: createSmplxScriptHasher(smplx, NETWORK),
 					versions: SMPLX_COMPILER_VERSIONS,
 				},
-				estimateFee: simplexFee,
+				estimateFee: request.pq
+					? (draft, rate) => CONTRACT_TOOLS.estimateFee(draft, rate, "0/0", PQ_WALLET)
+					: simplexFee,
 				wallet: {
-					address: SIGNER.address(),
+					address: request.pq ? PQ.address : WALLET.address(),
 					holdingsOf: (asset) =>
 						request.owned?.[asset] ?? [
 							wallet(
 								asset,
 								(asset === POLICY_ASSET ? undefined : request.holdings?.[asset]) ?? PLENTY,
+								asset,
+								request.pq ? PQ.scriptPubKey : WALLET_SCRIPT,
 							),
 						],
-					key: KEY,
-					scriptPubKeyHex: WALLET_SCRIPT,
+					...(request.pq ? { explicitOnly: true } : { key: KEY }),
+					scriptPubKeyHex: request.pq ? PQ.scriptPubKey : WALLET_SCRIPT,
 					unblind: walletUnblinder(lwk, DESCRIPTOR, WALLET_SCRIPT),
 				},
 			},
@@ -198,12 +225,11 @@ function outpoint(at: number): string {
 	return (at + 1).toString(16).repeat(64);
 }
 
-function wallet(asset: string, amount: string, txid = asset) {
+function wallet(asset: string, amount: string, txid = asset, script = WALLET_SCRIPT) {
 	return {
 		amount,
-		scriptPubKeyHex: WALLET_SCRIPT,
-		spendable: true,
-		txOut: explicitTxOut(WALLET_SCRIPT, asset, amount),
+		scriptPubKeyHex: script,
+		txOut: explicitTxOut(script, asset, amount),
 		txid,
 		vout: 1,
 	};
@@ -235,6 +261,10 @@ function received(hex: string, ...assets: string[]): Record<string, SelectableUt
 	return Object.fromEntries(assets.map((asset) => [asset, coinsOf(hex, asset)]));
 }
 
+function receivedPq(hex: string, ...assets: string[]): Record<string, SelectableUtxo[]> {
+	return Object.fromEntries(assets.map((asset) => [asset, coinsOf(hex, asset, PQ.scriptPubKey)]));
+}
+
 function heldAt(
 	transaction: { txid: string },
 	vout: number,
@@ -245,26 +275,22 @@ function heldAt(
 }
 
 function simplexFee(draft: TransactionDraft, feeRateSatsPerKvb: number): bigint {
-	return built(draft, (builder) =>
-		smplx.Signer.estimateStrictFee(builder, NETWORK, feeRateSatsPerKvb),
-	);
+	return built(draft, (dt) => smplx.Wallet.estimateStrictFee(dt, NETWORK, feeRateSatsPerKvb));
 }
 
 function built<Finished>(
 	draft: TransactionDraft,
-	finish: (builder: InstanceType<typeof smplx.TransactionBuilder>) => Finished,
+	finish: (dt: InstanceType<typeof smplx.DraftTransaction>) => Finished,
 ): Finished {
 	return assembleReviewedTransaction(
 		draft,
-		{ blindingPublicKeyHex: SIGNER.blindingPublicKey(), signingDerivationPath: "0/0", smplx },
+		{ blindingPublicKeyHex: WALLET.blindingPublicKey(), signingDerivationPath: "0/0", smplx },
 		finish,
 	);
 }
 
 function signed(review: ManifestReview): { feeSats: bigint; hex: string; txid: string } {
-	const transaction = built(review, (builder) =>
-		SIGNER.finalizeStrictFee(builder, review.feeRateSatsPerKvb),
-	);
+	const transaction = built(review, (dt) => WALLET.finalizeStrictFee(dt, review.feeRateSatsPerKvb));
 
 	try {
 		const txid = lwk.Transaction.fromString(transaction.hex).txid().toString();
@@ -275,6 +301,24 @@ function signed(review: ManifestReview): { feeSats: bigint; hex: string; txid: s
 	} finally {
 		transaction.free();
 	}
+}
+
+let pqLeaf = 0;
+
+async function settledPq(review: ManifestReview): Promise<{ hex: string; txid: string }> {
+	const signer = await SHRINCS;
+	const transaction = await CONTRACT_TOOLS.signPq(
+		MNEMONIC,
+		review,
+		"0/0",
+		PQ_WALLET,
+		async (_, sighash) => signer.signStateful(PQ_SEED, pqLeaf++, hexToBytes(sighash)),
+	);
+
+	CHAIN.set(transaction.txid, transaction.hex);
+	expect(transaction.feeSats).toBe(review.estimatedFeeSats);
+
+	return transaction;
 }
 
 function signedFee(review: ManifestReview): bigint {
@@ -289,19 +333,18 @@ function settled(review: ManifestReview): { hex: string; txid: string } {
 	return transaction;
 }
 
-function coinsOf(hex: string, asset: string): SelectableUtxo[] {
+function coinsOf(hex: string, asset: string, script = WALLET_SCRIPT): SelectableUtxo[] {
 	const transaction = lwk.Transaction.fromString(hex);
 	const txid = transaction.txid().toString();
 	const coins: SelectableUtxo[] = [];
 
 	for (const [vout, output] of transaction.outputs.entries()) {
-		if (bytesToHex(output.scriptPubkey().bytes()) !== WALLET_SCRIPT) {
+		if (bytesToHex(output.scriptPubkey().bytes()) !== script) {
 			continue;
 		}
 
 		const coin = {
-			scriptPubKeyHex: WALLET_SCRIPT,
-			spendable: true,
+			scriptPubKeyHex: script,
 			txOut: chainTxOut(hex, vout).txOutHex,
 			txid,
 			vout,
@@ -467,7 +510,7 @@ describe("p2pk", () => {
 	});
 
 	test("Pay also pays another wallet's confidential address, blinded to that wallet, at the fee shown", async () => {
-		const theirs = new smplx.Signer(
+		const theirs = new smplx.Wallet(
 			"legal winner thank year wave sausage worth useful legal winner thank yellow",
 			NETWORK,
 		);
@@ -587,7 +630,7 @@ function committedBy(review: ManifestReview): string {
 
 describe("relay", () => {
 	const relay = new ReferenceExample("relay");
-	const payee = { payee: SIGNER.address() };
+	const payee = { payee: WALLET.address() };
 
 	test("commits to the payee address's script hash and releases to that address, each at exactly the fee shown", async () => {
 		const funded = await relay.reviewed("RelayToAddress", {
@@ -690,6 +733,44 @@ describe("lending_v3", () => {
 			}),
 		);
 	});
+
+	test("a loan paid from the PQ address signs each step at exactly the fee shown", async () => {
+		const made = await issuanceFactory.reviewed("CreateFactory", { pq: true });
+		const factoryAsset = made.createdInstance?.fields.FACTORY_ASSET_ID ?? "";
+		const factoryMade = await settledPq(made);
+		const offered = await lending.reviewed("CreateOffer", {
+			instance: { FACTORY_ASSET_ID: factoryAsset },
+			owned: receivedPq(factoryMade.hex, factoryAsset),
+			params: { FACTORY_ASSET_ID: factoryAsset },
+			pq: true,
+			spends: [heldAt(factoryMade, 1, "issuance_factory", factoryAsset)],
+		});
+		const offer = await settledPq(offered);
+		const instance = offered.createdInstance?.fields ?? {};
+		const [collateral = "", borrowerNft = "", lenderNft = ""] = [
+			"COLLATERAL_ASSET_ID",
+			"BORROWER_NFT_ASSET_ID",
+			"LENDER_NFT_ASSET_ID",
+		].map((name) => instance[name] ?? "");
+		const borrower = receivedPq(offer.hex, borrowerNft);
+		const pending = [
+			heldAt(offer, 5, "lending_collateral", collateral),
+			heldAt(offer, 3, "lender_nft_script_auth", lenderNft),
+		];
+
+		const accepted = await settledPq(
+			await lending.reviewed("AcceptOffer", { instance, pq: true, spends: pending }),
+		);
+
+		await settledPq(
+			await lending.reviewed("RepayLoan", {
+				instance,
+				owned: borrower,
+				pq: true,
+				spends: [heldAt(accepted, 0, "lending_collateral_active", collateral)],
+			}),
+		);
+	}, 180_000);
 });
 
 describe("lending_v2", () => {
@@ -717,7 +798,7 @@ describe("lending_v2", () => {
 		const [collateral = "", firstParams = "", secondParams = "", borrowerNft = "", lenderNft = ""] =
 			assets;
 
-		expect(instance).toMatchObject({ BORROWER_ADDRESS: SIGNER.address(), BORROWER_PUB_KEY: KEY });
+		expect(instance).toMatchObject({ BORROWER_ADDRESS: WALLET.address(), BORROWER_PUB_KEY: KEY });
 
 		const locked = settled(
 			await loan.reviewed("LockCollateral", { instance, owned: received(issued.hex, ...assets) }),

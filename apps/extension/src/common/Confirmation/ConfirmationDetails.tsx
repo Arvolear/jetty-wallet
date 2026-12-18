@@ -43,6 +43,8 @@ export function DetailsGroup({ title, children }: { title?: string; children: Re
 export function DetailsRow({
 	address,
 	addressByDapp = false,
+	badge,
+	detail,
 	index,
 	label,
 	note,
@@ -52,6 +54,8 @@ export function DetailsRow({
 	/** Shown in full, over as many lines as it takes, so every character can be checked. */
 	address?: string;
 	addressByDapp?: boolean;
+	badge?: ReactNode;
+	detail?: string;
 	index?: number;
 	label: string;
 	note?: string;
@@ -72,7 +76,17 @@ export function DetailsRow({
 				<span className="font-mono text-xs tabular-nums opacity-40">{index}</span>
 			)}
 			<span className="flex min-w-0 flex-col gap-0.5">
-				<span className="text-base font-medium break-words">{label}</span>
+				{badge === undefined ? (
+					<span className="text-base font-medium break-words">{label}</span>
+				) : (
+					<span className="flex items-center gap-2">
+						<span className="text-base font-medium break-words">{label}</span>
+						{badge}
+					</span>
+				)}
+				{detail !== undefined && (
+					<span className="truncate font-mono text-xs opacity-40">{detail}</span>
+				)}
 				{note !== undefined && (
 					<span
 						className={cn(

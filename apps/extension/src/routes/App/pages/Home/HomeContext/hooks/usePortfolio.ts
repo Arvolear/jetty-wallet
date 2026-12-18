@@ -2,7 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 
 import { accountsClient } from "@/core/accounts/application/accounts-rpc/client";
-import type { PortfolioSnapshot } from "@/core/accounts/application/accounts-rpc/model/types";
+import type {
+	PortfolioSnapshot,
+	PortfolioUtxo,
+} from "@/core/accounts/application/accounts-rpc/model/types";
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 import { parseBaseUnits } from "@/helpers/formatters";
 
@@ -17,7 +20,8 @@ export type Portfolio = {
 	error: string | null;
 	isLoading: boolean;
 	isSyncing: boolean;
-	native: { amount: bigint; decimals: number; symbol: string } | null;
+	native: { amount: bigint; decimals: number; id: string; symbol: string } | null;
+	pqHoldings: Record<string, bigint>;
 	syncedAt: number | null;
 	tokens: PortfolioViewAsset[];
 };
@@ -27,6 +31,7 @@ const EMPTY_PORTFOLIO: Portfolio = {
 	isLoading: false,
 	isSyncing: false,
 	native: null,
+	pqHoldings: {},
 	syncedAt: null,
 	tokens: [],
 };
@@ -62,9 +67,11 @@ function toPortfolio(snapshot: PortfolioSnapshot | undefined, isPending: boolean
 			? {
 					amount: parseBaseUnits(nativeAsset.amountSats),
 					decimals: nativeAsset.decimals,
+					id: nativeAsset.rawAssetId,
 					symbol: nativeAsset.symbol,
 				}
 			: null,
+		pqHoldings: sumPqHoldings(data.utxos),
 		tokens: data.assets.map((asset) => ({
 			amount: parseBaseUnits(asset.amountSats),
 			decimals: asset.decimals,
@@ -74,4 +81,17 @@ function toPortfolio(snapshot: PortfolioSnapshot | undefined, isPending: boolean
 			symbol: asset.symbol,
 		})),
 	};
+}
+
+function sumPqHoldings(utxos: PortfolioUtxo[]): Record<string, bigint> {
+	const holdings: Record<string, bigint> = {};
+
+	for (const utxo of utxos) {
+		if (utxo.lock === "pq") {
+			holdings[utxo.rawAssetId] =
+				(holdings[utxo.rawAssetId] ?? 0n) + parseBaseUnits(utxo.amountSats);
+		}
+	}
+
+	return holdings;
 }

@@ -10,6 +10,7 @@ import { type ReactNode, useState } from "react";
 
 import { DayHeader } from "@/common/DayHeader";
 import { Page } from "@/common/Page";
+import { PqBadge } from "@/common/PqBadge";
 import type {
 	ActivityEntry,
 	HeldTransaction,
@@ -198,19 +199,18 @@ function TransactionRow({
 	now: number;
 	onOpen: () => void;
 }) {
-	const primary = assets.primary(entry.changes);
-
 	return (
 		<Row
-			amount={primary && assets.amount(primary, true)}
+			amount={headlineOf(entry, assets)}
 			icon={iconOf(entry)}
 			onOpen={onOpen}
+			pq={entry.pq}
 			subtitle={
 				entry.timestamp === null
 					? "Waiting for the confirmation"
 					: activityTime(entry.timestamp, now)
 			}
-			title={entry.label ? titleOf(entry.label) : spends(entry) ? "Sent" : "Received"}
+			title={entry.label ? titleOf(entry.label) : plainTitleOf(entry)}
 		/>
 	);
 }
@@ -220,6 +220,7 @@ function Row({
 	held = false,
 	icon,
 	onOpen,
+	pq = false,
 	subtitle,
 	title,
 }: {
@@ -227,6 +228,7 @@ function Row({
 	held?: boolean;
 	icon: IconSvgElement;
 	onOpen: () => void;
+	pq?: boolean;
 	subtitle: string;
 	title: string;
 }) {
@@ -236,7 +238,10 @@ function Row({
 				<HugeiconsIcon icon={icon} size={18} />
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col gap-1">
-				<span className={LIST_TITLE}>{title}</span>
+				<span className="flex min-w-0 items-center gap-2">
+					<span className={LIST_TITLE}>{title}</span>
+					{pq ? <PqBadge /> : null}
+				</span>
 				<span className={cn(LIST_SUBTITLE, held && "text-jetty-orange opacity-100")}>
 					{subtitle}
 				</span>
@@ -251,18 +256,19 @@ function entrySheet(
 	assets: AssetNames,
 	chain: ChainRecord,
 ): TransactionSheetContent {
-	const primary = assets.primary(entry.changes);
-
 	return {
 		copies: [
 			...assets.unlistedCopies(entry.changes),
 			{ label: "Transaction ID", value: entry.txid },
 		],
 		explorerUrl: liquidExplorerTxUrl(chain, entry.txid),
-		headline: primary ? assets.amount(primary, true) : "",
+		headline: headlineOf(entry, assets) ?? "",
 		icon: iconOf(entry),
+		pq: entry.pq,
 		rows: [
-			...(entry.label ? dappRows(entry.label) : []),
+			...(entry.label
+				? dappRows(entry.label)
+				: [{ label: "Direction", value: plainTitleOf(entry) }]),
 			{
 				label: "Status",
 				value: <LiquidTxStatusBadge status={entry.timestamp === null ? "pending" : "confirmed"} />,
@@ -348,8 +354,26 @@ function spends(entry: ActivityEntry): boolean {
 	return entry.changes.some(({ amountSats }) => amountSats.startsWith("-"));
 }
 
+function plainTitleOf(entry: ActivityEntry): string {
+	if (entry.move) return entry.move.to === "pq" ? "To PQ" : "From PQ";
+
+	return spends(entry) ? "Sent" : "Received";
+}
+
+function headlineOf(entry: ActivityEntry, assets: AssetNames): string | undefined {
+	if (entry.move && !entry.label) {
+		const moved = assets.primary(entry.move.amounts);
+
+		return moved && assets.amount(moved, false);
+	}
+
+	const primary = assets.primary(entry.changes);
+
+	return primary && assets.amount(primary, true);
+}
+
 function iconOf(entry: ActivityEntry): IconSvgElement {
-	if (entry.label) return ArrowDataTransferHorizontalIcon;
+	if (entry.label || entry.move) return ArrowDataTransferHorizontalIcon;
 
 	return spends(entry) ? ArrowUpRight01Icon : ArrowDownLeft01Icon;
 }

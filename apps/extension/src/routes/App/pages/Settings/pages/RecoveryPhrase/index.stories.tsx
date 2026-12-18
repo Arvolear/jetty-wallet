@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
+import { MOCK_ACCOUNT_GROUP } from "@/mocks/world";
 import { usePasswordEntry } from "@/routes/LocalAuth/WalletUnlock";
 
 import { RecoveryPhraseGate } from "./components/RecoveryPhraseGate";
@@ -10,7 +11,7 @@ const meta = {
 	title: "Settings/Recovery phrase",
 	component: RecoveryPhraseView,
 	args: {
-		accountGroupId: "account-group:1",
+		accountGroupId: MOCK_ACCOUNT_GROUP.id,
 		phrase:
 			"wallet mirror speed deposit cinnamon agree basic husband festival march federal supreme",
 	},
@@ -27,7 +28,7 @@ function WrongPasswordGate() {
 		throw new Error("Wrong password. Try again.");
 	});
 
-	return <RecoveryPhraseGate accountGroupId="account-group:1" entry={entry} />;
+	return <RecoveryPhraseGate accountGroupId={MOCK_ACCOUNT_GROUP.id} entry={entry} />;
 }
 
 export const PasswordFirst: Story = {

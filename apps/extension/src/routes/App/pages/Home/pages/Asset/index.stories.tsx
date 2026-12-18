@@ -9,8 +9,9 @@ import {
 import { useState } from "react";
 import { expect, within } from "storybook/test";
 
+import { MOCK_LBTC_ID } from "@/mocks/world";
+
 import { MockHomeProvider } from "../../HomeContext/mock";
-import { MOCK_LBTC_ID } from "../../HomeContext/mockAssets";
 import { AssetPage } from "./index";
 
 function createAssetStoryRouter() {
@@ -55,5 +56,9 @@ export const Default: Story = {
 
 		await expect(await canvas.findByText("+0.2413 L-BTC")).toBeVisible();
 		await expect(canvas.getByText("−0.03 L-BTC")).toBeVisible();
+		await expect(canvas.getByRole("radio", { name: "PQ" })).toBeVisible();
+		await expect(canvas.getAllByText("PQ", { exact: true })).toHaveLength(4);
+		await expect(canvas.getByText("0.18 L-BTC")).toBeVisible();
+		await expect(canvas.getByText("−0.005 L-BTC")).toBeVisible();
 	},
 };

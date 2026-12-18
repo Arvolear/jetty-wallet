@@ -31,6 +31,14 @@ browser.runtime.onMessage.addListener((message) => {
 				};
 			}
 
+			if (message.op === "signShrincs") {
+				return {
+					ok: true,
+					op: "signShrincs",
+					signatureHex: await getScanClient().signShrincs(message.input),
+				};
+			}
+
 			if (message.op === "readActivity") {
 				const page = await getScanClient().readActivity(message.input);
 

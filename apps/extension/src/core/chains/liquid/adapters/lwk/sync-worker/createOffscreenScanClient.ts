@@ -3,6 +3,7 @@ import browser from "webextension-polyfill";
 import { base64ToBytes } from "@/helpers/base64";
 import { sleep } from "@/helpers/promise";
 
+import type { ShrincsSignInput } from "../../shrincs/signShrincs";
 import type { ReadActivityInput, ScanInput, SyncWorkerClient } from "./createWorkerScanClient";
 import { OFFSCREEN_SCAN_TARGET, type OffscreenScanResponse } from "./offscreenProtocol";
 
@@ -32,7 +33,7 @@ async function ensureOffscreenDocument(offscreen: ChromeOffscreenApi): Promise<v
 	creatingDocument ??= offscreen
 		.createDocument({
 			justification:
-				"Run the Liquid wallet blockchain scan (WASM) in a worker, off the service worker thread.",
+				"Run the Liquid wallet blockchain scan and SHRINCS signing (WASM) off the service worker thread.",
 			reasons: ["WORKERS"],
 			url: OFFSCREEN_DOCUMENT_URL,
 		})
@@ -45,7 +46,8 @@ async function ensureOffscreenDocument(offscreen: ChromeOffscreenApi): Promise<v
 
 type OffscreenRequestPayload =
 	| { input: ScanInput; op: "scan" | "scanAndRead" }
-	| { input: ReadActivityInput; op: "readActivity" };
+	| { input: ReadActivityInput; op: "readActivity" }
+	| { input: ShrincsSignInput; op: "signShrincs" };
 
 async function requestScan(payload: OffscreenRequestPayload): Promise<OffscreenScanResponse> {
 	const offscreen = getChromeOffscreen();
@@ -98,6 +100,14 @@ export function createOffscreenScanClient(): SyncWorkerClient {
 			if (response.op !== "scanAndRead") throw new Error("Unexpected offscreen scan response.");
 
 			return { assets: response.assets, utxos: response.utxos };
+		},
+		async signShrincs(input) {
+			const response = await requestScan({ input, op: "signShrincs" });
+
+			if (!response.ok) throw new Error(response.error);
+			if (response.op !== "signShrincs") throw new Error("Unexpected offscreen scan response.");
+
+			return response.signatureHex;
 		},
 	};
 }

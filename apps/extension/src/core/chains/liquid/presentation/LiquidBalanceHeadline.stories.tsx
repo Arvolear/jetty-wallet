@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
+import { MOCK_NATIVE } from "@/mocks/world";
+
 import { LiquidBalanceHeadline } from "./LiquidBalanceHeadline";
 
 const meta = {
@@ -11,7 +13,7 @@ const meta = {
 		</div>
 	),
 	args: {
-		native: { amount: 245_000_000n, decimals: 8, symbol: "L-BTC" },
+		native: MOCK_NATIVE,
 	},
 } satisfies Meta<typeof LiquidBalanceHeadline>;
 
@@ -22,17 +24,17 @@ type Story = StoryObj<typeof meta>;
 export const Amount: Story = {};
 
 export const Precise: Story = {
-	args: { native: { amount: 123_456_789n, decimals: 8, symbol: "L-BTC" } },
+	args: { native: { ...MOCK_NATIVE, amount: 123_456_789n } },
 };
 
 export const Million: Story = {
-	args: { native: { amount: 100_000_000_000_000n, decimals: 8, symbol: "L-BTC" } },
+	args: { native: { ...MOCK_NATIVE, amount: 100_000_000_000_000n } },
 };
 
 export const MillionPrecise: Story = {
-	args: { native: { amount: 100_000_012_345_678n, decimals: 8, symbol: "L-BTC" } },
+	args: { native: { ...MOCK_NATIVE, amount: 100_000_012_345_678n } },
 };
 
 export const OneSat: Story = {
-	args: { native: { amount: 1n, decimals: 8, symbol: "L-BTC" } },
+	args: { native: { ...MOCK_NATIVE, amount: 1n } },
 };

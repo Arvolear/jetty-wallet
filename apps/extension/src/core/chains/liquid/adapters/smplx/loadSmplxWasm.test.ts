@@ -31,17 +31,10 @@ describe("a wallet input that creates an asset", () => {
 		"0000000000000000000000000000000000000000";
 
 	test("takes the outpoint, its output and what it mints, and reports the asset Liquid holds", () => {
-		const builder = new smplx.TransactionBuilder();
+		const dt = new smplx.DraftTransaction();
 
 		try {
-			const report = builder.addIssuanceInput(
-				ISSUED_FROM,
-				0,
-				TXOUT_HEX,
-				1000n,
-				0n,
-				ISSUER_CONTRACT,
-			);
+			const report = dt.addIssuanceInput(ISSUED_FROM, 0, TXOUT_HEX, 1000n, 0n, ISSUER_CONTRACT);
 
 			try {
 				expect(report.assetId).toBe(TETHER);
@@ -51,18 +44,18 @@ describe("a wallet input that creates an asset", () => {
 				report.free();
 			}
 
-			expect(builder.inputCount()).toBe(1);
+			expect(dt.inputCount()).toBe(1);
 		} finally {
-			builder.free();
+			dt.free();
 		}
 	});
 
 	test("reads the issuer contract production omits exactly as an all-zero one", () => {
 		const reportFor = (contract: string | undefined) => {
-			const builder = new smplx.TransactionBuilder();
+			const dt = new smplx.DraftTransaction();
 
 			try {
-				const report = builder.addIssuanceInput(ISSUED_FROM, 0, TXOUT_HEX, 1000n, 0n, contract);
+				const report = dt.addIssuanceInput(ISSUED_FROM, 0, TXOUT_HEX, 1000n, 0n, contract);
 
 				try {
 					return {
@@ -74,7 +67,7 @@ describe("a wallet input that creates an asset", () => {
 					report.free();
 				}
 			} finally {
-				builder.free();
+				dt.free();
 			}
 		};
 

@@ -7,6 +7,7 @@ import {
 import type { LiquidWalletAccount } from "../../../application/backends/LiquidWalletBackend";
 import type { SignedHold, TransactionNote } from "../../../application/signedHold";
 import type { LiquidChainBackend, LiquidChainRecord } from "../../../chains/LiquidChainRecord";
+import type { LiquidCoinLock } from "../../../domain/LiquidRpc";
 import { loadLwkWasm } from "../loadLwkWasm";
 import { getLwkImplementation } from "./getLwkImplementation";
 
@@ -23,6 +24,7 @@ type Sent = {
 	chainId: string;
 	descriptor: string;
 	hex: string;
+	lock: LiquidCoinLock;
 	signed?: SignedHold;
 	txid: string;
 };
@@ -48,33 +50,42 @@ export class SentTransactions {
 		this.#recordLabel = recordLabel;
 	}
 
+	/** A PQ spend is held apart from the descriptor wallet, which does not know its coins. */
 	async broadcast(
 		account: LiquidWalletAccount,
 		hex: string,
 		note?: TransactionNote,
+		lock: LiquidCoinLock = "descriptor",
 	): Promise<string> {
 		const txid = await send(account, hex);
 
-		this.#hold(account, hex, txid);
+		this.#hold(account, hex, txid, lock);
 
 		if (note !== undefined) await this.#label(txid, note);
 
 		return txid;
 	}
 
-	async remember(account: LiquidWalletAccount, hex: string, signed: SignedHold): Promise<void> {
+	async remember(
+		account: LiquidWalletAccount,
+		hex: string,
+		signed: SignedHold,
+		lock: LiquidCoinLock = "descriptor",
+	): Promise<void> {
 		const lwk = await loadLwkWasm();
 		const transaction = lwk.Transaction.fromString(hex);
 
 		const txid = transaction.txid().toString();
 
 		transaction.free();
-		this.#hold(account, hex, txid, signed);
+		this.#hold(account, hex, txid, lock, signed);
 		await this.#label(txid, signed);
 	}
 
 	async applyTo(account: LiquidWalletAccount): Promise<void> {
-		const ours = this.#live().filter(({ descriptor }) => descriptor === account.descriptor);
+		const ours = this.#live().filter(
+			(sent) => sent.lock === "descriptor" && sent.descriptor === account.descriptor,
+		);
 
 		if (ours.length === 0) return;
 
@@ -113,17 +124,40 @@ export class SentTransactions {
 			.map(({ at, signed, txid }) => ({ ...signed!, at, txid }));
 	}
 
+	pqUnseen(
+		account: Pick<LiquidWalletAccount, "chainId" | "descriptor">,
+		seen: ReadonlySet<string>,
+	): { hex: string; txid: string }[] {
+		const ours = this.#live().filter(
+			(sent) =>
+				sent.lock === "pq" &&
+				sent.chainId === account.chainId &&
+				sent.descriptor === account.descriptor,
+		);
+
+		this.#forget(ours.filter(({ txid }) => seen.has(txid)));
+
+		return ours.filter(({ txid }) => !seen.has(txid)).map(({ hex, txid }) => ({ hex, txid }));
+	}
+
 	release(txid: string): void {
 		this.#sent = this.#sent.filter((sent) => sent.txid !== txid || sent.signed === undefined);
 	}
 
-	#hold(account: LiquidWalletAccount, hex: string, txid: string, signed?: SignedHold): void {
+	#hold(
+		account: LiquidWalletAccount,
+		hex: string,
+		txid: string,
+		lock: LiquidCoinLock,
+		signed?: SignedHold,
+	): void {
 		this.#sent.push({
 			...(account.accountGroupId === undefined ? {} : { accountGroupId: account.accountGroupId }),
 			at: Date.now(),
 			chainId: account.chainId,
 			descriptor: account.descriptor,
 			hex,
+			lock,
 			...(signed === undefined ? {} : { signed }),
 			txid,
 		});

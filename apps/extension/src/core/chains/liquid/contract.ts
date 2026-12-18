@@ -4,6 +4,7 @@ import type { LiquidWalletRpcContext } from "@/core/chains/liquid/application/cr
 import type {
 	LiquidActivityPage,
 	LiquidAssetBalance,
+	LiquidPqScript,
 	LiquidUtxoSnapshot,
 	ResolveLiquidWalletAccountInput,
 } from "./application/backends/LiquidWalletBackend";
@@ -11,6 +12,7 @@ import type { LiquidChainRecord } from "./chains/LiquidChainRecord";
 import type {
 	LiquidEstimateMaxSendResult,
 	LiquidSendTransferResult,
+	LiquidCoinLock,
 	LiquidTransferFee,
 	LiquidTransferQuote,
 	LiquidTransferReview,
@@ -30,11 +32,13 @@ export type LiquidPortfolio = {
 export type LiquidScanTarget = {
 	chain: LiquidChainRecord;
 	descriptor: string;
+	pq?: LiquidPqScript;
 };
 
 export type LiquidPopupTransferInput = {
 	amount: string;
 	fee?: LiquidTransferFee;
+	from?: LiquidCoinLock;
 	rawAssetId?: string;
 	recipientAddress: string;
 	sendAll?: boolean;
@@ -45,6 +49,7 @@ export type LiquidPopupTransferReview = LiquidTransferReview & {
 };
 
 export type LiquidPopupEstimateMaxSendInput = {
+	from?: LiquidCoinLock;
 	rawAssetId?: string;
 	recipientAddress: string;
 };
@@ -66,6 +71,8 @@ export type LiquidAccountRuntime = {
 	) => Promise<LiquidPopupTransferReview>;
 	resolveAccountIdentifier: (input: ResolveLiquidWalletAccountInput) => Promise<string>;
 	resolveScanTarget: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidScanTarget>;
+	/** The account's PQ address, derived and tracked from the first call on. */
+	revealPqAddress: (input: ResolveLiquidWalletAccountInput) => Promise<string>;
 	scanPortfolio: (target: LiquidScanTarget) => Promise<LiquidPortfolio>;
 	sendTransfer: (
 		input: ResolveLiquidWalletAccountInput,

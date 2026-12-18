@@ -1,0 +1,555 @@
+// SHRINCS (SHRINCS/shrincs-bip) signature check over the spend's sig_all_hash.
+//
+// Fixed parameters: a balanced FXMSS tree of depth 10 (leaf height 245) and an empty ctx.
+// The public key pk_seed ‖ sl_root ‖ sf_root comes as param::PK_SEED, param::SL_ROOT and param::SF_ROOT, and
+// param::SEED_MIDSTATE is the SHA-256 midstate after the block pk_seed ‖ 0^48.
+//
+// Witness SIG is Left(stateful) or Right(stateless):
+// - stateful: (R, (leaf index, (grinding counter, (32 WOTS+C chain values, 10 auth path nodes))))
+// - stateless: (R, (10 FORS trees of (secret, 13 auth path nodes), 5 layers of (35 WOTS-TW chain values, 9 auth path nodes)))
+//
+// The padding witnesses only make the witness stack large enough to pay for the execution cost on Liquid. Each is a
+// different value:
+// - PADDING_0, PADDING_1 and PADDING_2: 512, 512 and 128 bytes
+// - EXTRA_PADDING: None, or two 512-byte chunks for a stateful signature whose pruned program is too small for its cost
+// - STATELESS_PADDING_0 to STATELESS_PADDING_50: 512-byte chunks, read by stateless spends only
+
+mod hash {
+    // The structural type of Ctx8, to build a tweakable hash context from its parts
+    pub type Tweak = ((Option<u256>, (Option<u128>, (Option<u64>, (Option<u32>, (Option<u16>, Option<u8>))))), (u64, u256));
+
+    pub fn truncate_128(value: u256) -> u128 {
+        let (high, _): (u128, u128) = <u256>::into(value);
+        high
+    }
+
+    pub fn eq_128(a: u128, b: u128) -> bool {
+        jet::eq_256(<(u128, u128)>::into((0, a)), <(u128, u128)>::into((0, b)))
+    }
+
+    // ADRS[0:16] = height ‖ index ‖ type ‖ 0x0000 ‖ keypair ‖ 0x0000
+    pub fn adrs_head(height: u8, index: u64, address_type: u8, keypair: u16) -> u128 {
+        let (((i0, i1), (i2, i3)), ((i4, i5), (i6, i7))): (((u8, u8), (u8, u8)), ((u8, u8), (u8, u8))) = <u64>::into(index);
+
+        <((((u8, u8), (u8, u8)), ((u8, u8), (u8, u8))), (((u8, u8), u16), (u16, u16)))>::into(
+            ((((height, i0), (i1, i2)), ((i3, i4), (i5, i6))), (((i7, address_type), 0), (keypair, 0)))
+        )
+    }
+
+    // A tweakable hash context after pk_seed ‖ 0^48, with ADRS = adrs_head ‖ word ‖ half in its buffer
+    pub fn tweak_ctx(adrs_head: u128, word: u32, half: u16) -> Ctx8 {
+        <Tweak>::into(
+            ((None, (Some(adrs_head), (None, (Some(word), (Some(half), None))))), (1, param::SEED_MIDSTATE))
+        )
+    }
+
+    fn nibble_sum_64(x: u64) -> u64 {
+        let mask: u64 = <(u32, u32)>::into((0x0F0F0F0F, 0x0F0F0F0F));
+        let (_, bytes): (bool, u64) = jet::add_64(jet::and_64(x, mask), jet::and_64(jet::right_shift_64(4, x), mask));
+        let (_, low): (u64, u64) = <u128>::into(jet::multiply_64(bytes, <(u32, u32)>::into((0x01010101, 0x01010101))));
+        jet::right_shift_64(56, low)
+    }
+
+    // The sum of the 32 base-16 digits
+    pub fn nibble_sum_128(x: u128) -> u16 {
+        let (high, low): (u64, u64) = <u128>::into(x);
+        let (_, sum): (bool, u64) = jet::add_64(nibble_sum_64(high), nibble_sum_64(low));
+        jet::rightmost_64_16(sum)
+    }
+
+    // The children of a Merkle tree node, `node` on the right if `right`
+    fn children(right: bool, node: u128, sibling: u128) -> u256 {
+        match right {
+            true => <(u128, u128)>::into((sibling, node)),
+            false => <(u128, u128)>::into((node, sibling)),
+        }
+    }
+
+    // H(pk_seed, ADRS, children) in an XMSS or FORS tree, from sh = Some(ADRS[0:16]); ADRS[16:22] = height ‖ parent
+    pub fn tree_up(sh: Option<u128>, height: u16, parent: u32, right: bool, node: u128, sibling: u128) -> u128 {
+        let ctx: Ctx8 = <Tweak>::into(((None, (sh, (None, (Some(<(u16, u16)>::into((height, jet::leftmost_32_16(parent)))), (Some(jet::rightmost_32_16(parent)), None))))), (1, param::SEED_MIDSTATE)));
+        let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_32(ctx, children(right, node, sibling))));
+        y
+    }
+
+    // ADRS[0:16] of FxmssTree(height, parent) = height ‖ parent ‖ 18 ‖ 0^6
+    fn fxmss_head(height: u8, parent: u64) -> u128 {
+        let (high, low): (u64, u8) = jet::full_right_shift_64_8(height, parent);
+        <(u64, (((u8, u8), u16), u32))>::into((high, (((low, 18), 0), 0)))
+    }
+
+    // H(pk_seed, FxmssTree(height, parent), children)
+    pub fn fxmss_up(height: u8, parent: u64, right: bool, node: u128, sibling: u128) -> u128 {
+        let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_32(tweak_ctx(fxmss_head(height, parent), 0, 0), children(right, node, sibling))));
+        y
+    }
+}
+
+mod wots {
+    use crate::hash::Tweak;
+
+    // A chain step is F(pk_seed, ADRS, x) with ADRS = ADRS[0:16] ‖ ADRS[16:20] ‖ step, from sh = Some(ADRS[0:16]) and
+    // sw = Some(ADRS[16:20]). from_d runs steps d to 14 as one nested expression, cheaper than a call or a let per step.
+
+    // Step 14 of a chain
+    fn from_14(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          x))); y }
+    }
+
+    // Steps 13 to 14 of a chain
+    fn from_13(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            x))); y }))); y }
+    }
+
+    // Steps 12 to 14 of a chain
+    fn from_12(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              x))); y }))); y }))); y }
+    }
+
+    // Steps 11 to 14 of a chain
+    fn from_11(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                x))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 10 to 14 of a chain
+    fn from_10(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  x))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 9 to 14 of a chain
+    fn from_9(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    x))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 8 to 14 of a chain
+    fn from_8(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      x))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 7 to 14 of a chain
+    fn from_7(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(7), None))))), (1, param::SEED_MIDSTATE))),
+                        x))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 6 to 14 of a chain
+    fn from_6(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(7), None))))), (1, param::SEED_MIDSTATE))),
+                        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(6), None))))), (1, param::SEED_MIDSTATE))),
+                          x))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 5 to 14 of a chain
+    fn from_5(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(7), None))))), (1, param::SEED_MIDSTATE))),
+                        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(6), None))))), (1, param::SEED_MIDSTATE))),
+                          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(5), None))))), (1, param::SEED_MIDSTATE))),
+                            x))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 4 to 14 of a chain
+    fn from_4(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(7), None))))), (1, param::SEED_MIDSTATE))),
+                        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(6), None))))), (1, param::SEED_MIDSTATE))),
+                          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(5), None))))), (1, param::SEED_MIDSTATE))),
+                            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(4), None))))), (1, param::SEED_MIDSTATE))),
+                              x))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 3 to 14 of a chain
+    fn from_3(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(7), None))))), (1, param::SEED_MIDSTATE))),
+                        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(6), None))))), (1, param::SEED_MIDSTATE))),
+                          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(5), None))))), (1, param::SEED_MIDSTATE))),
+                            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(4), None))))), (1, param::SEED_MIDSTATE))),
+                              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(3), None))))), (1, param::SEED_MIDSTATE))),
+                                x))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 2 to 14 of a chain
+    fn from_2(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(7), None))))), (1, param::SEED_MIDSTATE))),
+                        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(6), None))))), (1, param::SEED_MIDSTATE))),
+                          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(5), None))))), (1, param::SEED_MIDSTATE))),
+                            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(4), None))))), (1, param::SEED_MIDSTATE))),
+                              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(3), None))))), (1, param::SEED_MIDSTATE))),
+                                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(2), None))))), (1, param::SEED_MIDSTATE))),
+                                  x))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 1 to 14 of a chain
+    fn from_1(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(7), None))))), (1, param::SEED_MIDSTATE))),
+                        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(6), None))))), (1, param::SEED_MIDSTATE))),
+                          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(5), None))))), (1, param::SEED_MIDSTATE))),
+                            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(4), None))))), (1, param::SEED_MIDSTATE))),
+                              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(3), None))))), (1, param::SEED_MIDSTATE))),
+                                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(2), None))))), (1, param::SEED_MIDSTATE))),
+                                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(1), None))))), (1, param::SEED_MIDSTATE))),
+                                    x))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps 0 to 14 of a chain
+    fn from_0(sh: Option<u128>, sw: Option<u32>, x: u128) -> u128 {
+        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(14), None))))), (1, param::SEED_MIDSTATE))),
+          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(13), None))))), (1, param::SEED_MIDSTATE))),
+            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(12), None))))), (1, param::SEED_MIDSTATE))),
+              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(11), None))))), (1, param::SEED_MIDSTATE))),
+                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(10), None))))), (1, param::SEED_MIDSTATE))),
+                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(9), None))))), (1, param::SEED_MIDSTATE))),
+                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(8), None))))), (1, param::SEED_MIDSTATE))),
+                      { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(7), None))))), (1, param::SEED_MIDSTATE))),
+                        { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(6), None))))), (1, param::SEED_MIDSTATE))),
+                          { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(5), None))))), (1, param::SEED_MIDSTATE))),
+                            { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(4), None))))), (1, param::SEED_MIDSTATE))),
+                              { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(3), None))))), (1, param::SEED_MIDSTATE))),
+                                { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(2), None))))), (1, param::SEED_MIDSTATE))),
+                                  { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(1), None))))), (1, param::SEED_MIDSTATE))),
+                                    { let (y, _): (u128, u128) = <u256>::into(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(<Tweak>::into(((None, (sh, (None, (sw, (Some(0), None))))), (1, param::SEED_MIDSTATE))),
+                                      x))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }))); y }
+    }
+
+    // Steps digit..14 of chain `chain`, whose ADRS starts with adrs_head
+    pub fn chain(x: u128, digit: u4, adrs_head: u128, chain: u16) -> u128 {
+        let (sh, sw): (Option<u128>, Option<u32>) = (Some(adrs_head), Some(<(u16, u16)>::into((chain, 0))));
+        let ((b3, b2), (b1, b0)): ((bool, bool), (bool, bool)) = <u4>::into(digit);
+
+        match b3 {
+            false => match b2 {
+                false => match b1 {
+                    false => match b0 {
+                        false => from_0(sh, sw, x),
+                        true => from_1(sh, sw, x),
+                    },
+                    true => match b0 {
+                        false => from_2(sh, sw, x),
+                        true => from_3(sh, sw, x),
+                    },
+                },
+                true => match b1 {
+                    false => match b0 {
+                        false => from_4(sh, sw, x),
+                        true => from_5(sh, sw, x),
+                    },
+                    true => match b0 {
+                        false => from_6(sh, sw, x),
+                        true => from_7(sh, sw, x),
+                    },
+                },
+            },
+            true => match b2 {
+                false => match b1 {
+                    false => match b0 {
+                        false => from_8(sh, sw, x),
+                        true => from_9(sh, sw, x),
+                    },
+                    true => match b0 {
+                        false => from_10(sh, sw, x),
+                        true => from_11(sh, sw, x),
+                    },
+                },
+                true => match b1 {
+                    false => match b0 {
+                        false => from_12(sh, sw, x),
+                        true => from_13(sh, sw, x),
+                    },
+                    true => match b0 {
+                        false => from_14(sh, sw, x),
+                        true => x,
+                    },
+                },
+            },
+        }
+    }
+
+    // The digit at bit `shift` of 32 big-endian nibbles, shift < 64
+    fn digit(digits: u128, shift: u8) -> u4 {
+        let (high, _): (u64, u64) = <u128>::into(digits);
+        jet::leftmost_64_4(jet::left_shift_64(shift, high))
+    }
+
+    fn next_digits(digits: u128) -> u128 {
+        let (high, low): (u64, u64) = <u128>::into(digits);
+        let (_, next_high): (u32, u64) = jet::full_left_shift_64_32(high, jet::leftmost_64_32(low));
+        <(u64, u64)>::into((next_high, jet::left_shift_64(32, low)))
+    }
+
+    fn next_index(index: u16) -> u16 {
+        let (_, next): (bool, u16) = jet::add_16(index, 8);
+        next
+    }
+
+    // Chains index to index + 7 from the first eight digits, their tips added to the public key hash.
+    // acc = (public key context, (digits left, (index, ADRS[0:16])))
+    fn absorb_group(group: [u128; 8], acc: (Ctx8, (u128, (u16, u128)))) -> (Ctx8, (u128, (u16, u128))) {
+        let ([s0, s1, s2, s3, s4, s5, s6, s7], (ctx, (digits, (index, adrs_head)))): ([u128; 8], (Ctx8, (u128, (u16, u128)))) = (group, acc);
+        (jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(ctx, chain(s0, digit(digits, 0), adrs_head, index)), chain(s1, digit(digits, 4), adrs_head, jet::or_16(index, 1))), chain(s2, digit(digits, 8), adrs_head, jet::or_16(index, 2))), chain(s3, digit(digits, 12), adrs_head, jet::or_16(index, 3))), chain(s4, digit(digits, 16), adrs_head, jet::or_16(index, 4))), chain(s5, digit(digits, 20), adrs_head, jet::or_16(index, 5))), chain(s6, digit(digits, 24), adrs_head, jet::or_16(index, 6))), chain(s7, digit(digits, 28), adrs_head, jet::or_16(index, 7))), (next_digits(digits), (next_index(index), adrs_head)))
+    }
+
+    // The 32 chains of a 16-byte message, chain i from digit i (big-endian nibbles), their tips added to ctx
+    pub fn absorb_chains(ctx: Ctx8, chains: [u128; 32], digits: u128, adrs_head: u128) -> Ctx8 {
+        let (absorbed, _): (Ctx8, (u128, (u16, u128))) = array_fold::<absorb_group, 4>(<[u128; 32]>::into(chains), (ctx, (digits, (0, adrs_head))));
+        absorbed
+    }
+}
+
+mod stateful {
+    use crate::hash::{adrs_head, eq_128, fxmss_up, nibble_sum_128, truncate_128, tweak_ctx, Tweak};
+    use crate::wots::absorb_chains;
+
+    // H_msg_sf over the bound message 0x00 ‖ len(ctx) = 0 ‖ sl_root ‖ message
+    fn message_digest(r: u128, index: u16, message: u256) -> u256 {
+        let inner: u256 = jet::sha_256_ctx_8_finalize(
+            jet::sha_256_ctx_8_add_32(
+                jet::sha_256_ctx_8_add_16(
+                    jet::sha_256_ctx_8_add_2(
+                        jet::sha_256_ctx_8_add_8(
+                            jet::sha_256_ctx_8_add_1(
+                                jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_init(), r), param::PK_SEED), param::SF_ROOT),
+                                245
+                            ),
+                            jet::left_pad_low_16_64(index)
+                        ),
+                        0
+                    ),
+                    param::SL_ROOT
+                ),
+                message
+            )
+        );
+
+        jet::sha_256_ctx_8_finalize(
+            jet::sha_256_ctx_8_add_8(
+                jet::sha_256_ctx_8_add_1(
+                    jet::sha_256_ctx_8_add_32(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_init(), r), param::PK_SEED), inner),
+                    245
+                ),
+                jet::left_pad_low_16_64(index)
+            )
+        )
+    }
+
+    // H_grind over ADRS[0:10] of WotsCGrind(245, index), then the 32 base-16 digits
+    fn grind(digest: u256, index: u16, counter: u16) -> u128 {
+        let ((adrs_high, _), (_, index_low)): ((u64, u64), (u8, u8)) = (<u128>::into(adrs_head(245, jet::left_pad_low_16_64(index), 22, 0)), <u16>::into(index));
+        let ctx: Ctx8 = <Tweak>::into(
+            ((None, (None, (Some(adrs_high), (None, (Some(<(u8, u8)>::into((index_low, 22))), None))))), (1, param::SEED_MIDSTATE))
+        );
+
+        truncate_128(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_2(jet::sha_256_ctx_8_add_4(jet::sha_256_ctx_8_add_32(ctx, digest), 0), counter)))
+    }
+
+    // The FXMSS root over the leaf at `index`, depth 10
+    fn fxmss_root(leaf: u128, index: u16, path: [u128; 10]) -> u128 {
+        let i: u64 = jet::left_pad_low_16_64(index);
+        let [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9]: [u128; 10] = path;
+        fxmss_up(255, jet::right_shift_64(10, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(9, i))), fxmss_up(254, jet::right_shift_64(9, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(8, i))), fxmss_up(253, jet::right_shift_64(8, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(7, i))), fxmss_up(252, jet::right_shift_64(7, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(6, i))), fxmss_up(251, jet::right_shift_64(6, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(5, i))), fxmss_up(250, jet::right_shift_64(5, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(4, i))), fxmss_up(249, jet::right_shift_64(4, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(3, i))), fxmss_up(248, jet::right_shift_64(3, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(2, i))), fxmss_up(247, jet::right_shift_64(2, i), <u1>::into(jet::rightmost_64_1(jet::right_shift_64(1, i))), fxmss_up(246, jet::right_shift_64(1, i), <u1>::into(jet::rightmost_64_1(i)), leaf, p0), p1), p2), p3), p4), p5), p6), p7), p8), p9)
+    }
+
+    pub fn verify(signature: (u128, (u16, (u16, ([u128; 32], [u128; 10])))), message: u256) {
+        let (r, (index, (counter, (chains, path)))): (u128, (u16, (u16, ([u128; 32], [u128; 10])))) = signature;
+        assert!(jet::lt_16(index, 1024));
+        let digits: u128 = grind(message_digest(r, index, message), index, counter);
+        assert!(jet::eq_16(nibble_sum_128(digits), 240));
+        let public_key: Ctx8 = absorb_chains(tweak_ctx(adrs_head(245, jet::left_pad_low_16_64(index), 17, 0), 0, 0), chains, digits, adrs_head(245, jet::left_pad_low_16_64(index), 16, 0));
+        assert!(eq_128(fxmss_root(truncate_128(jet::sha_256_ctx_8_finalize(public_key)), index, path), param::SF_ROOT));
+    }
+}
+
+mod stateless {
+    use crate::hash::{adrs_head, eq_128, nibble_sum_128, tree_up, truncate_128, tweak_ctx};
+    use crate::wots::{absorb_chains, chain};
+
+    // H_msg_sl over the contextualized message 0x00 ‖ len(ctx) = 0 ‖ sf_root ‖ message
+    fn message_digest(r: u128, message: u256) -> u256 {
+        let inner: u256 = jet::sha_256_ctx_8_finalize(
+            jet::sha_256_ctx_8_add_32(
+                jet::sha_256_ctx_8_add_16(
+                    jet::sha_256_ctx_8_add_2(
+                        jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_init(), r), param::PK_SEED), param::SL_ROOT),
+                        0
+                    ),
+                    param::SF_ROOT
+                ),
+                message
+            )
+        );
+
+        jet::sha_256_ctx_8_finalize(
+            jet::sha_256_ctx_8_add_4(jet::sha_256_ctx_8_add_32(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_init(), r), param::PK_SEED), inner), 0)
+        )
+    }
+
+    fn bits_13(x: u64) -> u32 {
+        let (_, low): (u32, u32) = <u64>::into(x);
+        jet::and_32(low, 8191)
+    }
+
+    // The root of a FORS tree over the leaf at `index`
+    fn fors_tree_root(sh: Option<u128>, leaf: u128, index: u32, path: [u128; 13]) -> u128 {
+        let [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12]: [u128; 13] = path;
+        tree_up(sh, 13, jet::right_shift_32(13, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(12, index))), tree_up(sh, 12, jet::right_shift_32(12, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(11, index))), tree_up(sh, 11, jet::right_shift_32(11, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(10, index))), tree_up(sh, 10, jet::right_shift_32(10, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(9, index))), tree_up(sh, 9, jet::right_shift_32(9, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(8, index))), tree_up(sh, 8, jet::right_shift_32(8, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(7, index))), tree_up(sh, 7, jet::right_shift_32(7, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(6, index))), tree_up(sh, 6, jet::right_shift_32(6, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(5, index))), tree_up(sh, 5, jet::right_shift_32(5, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(4, index))), tree_up(sh, 4, jet::right_shift_32(4, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(3, index))), tree_up(sh, 3, jet::right_shift_32(3, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(2, index))), tree_up(sh, 2, jet::right_shift_32(2, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(1, index))), tree_up(sh, 1, jet::right_shift_32(1, index), <u1>::into(jet::rightmost_32_1(index)), leaf, p0), p1), p2), p3), p4), p5), p6), p7), p8), p9), p10), p11), p12)
+    }
+
+    // The root of an XMSS tree over the leaf at `index`
+    fn xmss_root(sh: Option<u128>, leaf: u128, index: u32, path: [u128; 9]) -> u128 {
+        let [p0, p1, p2, p3, p4, p5, p6, p7, p8]: [u128; 9] = path;
+        tree_up(sh, 9, jet::right_shift_32(9, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(8, index))), tree_up(sh, 8, jet::right_shift_32(8, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(7, index))), tree_up(sh, 7, jet::right_shift_32(7, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(6, index))), tree_up(sh, 6, jet::right_shift_32(6, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(5, index))), tree_up(sh, 5, jet::right_shift_32(5, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(4, index))), tree_up(sh, 4, jet::right_shift_32(4, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(3, index))), tree_up(sh, 3, jet::right_shift_32(3, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(2, index))), tree_up(sh, 2, jet::right_shift_32(2, index), <u1>::into(jet::rightmost_32_1(jet::right_shift_32(1, index))), tree_up(sh, 1, jet::right_shift_32(1, index), <u1>::into(jet::rightmost_32_1(index)), leaf, p0), p1), p2), p3), p4), p5), p6), p7), p8)
+    }
+
+    // The root of FORS tree i, whose leaf has index i * 2^13 + leaf across the FORS key
+    fn fors_root(tree: (u128, [u128; 13]), i: u32, leaf: u32, adrs_head: u128) -> u128 {
+        let (secret, path): (u128, [u128; 13]) = tree;
+        let index: u32 = jet::or_32(jet::left_shift_32(13, i), leaf);
+        let (index_high, index_low): (u16, u16) = <u32>::into(index);
+        let node: u128 = truncate_128(jet::sha_256_ctx_8_finalize(jet::sha_256_ctx_8_add_16(tweak_ctx(adrs_head, <(u16, u16)>::into((0, index_high)), index_low), secret)));
+        fors_tree_root(Some(adrs_head), node, index, path)
+    }
+
+    // T_k over the 10 FORS roots. The leaves are the first 130 bits of the digest, 13 bits per tree.
+    fn fors_public_key(trees: [(u128, [u128; 13]); 10], digest: u256, tree: u64, keypair: u16) -> u128 {
+        let ((w0, w1), (w2, _)): ((u64, u64), (u64, u64)) = <u256>::into(digest);
+        let [t0, t1, t2, t3, t4, t5, t6, t7, t8, t9]: [(u128, [u128; 13]); 10] = trees;
+        let head: u128 = adrs_head(0, tree, 3, keypair);
+        let ctx: Ctx8 = tweak_ctx(adrs_head(0, tree, 4, keypair), 0, 0);
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t0, 0, bits_13(jet::right_shift_64(51, w0)), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t1, 1, bits_13(jet::right_shift_64(38, w0)), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t2, 2, bits_13(jet::right_shift_64(25, w0)), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t3, 3, bits_13(jet::right_shift_64(12, w0)), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t4, 4, bits_13(jet::or_64(jet::left_shift_64(1, w0), jet::right_shift_64(63, w1))), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t5, 5, bits_13(jet::right_shift_64(50, w1)), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t6, 6, bits_13(jet::right_shift_64(37, w1)), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t7, 7, bits_13(jet::right_shift_64(24, w1)), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t8, 8, bits_13(jet::right_shift_64(11, w1)), head));
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(ctx, fors_root(t9, 9, bits_13(jet::or_64(jet::left_shift_64(2, w1), jet::right_shift_64(62, w2))), head));
+
+        truncate_128(jet::sha_256_ctx_8_finalize(ctx))
+    }
+
+    // One hypertree layer: WOTS-TW key `keypair` of XMSS tree `tree` signs `message`, and the auth path gives the
+    // tree's root, the message of the next layer. acc = (message, tree, keypair, layer)
+    fn xmss_layer(signature: (([u128; 32], (u128, u128, u128)), [u128; 9]), acc: (u128, u64, u16, u8)) -> (u128, u64, u16, u8) {
+        let (((chains, (c0, c1, c2)), path), (message, tree, keypair, layer)): ((([u128; 32], (u128, u128, u128)), [u128; 9]), (u128, u64, u16, u8)) = (signature, acc);
+        let (_, checksum): (bool, u16) = jet::subtract_16(480, nibble_sum_128(message));
+        let ((_, d0), (d1, d2)): ((u4, u4), (u4, u4)) = <u16>::into(checksum);
+        let head: u128 = adrs_head(layer, tree, 0, keypair);
+        let ctx: Ctx8 = absorb_chains(tweak_ctx(adrs_head(layer, tree, 1, keypair), 0, 0), chains, message, head);
+        let ctx: Ctx8 = jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(jet::sha_256_ctx_8_add_16(ctx, chain(c0, d0, head, 32)), chain(c1, d1, head, 33)), chain(c2, d2, head, 34));
+        let leaf: u128 = truncate_128(jet::sha_256_ctx_8_finalize(ctx));
+        let root: u128 = xmss_root(Some(adrs_head(layer, tree, 2, 0)), leaf, <(u16, u16)>::into((0, keypair)), path);
+        let (_, next_layer): (bool, u8) = jet::increment_8(layer);
+
+        (root, jet::right_shift_64(9, tree), jet::and_16(jet::rightmost_64_16(tree), 511), next_layer)
+    }
+
+    pub fn verify(signature: (u128, ([(u128, [u128; 13]); 10], [(([u128; 32], (u128, u128, u128)), [u128; 9]); 5])), message: u256) {
+        let (r, (fors, hypertree)): (u128, ([(u128, [u128; 13]); 10], [(([u128; 32], (u128, u128, u128)), [u128; 9]); 5])) = signature;
+        let digest: u256 = message_digest(r, message);
+        // Bytes 16 to 23 of the digest: the last FORS bits, the 5-byte tree index and the 2-byte keypair index
+        let (_, (index_bits, _)): (u128, (u64, u64)) = <u256>::into(digest);
+        let tree: u64 = jet::and_64(jet::right_shift_64(16, index_bits), 0x0000000FFFFFFFFF);
+        let keypair: u16 = jet::and_16(jet::rightmost_64_16(index_bits), 511);
+        let (root, _, _, _): (u128, u64, u16, u8) = array_fold::<xmss_layer, 5>(hypertree, (fors_public_key(fors, digest, tree, keypair), tree, keypair, 0));
+        assert!(eq_128(root, param::SL_ROOT));
+    }
+}
+
+use crate::stateful::verify as verify_stateful;
+use crate::stateless::verify as verify_stateless;
+
+fn main() {
+    let _: Ctx8 = jet::sha_256_ctx_8_add_128(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_init(), witness::PADDING_0), witness::PADDING_1), witness::PADDING_2);
+    let _: Ctx8 = match witness::EXTRA_PADDING {
+        Some(chunks: [[u8; 512]; 2]) => {
+            let [first, second]: [[u8; 512]; 2] = chunks;
+            jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_init(), first), second)
+        },
+        None => jet::sha_256_ctx_8_init(),
+    };
+    let message: u256 = jet::sig_all_hash();
+
+    match witness::SIG {
+        Left(signature: (u128, (u16, (u16, ([u128; 32], [u128; 10]))))) => verify_stateful(signature, message),
+        Right(signature: (u128, ([(u128, [u128; 13]); 10], [(([u128; 32], (u128, u128, u128)), [u128; 9]); 5]))) => {
+            let _: Ctx8 = jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_add_512(jet::sha_256_ctx_8_init(), witness::STATELESS_PADDING_0), witness::STATELESS_PADDING_1), witness::STATELESS_PADDING_2), witness::STATELESS_PADDING_3), witness::STATELESS_PADDING_4), witness::STATELESS_PADDING_5), witness::STATELESS_PADDING_6), witness::STATELESS_PADDING_7), witness::STATELESS_PADDING_8), witness::STATELESS_PADDING_9), witness::STATELESS_PADDING_10), witness::STATELESS_PADDING_11), witness::STATELESS_PADDING_12), witness::STATELESS_PADDING_13), witness::STATELESS_PADDING_14), witness::STATELESS_PADDING_15), witness::STATELESS_PADDING_16), witness::STATELESS_PADDING_17), witness::STATELESS_PADDING_18), witness::STATELESS_PADDING_19), witness::STATELESS_PADDING_20), witness::STATELESS_PADDING_21), witness::STATELESS_PADDING_22), witness::STATELESS_PADDING_23), witness::STATELESS_PADDING_24), witness::STATELESS_PADDING_25), witness::STATELESS_PADDING_26), witness::STATELESS_PADDING_27), witness::STATELESS_PADDING_28), witness::STATELESS_PADDING_29), witness::STATELESS_PADDING_30), witness::STATELESS_PADDING_31), witness::STATELESS_PADDING_32), witness::STATELESS_PADDING_33), witness::STATELESS_PADDING_34), witness::STATELESS_PADDING_35), witness::STATELESS_PADDING_36), witness::STATELESS_PADDING_37), witness::STATELESS_PADDING_38), witness::STATELESS_PADDING_39), witness::STATELESS_PADDING_40), witness::STATELESS_PADDING_41), witness::STATELESS_PADDING_42), witness::STATELESS_PADDING_43), witness::STATELESS_PADDING_44), witness::STATELESS_PADDING_45), witness::STATELESS_PADDING_46), witness::STATELESS_PADDING_47), witness::STATELESS_PADDING_48), witness::STATELESS_PADDING_49), witness::STATELESS_PADDING_50);
+            verify_stateless(signature, message)
+        },
+    };
+}

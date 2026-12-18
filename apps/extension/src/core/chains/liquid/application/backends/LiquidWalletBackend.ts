@@ -2,7 +2,11 @@ import type {
 	AccountGroupId,
 	KeySourceId,
 } from "@/core/accounts/application/account-registry/model/identifiers";
-import type { KeyManagerState, UpdateKeyManagerState } from "@/core/key-manager/types";
+import type {
+	KeyManagerState,
+	ShrincsScript,
+	UpdateKeyManagerState,
+} from "@/core/key-manager/types";
 
 import type { LiquidChainRecord } from "../../chains/LiquidChainRecord";
 import type { LiquidAssetId, LiquidAssetMetadata } from "../../domain/LiquidAsset";
@@ -18,6 +22,7 @@ import type {
 	LiquidTransferReview,
 	LiquidUTXO,
 	LiquidWalletDescriptorEntry,
+	LiquidCoinLock,
 } from "../../domain/LiquidRpc";
 import type {
 	LiquidSignMessageResult,
@@ -58,6 +63,9 @@ export type LiquidActivityEntry = {
 	/** Signed: what the transaction added to or took from this account, per asset. */
 	changes: { amountSats: string; rawAssetId: string }[];
 	feeSats: string;
+	/** Coins the transaction moved between this account's regular and PQ coins. */
+	move?: { amounts: { amountSats: string; rawAssetId: string }[]; to: "pq" | "regular" };
+	pq: boolean;
 	timestamp: number | null;
 	txid: string;
 };
@@ -84,15 +92,18 @@ export type LiquidBlindingSecrets = {
 	valueBlindingFactor: string;
 };
 
+export type LiquidPqScript = ShrincsScript;
+
 export type LiquidUtxoSnapshot = {
 	address: string;
 	amountSats: string;
 	blindingSecrets?: LiquidBlindingSecrets;
 	confidential: boolean;
 	derivationPath?: string;
+	height: number | null;
+	lock: LiquidCoinLock;
 	rawAssetId: string;
 	scriptPubKey: string;
-	spendable: boolean;
 	txid: string;
 	txOut: string;
 	vout: number;

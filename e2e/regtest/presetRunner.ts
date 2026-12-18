@@ -7,6 +7,7 @@ import type { Wallet } from "../wallet";
 export type SentAction = {
 	result: LiquidProcessConfidentialTransactionResult;
 	shownFeeSats: bigint;
+	sides: "both" | "pq" | "regular";
 };
 
 export class PresetRunner {
@@ -28,11 +29,16 @@ export class PresetRunner {
 		return new PresetRunner(page, wallet);
 	}
 
-	async send(preset: string, action: string, { broadcast = true } = {}): Promise<SentAction> {
-		await this.#page
-			.getByRole("group", { name: preset })
-			.getByRole("button", { exact: true, name: action })
-			.click();
+	async send(
+		preset: string,
+		action: string,
+		{ broadcast = true, from }: { broadcast?: boolean; from?: "PQ" | "Regular" } = {},
+	): Promise<SentAction> {
+		const group = this.#page.getByRole("group", { name: preset });
+
+		if (!(await group.isVisible())) await this.#page.getByText("More", { exact: true }).click();
+
+		await group.getByRole("button", { exact: true, name: action }).click();
 
 		if (!broadcast) {
 			const request = this.#page.getByLabel("Or paste the request JSON");
@@ -55,7 +61,11 @@ export class PresetRunner {
 		refused.catch(() => {});
 
 		const window = await Promise.race([confirmation, refused]);
-		const shownFeeSats = await Promise.race([window.shownFeeSats(), refused]);
+		const sides = await Promise.race([window.sides(), refused]);
+
+		if (from !== undefined && sides === "both") await window.payFrom(from);
+
+		const shownFeeSats = await window.shownFeeSats();
 
 		await window.approve(broadcast ? "Sign and send" : "Sign");
 		await window.done();
@@ -71,6 +81,7 @@ export class PresetRunner {
 		return {
 			result: JSON.parse(text!) as LiquidProcessConfidentialTransactionResult,
 			shownFeeSats,
+			sides,
 		};
 	}
 

@@ -1,7 +1,9 @@
+import { useCoinView } from "@/store/coinView";
 import { UiScrollArea } from "@/ui/UiScrollArea";
 
 import { QuickActions } from "../../components/QuickActions";
 import { useHome } from "../../HomeContext";
+import { hasPqCoins, viewedPortfolio } from "../../HomeContext/viewedPortfolio";
 import { useAccountActivity } from "../Activity/useAccountActivity";
 import { BalanceSummary } from "./components/BalanceSummary";
 import { HomeHeader } from "./components/HomeHeader";
@@ -10,6 +12,8 @@ import { TokenList } from "./components/TokenList";
 
 export function OverviewPage() {
 	const { accountGroup, chain, portfolio } = useHome();
+	const view = useCoinView((state) => state.view);
+	const viewed = viewedPortfolio(portfolio, view);
 	const activity = useAccountActivity({
 		accountGroupId: accountGroup.id,
 		chainId: chain.id,
@@ -25,13 +29,14 @@ export function OverviewPage() {
 						<BalanceSummary
 							error={portfolio.error}
 							isSyncing={portfolio.isSyncing}
-							native={portfolio.native}
+							native={viewed.native}
+							withCoinViews={hasPqCoins(portfolio)}
 						/>
 						<PortfolioRefresh />
 					</div>
 					<div className="flex flex-col gap-6">
 						<QuickActions waiting={activity.held.length + activity.pending.length} />
-						<TokenList tokens={portfolio.tokens} />
+						<TokenList tokens={viewed.tokens} />
 					</div>
 				</div>
 			</UiScrollArea>

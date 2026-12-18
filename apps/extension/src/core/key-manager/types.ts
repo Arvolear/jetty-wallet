@@ -1,5 +1,8 @@
 import type { AccountModelState } from "@/core/accounts/application/account-registry/model/account-model";
-import type { KeySourceId } from "@/core/accounts/application/account-registry/model/identifiers";
+import type {
+	AccountGroupId,
+	KeySourceId,
+} from "@/core/accounts/application/account-registry/model/identifiers";
 import type { SecretMaterialKind } from "@/core/accounts/application/account-registry/model/key-source";
 import type { TimestampMs } from "@/core/accounts/application/account-registry/model/time";
 
@@ -14,10 +17,25 @@ export type SecretMaterialRecord = {
 	value: string;
 };
 
+export type ShrincsScript = {
+	address: string;
+	publicKey: string;
+	scriptPubKey: string;
+};
+
+/** SHRINCS signing state. Only key sources listed here sign stateful, so a state without it signs stateless. */
+export type ShrincsState = {
+	/** The next unused leaf of each account key, by the fingerprint of the account's mnemonic. */
+	nextLeaves: Record<string, number>;
+	scripts: Record<AccountGroupId, Record<string, ShrincsScript>>;
+	statefulKeySources: KeySourceId[];
+};
+
 export type KeyManagerState = {
 	accountModel: AccountModelState;
 	createdAt: TimestampMs;
 	secretMaterials: Record<KeySourceId, SecretMaterialRecord>;
+	shrincs?: ShrincsState;
 	updatedAt: TimestampMs;
 	version: 2;
 };
@@ -31,5 +49,5 @@ export type CreateLocalRootKeyManagerStateInput = {
 	keySourceId?: KeySourceId;
 	name?: string;
 	seedMaterial: string;
-	source?: "generated" | "imported";
+	source: "generated" | "imported";
 };

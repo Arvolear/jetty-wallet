@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, within } from "storybook/test";
 
+import { MOCK_CHAIN } from "@/mocks/world";
+
 import {
 	IDENTITY_SHARED_KEY_CONFIRMATION_KIND,
 	IdentitySharedKeyConfirmation,
@@ -21,7 +23,7 @@ const meta = {
 			kdfInfoText: "Lending chat encryption v1",
 			kdfSalt: "000102030405060708090a0b0c0d0e0f",
 			kind: IDENTITY_SHARED_KEY_CONFIRMATION_KIND,
-			network: "Liquid Testnet",
+			network: MOCK_CHAIN.name,
 			theirPublicKey: THEIR_PUBLIC_KEY,
 			theirPublicKeyFingerprint: "1de8638e3372e720",
 		},
@@ -56,7 +58,7 @@ export const UnreadablePurposeNoSalt: Story = {
 			kdfInfoFingerprint: "8989f643724d20c1",
 			kdfSalt: "",
 			kind: IDENTITY_SHARED_KEY_CONFIRMATION_KIND,
-			network: "Liquid Testnet",
+			network: MOCK_CHAIN.name,
 			theirPublicKey: THEIR_PUBLIC_KEY,
 			theirPublicKeyFingerprint: "1de8638e3372e720",
 		},

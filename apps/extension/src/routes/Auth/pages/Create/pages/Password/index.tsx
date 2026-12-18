@@ -47,7 +47,11 @@ export function AuthCreatePasswordPage() {
 
 	const createVaultMutation = useMutation({
 		mutationFn: (values: PasswordForm) =>
-			walletVaultClient.create({ seedMaterial, passphrase: values.passphrase }),
+			walletVaultClient.create({
+				passphrase: values.passphrase,
+				seedMaterial,
+				source: importedSeed ? "imported" : "generated",
+			}),
 		onSuccess: () => {
 			reset();
 			void navigate({ to: "/app" });

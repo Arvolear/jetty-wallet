@@ -137,10 +137,27 @@ const secretMaterialRecordSchema = z.object({
 	value: z.string(),
 });
 
+const shrincsStateSchema = z.object({
+	nextLeaves: z.record(z.string(), z.number().int().nonnegative()),
+	scripts: z.record(
+		accountGroupIdSchema,
+		z.record(
+			z.string(),
+			z.object({
+				address: z.string().min(1),
+				publicKey: z.string().regex(/^[0-9a-f]{96}$/u),
+				scriptPubKey: z.string().regex(/^[0-9a-f]+$/u),
+			}),
+		),
+	),
+	statefulKeySources: z.array(keySourceIdSchema),
+});
+
 const keyManagerStateSchema = z.object({
 	accountModel: accountModelStateSchema,
 	createdAt: timestampSchema,
 	secretMaterials: z.record(keySourceIdSchema, secretMaterialRecordSchema),
+	shrincs: shrincsStateSchema.optional(),
 	updatedAt: timestampSchema,
 	version: z.literal(KEY_MANAGER_STATE_VERSION),
 });
