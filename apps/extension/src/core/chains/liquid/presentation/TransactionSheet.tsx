@@ -2,6 +2,7 @@ import { LinkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import { type ReactNode, useRef } from "react";
 
+import { PqBadge } from "@/common/PqBadge";
 import { GLASS_CARD, ROW_DIVIDER } from "@/theme/surfaces";
 import { cn } from "@/theme/utils.ts";
 import { UiCopyCard } from "@/ui/UiCopyButton";
@@ -16,6 +17,7 @@ export type TransactionSheetContent = {
 	explorerUrl: string | null;
 	headline: string;
 	icon: IconSvgElement;
+	pq?: boolean;
 	rows: { label: string; value: ReactNode }[];
 };
 
@@ -47,6 +49,7 @@ export function TransactionSheet({
 							<UiDrawerTitle className="text-muted-foreground flex items-center gap-2 text-sm font-normal opacity-70">
 								<HugeiconsIcon icon={active.icon} size={16} />
 								Transaction
+								{active.pq ? <PqBadge /> : null}
 							</UiDrawerTitle>
 							<Headline text={active.headline} />
 						</UiDrawerHeader>

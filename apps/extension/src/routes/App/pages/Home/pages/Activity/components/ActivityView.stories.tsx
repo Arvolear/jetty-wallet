@@ -58,6 +58,17 @@ export const Default: Story = {
 	},
 };
 
+export const MoveToPq: Story = {
+	play: async ({ canvasElement }) => {
+		await userEvent.click(within(canvasElement).getByText("To PQ"));
+
+		const sheet = within(canvasElement.ownerDocument.body);
+
+		await expect(await sheet.findByText("Direction")).toBeVisible();
+		await expect(sheet.getAllByText("To PQ")).toHaveLength(2);
+	},
+};
+
 export const HeldCoins: Story = {
 	play: async ({ canvasElement }) => {
 		await userEvent.click(within(canvasElement).getByText("Pay · dapp.example.org"));

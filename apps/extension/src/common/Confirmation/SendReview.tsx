@@ -1,8 +1,9 @@
 import { useState } from "react";
 
+import { PqBadge } from "@/common/PqBadge";
 import type { TransferQuote } from "@/core/accounts/application/accounts-rpc/model/types";
 
-import { AssetsGroup, ConfirmationDetails, DetailsRow } from "./ConfirmationDetails";
+import { AssetsGroup, ConfirmationDetails, DetailsGroup, DetailsRow } from "./ConfirmationDetails";
 import { ConfirmationActions, ConfirmationLayout } from "./ConfirmationLayout";
 import { AmountRow, ConfirmationNote, ConfirmationSection, TextBlock } from "./ConfirmationParts";
 import { DEFAULT_TARGET_BLOCKS, FeeSpeedPicker } from "./FeeSpeedPicker";
@@ -74,7 +75,16 @@ export function SendReview({
 				/>
 			}
 		>
-			<ConfirmationSection title="Balance changes">
+			<ConfirmationSection
+				title="Balance changes"
+				aside={
+					pqSigning.length > 0 ? (
+						<span className="-my-1 flex">
+							<PqBadge />
+						</span>
+					) : undefined
+				}
+			>
 				{asset.id === feeAsset.id ? (
 					<AmountRow asset={asset} units={-(amount + fee)} note="Payment and fee" />
 				) : (
@@ -102,17 +112,22 @@ export function SendReview({
 					recipient gets the amount as two confidential coins.
 				</ConfirmationNote>
 			) : null}
-			{pqSigning.length > 0 && (
-				<ConfirmationSection title="PQ inputs">
-					{pqSigning
-						.map((signing, index) => ({ position: index + 1, signing }))
-						.map(({ position, signing }) => (
-							<DetailsRow key={position} index={position} label={`PQ, ${signing}`} />
-						))}
-				</ConfirmationSection>
-			)}
 			<FeeSpeedPicker value={targetBlocks} fees={review.quotes} onChange={setTargetBlocks} />
 			<ConfirmationDetails>
+				{pqSigning.length > 0 && (
+					<DetailsGroup title="Inputs">
+						{pqSigning.map((signing, index) => (
+							<DetailsRow
+								badge={<PqBadge />}
+								detail={`${signing} signature`}
+								index={index + 1}
+								// oxlint-disable-next-line react/no-array-index-key
+								key={index}
+								label="This account"
+							/>
+						))}
+					</DetailsGroup>
+				)}
 				<AssetsGroup assets={[asset, feeAsset]} />
 			</ConfirmationDetails>
 			{error !== null && <p className="text-destructive px-4 text-sm break-words">{error}</p>}

@@ -39,6 +39,7 @@ export function LiquidTxDetailSheet({
 					explorerUrl: liquidExplorerTxUrl(chain, item.id),
 					headline: `${directionLook(item.direction).sign}${formatAmount(item.amount, token.decimals)} ${token.symbol}`,
 					icon: directionLook(item.direction).icon,
+					pq: item.pq,
 					rows: [
 						{ label: "Direction", value: <span className="capitalize">{item.direction}</span> },
 						{ label: "Status", value: <LiquidTxStatusBadge status={item.status} /> },

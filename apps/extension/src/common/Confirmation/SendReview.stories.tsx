@@ -150,8 +150,8 @@ export const PqInputs: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		await expect(canvas.getByText("PQ, stateful")).toBeVisible();
-		await expect(canvas.getByText("PQ, stateless")).toBeVisible();
+		await expect(canvas.getByText("stateful signature")).toBeVisible();
+		await expect(canvas.getByText("stateless signature")).toBeVisible();
 		await expect(canvas.getByText(/two confidential coins/)).toBeVisible();
 		await expect(canvas.getByRole("button", { name: "Signing…" })).toBeDisabled();
 	},

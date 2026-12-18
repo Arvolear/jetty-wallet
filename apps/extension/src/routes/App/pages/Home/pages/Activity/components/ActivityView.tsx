@@ -264,8 +264,11 @@ function entrySheet(
 		explorerUrl: liquidExplorerTxUrl(chain, entry.txid),
 		headline: headlineOf(entry, assets) ?? "",
 		icon: iconOf(entry),
+		pq: entry.pq,
 		rows: [
-			...(entry.label ? dappRows(entry.label) : []),
+			...(entry.label
+				? dappRows(entry.label)
+				: [{ label: "Direction", value: plainTitleOf(entry) }]),
 			{
 				label: "Status",
 				value: <LiquidTxStatusBadge status={entry.timestamp === null ? "pending" : "confirmed"} />,
