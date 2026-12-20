@@ -21,10 +21,24 @@ browser.runtime.onMessage.addListener((message) => {
 
 	return (async (): Promise<OffscreenScanResponse> => {
 		try {
+			if (message.op === "expireScans") {
+				await getScanClient().expireScans(message.input);
+
+				return { ok: true, op: "expireScans" };
+			}
+
 			if (message.op === "scan") {
 				const { updates } = await getScanClient().scan(message.input);
 
 				return { ok: true, op: "scan", updatesBase64: updates.map(bytesToBase64) };
+			}
+
+			if (message.op === "scanPq") {
+				return {
+					ok: true,
+					op: "scanPq",
+					transactions: await getScanClient().scanPq(message.input),
+				};
 			}
 
 			if (message.op === "signShrincs") {

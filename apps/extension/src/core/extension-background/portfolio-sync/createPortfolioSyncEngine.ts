@@ -8,7 +8,7 @@ import type { PortfolioSnapshotStore } from "./portfolioSnapshotStore";
 
 export type PortfolioSyncTarget = {
 	key: string;
-	scan: () => Promise<PortfolioData>;
+	scan: (options: { force: boolean }) => Promise<PortfolioData>;
 };
 
 export type PortfolioSyncEngine = {
@@ -108,7 +108,7 @@ export function createPortfolioSyncEngine(
 
 		const sync = (async () => {
 			try {
-				entry.data = await target.scan();
+				entry.data = await target.scan({ force: options?.force === true });
 				entry.error = null;
 				entry.syncedAt = Date.now();
 

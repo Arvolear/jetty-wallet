@@ -1,4 +1,5 @@
 import type { LwkWasmModule } from "../loadLwkWasm";
+import { FreshScan, type FreshScanTiming } from "./FreshScan";
 
 type LwkWollet = InstanceType<LwkWasmModule["Wollet"]>;
 type LwkUpdate = InstanceType<LwkWasmModule["Update"]>;
@@ -7,11 +8,12 @@ type Scan = (wollet: LwkWollet) => Promise<LwkUpdate | undefined>;
 /** An account's wallet together with the ordered LWK updates that built it from empty. */
 export class WalletLog {
 	readonly wollet: LwkWollet;
+	readonly #fresh: FreshScan<void>;
 	readonly #updates: Uint8Array[] = [];
-	#scanning: Promise<void> | null = null;
 
-	constructor(wollet: LwkWollet) {
+	constructor(wollet: LwkWollet, timing: FreshScanTiming) {
 		this.wollet = wollet;
+		this.#fresh = new FreshScan(timing);
 	}
 
 	/** Each update applies only to the state it was computed on, so an empty wallet takes the log in order. */
@@ -31,13 +33,13 @@ export class WalletLog {
 		return this.#updates;
 	}
 
-	/** A scan requested while another runs shares that scan, since two updates computed on one state cannot both apply. */
-	sync(scan: Scan): Promise<void> {
-		this.#scanning ??= this.#scanOnce(scan).finally(() => {
-			this.#scanning = null;
-		});
+	expire(): void {
+		this.#fresh.expire();
+	}
 
-		return this.#scanning;
+	/** A scan requested while another runs shares that scan, since two updates computed on one state cannot both apply. */
+	sync(scan: Scan, options?: { force?: boolean }): Promise<void> {
+		return this.#fresh.run(() => this.#scanOnce(scan), options);
 	}
 
 	async #scanOnce(scan: Scan): Promise<void> {

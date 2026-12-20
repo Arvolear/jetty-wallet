@@ -1,7 +1,7 @@
 import { logger } from "@/core/logger";
 
 import { signShrincs } from "../../shrincs/signShrincs";
-import { readActivity, scanAndRead, scanUpdates } from "./liquidScanCore";
+import { expireScans, readActivity, scanAndRead, scanPq, scanUpdates } from "./liquidScanCore";
 import type { SyncWorkerRequest, SyncWorkerResponse } from "./protocol";
 
 type WorkerScope = {
@@ -16,12 +16,22 @@ const ctx = self as unknown as WorkerScope;
 
 async function handle(request: SyncWorkerRequest): Promise<void> {
 	try {
-		if (request.op === "scan") {
+		if (request.op === "expireScans") {
+			expireScans(request);
+			ctx.postMessage({ id: request.id, ok: true, op: "expireScans" });
+		} else if (request.op === "scan") {
 			ctx.postMessage({
 				id: request.id,
 				ok: true,
 				op: "scan",
 				updates: await scanUpdates(request),
+			});
+		} else if (request.op === "scanPq") {
+			ctx.postMessage({
+				id: request.id,
+				ok: true,
+				op: "scanPq",
+				transactions: await scanPq(request),
 			});
 		} else if (request.op === "signShrincs") {
 			ctx.postMessage({

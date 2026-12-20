@@ -6,11 +6,20 @@ import type {
 	LiquidUtxoSnapshot,
 } from "../../../application/backends/LiquidWalletBackend";
 import type { ShrincsSignInput } from "../../shrincs/signShrincs";
-import type { ScanRequest, SyncWorkerRequest, SyncWorkerResponse } from "./protocol";
+import type {
+	ExpireScansRequest,
+	ScanPqRequest,
+	ScanRequest,
+	SyncWorkerRequest,
+	SyncWorkerResponse,
+} from "./protocol";
+import type { PqTransaction } from "./readPqWallet";
 
-export type ScanInput = Pick<ScanRequest, "chain" | "descriptor" | "pq">;
+export type ScanInput = Pick<ScanRequest, "chain" | "descriptor" | "force" | "pq">;
 /** The ordered LWK updates that build the account's wallet from empty. */
 export type ScanResult = { updates: Uint8Array[] };
+export type ExpireScansInput = Pick<ExpireScansRequest, "chain" | "descriptor">;
+export type ScanPqInput = Pick<ScanPqRequest, "address" | "chain">;
 export type ScanAndReadResult = {
 	assets: LiquidAssetBalance[];
 	utxos: LiquidUtxoSnapshot[];
@@ -30,9 +39,11 @@ export type ActivityPageResult = {
 type SuccessResponse = Extract<SyncWorkerResponse, { ok: true }>;
 
 export type SyncWorkerClient = {
+	expireScans: (input: ExpireScansInput) => Promise<void>;
 	readActivity: (input: ReadActivityInput) => Promise<ActivityPageResult>;
 	scan: (input: ScanInput) => Promise<ScanResult>;
 	scanAndRead: (input: ScanInput) => Promise<ScanAndReadResult>;
+	scanPq: (input: ScanPqInput) => Promise<PqTransaction[]>;
 	signShrincs: (input: ShrincsSignInput) => Promise<string>;
 };
 
@@ -86,6 +97,11 @@ export function createWorkerScanClient(): SyncWorkerClient {
 	}
 
 	return {
+		async expireScans(input) {
+			const response = await request({ op: "expireScans", ...input });
+
+			if (response.op !== "expireScans") throw new Error("Unexpected sync worker response.");
+		},
 		async readActivity(input) {
 			const response = await request({ op: "readActivity", ...input });
 
@@ -106,6 +122,13 @@ export function createWorkerScanClient(): SyncWorkerClient {
 			if (response.op !== "scanAndRead") throw new Error("Unexpected sync worker response.");
 
 			return { assets: response.assets, utxos: response.utxos };
+		},
+		async scanPq(input) {
+			const response = await request({ op: "scanPq", ...input });
+
+			if (response.op !== "scanPq") throw new Error("Unexpected sync worker response.");
+
+			return response.transactions;
 		},
 		async signShrincs(input) {
 			const response = await request({ op: "signShrincs", ...input });

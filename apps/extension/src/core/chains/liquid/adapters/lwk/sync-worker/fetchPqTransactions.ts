@@ -2,6 +2,7 @@ import { bytesToHex } from "@noble/hashes/utils.js";
 
 import type { LiquidChainRecord } from "../../../chains/LiquidChainRecord";
 import type { PqTransaction } from "./readPqWallet";
+import { RATE_LIMITED } from "./scanErrors";
 
 type Seen = Omit<PqTransaction, "hex">;
 
@@ -118,6 +119,8 @@ async function request(chain: LiquidChainRecord, path: string): Promise<Response
 		headers,
 		...(backend.timeout ? { signal: AbortSignal.timeout(backend.timeout * 1000) } : {}),
 	});
+
+	if (response.status === 429) throw new Error(RATE_LIMITED);
 
 	if (!response.ok) {
 		throw new Error(`The Liquid backend answered ${response.status} for /${path.split("?")[0]}`);

@@ -73,7 +73,11 @@ export type LiquidAccountRuntime = {
 	resolveScanTarget: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidScanTarget>;
 	/** The account's PQ address, derived and tracked from the first call on. */
 	revealPqAddress: (input: ResolveLiquidWalletAccountInput) => Promise<string>;
-	scanPortfolio: (target: LiquidScanTarget) => Promise<LiquidPortfolio>;
+	/** A forced scan skips the worker's recent result, for a refresh asked for by hand. */
+	scanPortfolio: (
+		target: LiquidScanTarget,
+		options?: { force: boolean },
+	) => Promise<LiquidPortfolio>;
 	sendTransfer: (
 		input: ResolveLiquidWalletAccountInput,
 		transfer: LiquidPopupTransferInput,

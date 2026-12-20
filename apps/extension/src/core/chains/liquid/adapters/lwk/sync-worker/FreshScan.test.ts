@@ -1,0 +1,73 @@
+import { describe, expect, test } from "bun:test";
+
+import { FreshScan } from "./FreshScan";
+
+function counted(answers: (() => Promise<string>)[]) {
+	const calls = { count: 0 };
+
+	return {
+		calls,
+		start: () => {
+			calls.count += 1;
+
+			return answers[calls.count - 1]!();
+		},
+	};
+}
+
+const failing = async (): Promise<string> => {
+	throw new Error("rate limited");
+};
+
+const fresh = () =>
+	new FreshScan<string>({
+		freshMs: 50,
+		limitMs: 20,
+		staleMs: 150,
+		tooSlow: () => new Error("too slow"),
+	});
+
+describe("FreshScan", () => {
+	test("requests within the fresh window share one scan and its result", async () => {
+		const scan = fresh();
+		const { calls, start } = counted([async () => "first"]);
+
+		expect(await Promise.all([scan.run(start), scan.run(start)])).toEqual(["first", "first"]);
+		expect(await scan.run(start)).toBe("first");
+		expect(calls.count).toBe(1);
+	});
+
+	test("a forced request, or one after expiring, scans again within the fresh window", async () => {
+		const scan = fresh();
+		const { start } = counted([async () => "first", async () => "second", async () => "third"]);
+
+		await scan.run(start);
+
+		expect(await scan.run(start, { force: true })).toBe("second");
+
+		scan.expire();
+
+		expect(await scan.run(start)).toBe("third");
+		expect(await scan.run(start)).toBe("third");
+	});
+
+	test("a failed scan falls back to the last good result only within the stale window", async () => {
+		const scan = fresh();
+		const { start } = counted([async () => "first", failing, failing]);
+
+		await scan.run(start);
+		await Bun.sleep(60);
+
+		expect(await scan.run(start)).toBe("first");
+
+		await Bun.sleep(100);
+
+		await expect(scan.run(start)).rejects.toThrow("rate limited");
+	});
+
+	test("a scan past the limit fails with the too-slow error", async () => {
+		const { start } = counted([() => new Promise(() => {})]);
+
+		await expect(fresh().run(start)).rejects.toThrow("too slow");
+	});
+});

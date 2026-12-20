@@ -6,10 +6,12 @@ import type {
 } from "../../../application/backends/LiquidWalletBackend";
 import type { LiquidChainRecord } from "../../../chains/LiquidChainRecord";
 import type { ShrincsSignInput } from "../../shrincs/signShrincs";
+import type { PqTransaction } from "./readPqWallet";
 
 type BaseScanRequest = {
 	chain: LiquidChainRecord;
 	descriptor: string;
+	force?: boolean;
 	id: number;
 	pq?: LiquidPqScript;
 };
@@ -17,6 +19,15 @@ type BaseScanRequest = {
 export type ScanRequest = BaseScanRequest & { op: "scan" };
 
 export type ScanAndReadRequest = BaseScanRequest & { op: "scanAndRead" };
+
+export type ExpireScansRequest = {
+	chain: LiquidChainRecord;
+	descriptor: string;
+	id: number;
+	op: "expireScans";
+};
+
+export type ScanPqRequest = { address: string; chain: LiquidChainRecord; id: number; op: "scanPq" };
 
 export type ReadActivityRequest = BaseScanRequest & {
 	cursor: string | null;
@@ -28,9 +39,11 @@ export type ReadActivityRequest = BaseScanRequest & {
 export type SignShrincsRequest = ShrincsSignInput & { id: number; op: "signShrincs" };
 
 export type SyncWorkerRequest =
+	| ExpireScansRequest
 	| ReadActivityRequest
 	| ScanRequest
 	| ScanAndReadRequest
+	| ScanPqRequest
 	| SignShrincsRequest;
 
 export type SyncWorkerResponse =
@@ -49,5 +62,7 @@ export type SyncWorkerResponse =
 			ok: true;
 			op: "readActivity";
 	  }
+	| { id: number; ok: true; op: "expireScans" }
+	| { id: number; ok: true; op: "scanPq"; transactions: PqTransaction[] }
 	| { id: number; ok: true; op: "signShrincs"; signatureHex: string }
 	| { id: number; ok: false; error: string };

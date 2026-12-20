@@ -9,7 +9,7 @@ import type {
 	ResolveLiquidWalletAccountInput,
 } from "../../application/backends/LiquidWalletBackend";
 import type { LiquidPqReviewWallet } from "../../application/methods/processConfidentialTransaction";
-import { fetchPqTransactions } from "../lwk/sync-worker/fetchPqTransactions";
+import { getSyncWorkerClient } from "../lwk/sync-worker/createSyncWorkerClient";
 import { type PqTransaction, readPqWallet } from "../lwk/sync-worker/readPqWallet";
 import { sentTransactions } from "../lwk/wallet/sentTransactions";
 import { withAccountMnemonic } from "../lwk/wallet/withAccountMnemonic";
@@ -50,7 +50,10 @@ export async function readPqHoldings(
 	pq: LiquidPqScript,
 	fingerprint: string,
 ): Promise<PqHoldings> {
-	const transactions = await fetchPqTransactions(input.chain, pq.address);
+	const transactions = await getSyncWorkerClient().scanPq({
+		address: pq.address,
+		chain: input.chain,
+	});
 	const seen = new Set(transactions.map(({ txid }) => txid));
 	const held = sentTransactions
 		.pqUnseen(account, seen)

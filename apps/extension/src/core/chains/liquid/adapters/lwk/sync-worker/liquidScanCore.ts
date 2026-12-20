@@ -16,12 +16,16 @@ import { readOwnedWalletUtxos, sumByAsset } from "../wallet/readOwnedWalletUtxos
 import { readWalletActivity } from "../wallet/readWalletData";
 import { type AssetMetadata, resolveIssuedAssetMetadata } from "../wallet/resolveAssetMetadata";
 import { fetchPqTransactions } from "./fetchPqTransactions";
-import { mergeActivity, readPqWallet } from "./readPqWallet";
+import { FreshScan, type FreshScanTiming } from "./FreshScan";
+import { mergeActivity, type PqTransaction, readPqWallet } from "./readPqWallet";
+import { RATE_LIMITED, TOO_SLOW } from "./scanErrors";
 import { WalletLog } from "./WalletLog";
 
 export type LiquidScanInput = {
 	chain: LiquidChainRecord;
 	descriptor: string;
+	/** Scans even when the last scan is still fresh, for a refresh asked for by hand. */
+	force?: boolean;
 	id: number;
 	pq?: LiquidPqScript;
 };
@@ -35,7 +39,17 @@ export type LiquidReadActivityInput = LiquidScanInput & {
 // Without registry metadata the decimals are unknown, so amounts stay in raw units.
 const UNKNOWN_ASSET_DECIMALS = 0;
 
+const SCAN_TIMING: FreshScanTiming = {
+	// A quote, a Max and the send itself follow each other within seconds, and each would scan again.
+	freshMs: 30_000,
+	// LWK backs off up to a minute on a rate-limited backend, past the popup's 60 s wait.
+	limitMs: 40_000,
+	staleMs: 60_000,
+	tooSlow: () => new Error(TOO_SLOW),
+};
+
 const walletLogs = new Map<string, WalletLog>();
+const pqScans = new Map<string, FreshScan<PqTransaction[]>>();
 const pqActivityCache = new Map<string, LiquidActivityEntry[]>();
 
 function walletLogKey(input: { chain: LiquidChainRecord; descriptor: string }): string {
@@ -48,13 +62,41 @@ export async function scanUpdates(input: LiquidScanInput): Promise<Uint8Array[]>
 	return [...log.updates];
 }
 
+/** A broadcast changes the account's regular and PQ coins, so their next scans read the backend again. */
+export function expireScans(input: { chain: LiquidChainRecord; descriptor: string }): void {
+	walletLogs.get(walletLogKey(input))?.expire();
+
+	for (const [key, scan] of pqScans) {
+		if (key.startsWith(`${input.chain.id}:`)) scan.expire();
+	}
+}
+
+export function scanPq(input: {
+	address: string;
+	chain: LiquidChainRecord;
+	force?: boolean;
+}): Promise<PqTransaction[]> {
+	const key = `${input.chain.id}:${input.address}`;
+	let scan = pqScans.get(key);
+
+	if (!scan) {
+		scan = new FreshScan(SCAN_TIMING);
+		pqScans.set(key, scan);
+	}
+
+	return scan.run(() => fetchPqTransactions(input.chain, input.address), input);
+}
+
 export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletSnapshot> {
 	const scanStartedAt = Date.now();
 	const { lwk, log, logKey, network } = await syncedLog(input);
 	const { wollet } = log;
 
 	const pqWallet = input.pq
-		? readPqWallet(input.pq, await fetchPqTransactions(input.chain, input.pq.address))
+		? readPqWallet(
+				input.pq,
+				await scanPq({ address: input.pq.address, chain: input.chain, force: input.force }),
+			)
 		: { activity: [], utxos: [] };
 
 	pqActivityCache.set(logKey, pqWallet.activity);
@@ -105,7 +147,10 @@ async function syncedLog(input: LiquidScanInput) {
 	let log = walletLogs.get(logKey);
 
 	if (!log) {
-		log = new WalletLog(new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)));
+		log = new WalletLog(
+			new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)),
+			SCAN_TIMING,
+		);
 		walletLogs.set(logKey, log);
 	}
 
@@ -125,10 +170,13 @@ async function syncedLog(input: LiquidScanInput) {
 			});
 
 			return update;
+		} catch (error) {
+			// LWK's error reaches here as text, so only the wording tells a rate limit apart.
+			throw String(error).includes("rate limited") ? new Error(RATE_LIMITED) : error;
 		} finally {
 			client.free();
 		}
-	});
+	}, input);
 
 	return { lwk, log, logKey, network };
 }

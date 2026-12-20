@@ -4,7 +4,13 @@ import { base64ToBytes } from "@/helpers/base64";
 import { sleep } from "@/helpers/promise";
 
 import type { ShrincsSignInput } from "../../shrincs/signShrincs";
-import type { ReadActivityInput, ScanInput, SyncWorkerClient } from "./createWorkerScanClient";
+import type {
+	ExpireScansInput,
+	ReadActivityInput,
+	ScanInput,
+	ScanPqInput,
+	SyncWorkerClient,
+} from "./createWorkerScanClient";
 import { OFFSCREEN_SCAN_TARGET, type OffscreenScanResponse } from "./offscreenProtocol";
 
 type ChromeOffscreenApi = {
@@ -45,8 +51,10 @@ async function ensureOffscreenDocument(offscreen: ChromeOffscreenApi): Promise<v
 }
 
 type OffscreenRequestPayload =
+	| { input: ExpireScansInput; op: "expireScans" }
 	| { input: ScanInput; op: "scan" | "scanAndRead" }
 	| { input: ReadActivityInput; op: "readActivity" }
+	| { input: ScanPqInput; op: "scanPq" }
 	| { input: ShrincsSignInput; op: "signShrincs" };
 
 async function requestScan(payload: OffscreenRequestPayload): Promise<OffscreenScanResponse> {
@@ -75,6 +83,12 @@ async function requestScan(payload: OffscreenRequestPayload): Promise<OffscreenS
 
 export function createOffscreenScanClient(): SyncWorkerClient {
 	return {
+		async expireScans(input) {
+			const response = await requestScan({ input, op: "expireScans" });
+
+			if (!response.ok) throw new Error(response.error);
+			if (response.op !== "expireScans") throw new Error("Unexpected offscreen scan response.");
+		},
 		async readActivity(input) {
 			const response = await requestScan({ input, op: "readActivity" });
 
@@ -98,6 +112,14 @@ export function createOffscreenScanClient(): SyncWorkerClient {
 			if (response.op !== "scanAndRead") throw new Error("Unexpected offscreen scan response.");
 
 			return { assets: response.assets, utxos: response.utxos };
+		},
+		async scanPq(input) {
+			const response = await requestScan({ input, op: "scanPq" });
+
+			if (!response.ok) throw new Error(response.error);
+			if (response.op !== "scanPq") throw new Error("Unexpected offscreen scan response.");
+
+			return response.transactions;
 		},
 		async signShrincs(input) {
 			const response = await requestScan({ input, op: "signShrincs" });

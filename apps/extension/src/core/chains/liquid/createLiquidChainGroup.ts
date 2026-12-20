@@ -101,10 +101,11 @@ export function createLiquidChainGroup(): LiquidChainGroup {
 				return { chain: input.chain, descriptor: account.descriptor, ...(pq && { pq }) };
 			},
 			revealPqAddress,
-			async scanPortfolio(target) {
+			async scanPortfolio(target, options) {
 				const snapshot = await getSyncWorkerClient().scanAndRead({
 					chain: target.chain,
 					descriptor: target.descriptor,
+					force: options?.force,
 					...(target.pq && { pq: target.pq }),
 				});
 
