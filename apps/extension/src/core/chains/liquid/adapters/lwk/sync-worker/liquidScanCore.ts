@@ -19,6 +19,7 @@ import { fetchPqTransactions } from "./fetchPqTransactions";
 import { FreshScan, type FreshScanTiming } from "./FreshScan";
 import { mergeActivity, type PqTransaction, readPqWallet } from "./readPqWallet";
 import { RATE_LIMITED, TOO_SLOW } from "./scanErrors";
+import { StoredWalletLogs } from "./StoredWalletLogs";
 import { WalletLog } from "./WalletLog";
 
 export type LiquidScanInput = {
@@ -48,6 +49,7 @@ const SCAN_TIMING: FreshScanTiming = {
 	tooSlow: () => new Error(TOO_SLOW),
 };
 
+const storedLogs = StoredWalletLogs.open();
 const walletLogs = new Map<string, WalletLog>();
 const pqScans = new Map<string, FreshScan<PqTransaction[]>>();
 const pqActivityCache = new Map<string, LiquidActivityEntry[]>();
@@ -69,6 +71,14 @@ export function expireScans(input: { chain: LiquidChainRecord; descriptor: strin
 	for (const [key, scan] of pqScans) {
 		if (key.startsWith(`${input.chain.id}:`)) scan.expire();
 	}
+}
+
+/** A removed account leaves no wallet history behind, in memory or on disk. */
+export async function forgetScans(): Promise<void> {
+	walletLogs.clear();
+	pqScans.clear();
+	pqActivityCache.clear();
+	await storedLogs?.clear();
 }
 
 export function scanPq(input: {
@@ -149,7 +159,9 @@ async function syncedLog(input: LiquidScanInput) {
 	if (!log) {
 		log = new WalletLog(() => new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)), {
 			// Most scans add an update with only the new tip, so the log grows by about one a minute.
+			lwk,
 			maxUpdates: 50,
+			storage: storedLogs?.forLog(lwk, logKey, input.descriptor),
 			timing: SCAN_TIMING,
 		});
 		walletLogs.set(logKey, log);

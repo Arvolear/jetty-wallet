@@ -2,6 +2,7 @@ import { signShrincs } from "../../shrincs/signShrincs";
 import type { SyncWorkerClient } from "./createWorkerScanClient";
 import {
 	expireScans,
+	forgetScans,
 	readActivity as runReadActivity,
 	scanAndRead as runScanAndRead,
 	scanPq,
@@ -15,6 +16,7 @@ export function createInlineScanClient(): SyncWorkerClient {
 		async expireScans(input) {
 			expireScans(input);
 		},
+		forgetScans,
 		async readActivity(input) {
 			return runReadActivity({ ...input, id: (seq += 1) });
 		},

@@ -27,6 +27,12 @@ browser.runtime.onMessage.addListener((message) => {
 				return { ok: true, op: "expireScans" };
 			}
 
+			if (message.op === "forgetScans") {
+				await getScanClient().forgetScans();
+
+				return { ok: true, op: "forgetScans" };
+			}
+
 			if (message.op === "scan") {
 				const { updates } = await getScanClient().scan(message.input);
 

@@ -27,6 +27,8 @@ export type ExpireScansRequest = {
 	op: "expireScans";
 };
 
+export type ForgetScansRequest = { id: number; op: "forgetScans" };
+
 export type ScanPqRequest = { address: string; chain: LiquidChainRecord; id: number; op: "scanPq" };
 
 export type ReadActivityRequest = BaseScanRequest & {
@@ -40,6 +42,7 @@ export type SignShrincsRequest = ShrincsSignInput & { id: number; op: "signShrin
 
 export type SyncWorkerRequest =
 	| ExpireScansRequest
+	| ForgetScansRequest
 	| ReadActivityRequest
 	| ScanRequest
 	| ScanAndReadRequest
@@ -63,6 +66,7 @@ export type SyncWorkerResponse =
 			op: "readActivity";
 	  }
 	| { id: number; ok: true; op: "expireScans" }
+	| { id: number; ok: true; op: "forgetScans" }
 	| { id: number; ok: true; op: "scanPq"; transactions: PqTransaction[] }
 	| { id: number; ok: true; op: "signShrincs"; signatureHex: string }
 	| { id: number; ok: false; error: string };

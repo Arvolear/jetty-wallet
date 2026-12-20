@@ -15,6 +15,7 @@ import type { PqTransaction } from "./readPqWallet";
 export const OFFSCREEN_SCAN_TARGET = "liquid-offscreen-scan";
 
 export type OffscreenScanMessage =
+	| { op: "forgetScans"; target: typeof OFFSCREEN_SCAN_TARGET }
 	| {
 			input: ExpireScansInput;
 			op: "expireScans";
@@ -57,6 +58,7 @@ export type OffscreenScanResponse =
 	  }
 	| { ok: true; op: "scan"; updatesBase64: string[] }
 	| { ok: true; op: "expireScans" }
+	| { ok: true; op: "forgetScans" }
 	| { ok: true; op: "scanPq"; transactions: PqTransaction[] }
 	| { ok: true; op: "signShrincs"; signatureHex: string };
 

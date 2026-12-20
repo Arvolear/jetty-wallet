@@ -40,6 +40,7 @@ type SuccessResponse = Extract<SyncWorkerResponse, { ok: true }>;
 
 export type SyncWorkerClient = {
 	expireScans: (input: ExpireScansInput) => Promise<void>;
+	forgetScans: () => Promise<void>;
 	readActivity: (input: ReadActivityInput) => Promise<ActivityPageResult>;
 	scan: (input: ScanInput) => Promise<ScanResult>;
 	scanAndRead: (input: ScanInput) => Promise<ScanAndReadResult>;
@@ -101,6 +102,11 @@ export function createWorkerScanClient(): SyncWorkerClient {
 			const response = await request({ op: "expireScans", ...input });
 
 			if (response.op !== "expireScans") throw new Error("Unexpected sync worker response.");
+		},
+		async forgetScans() {
+			const response = await request({ op: "forgetScans" });
+
+			if (response.op !== "forgetScans") throw new Error("Unexpected sync worker response.");
 		},
 		async readActivity(input) {
 			const response = await request({ op: "readActivity", ...input });

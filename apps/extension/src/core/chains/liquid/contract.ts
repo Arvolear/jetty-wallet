@@ -64,6 +64,8 @@ export type LiquidAccountRuntime = {
 		rawAssetId: string | null,
 		cursor: string | null,
 	) => Promise<LiquidActivityPage>;
+	/** Drops every account's wallet log, for when accounts are removed. */
+	forgetScans: () => Promise<void>;
 	getReceiveAddress: (input: ResolveLiquidWalletAccountInput) => Promise<LiquidReceiveAddress>;
 	inspectTransfer: (
 		input: ResolveLiquidWalletAccountInput,

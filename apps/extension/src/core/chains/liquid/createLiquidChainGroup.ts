@@ -55,6 +55,7 @@ export function createLiquidChainGroup(): LiquidChainGroup {
 					rawAssetId,
 				});
 			},
+			forgetScans: () => getSyncWorkerClient().forgetScans(),
 			async getReceiveAddress(input) {
 				const account = await walletBackend.resolveAccount(input);
 
