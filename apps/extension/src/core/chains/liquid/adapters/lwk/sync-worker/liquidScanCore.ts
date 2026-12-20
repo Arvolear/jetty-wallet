@@ -17,8 +17,7 @@ import { readWalletActivity } from "../wallet/readWalletData";
 import { type AssetMetadata, resolveIssuedAssetMetadata } from "../wallet/resolveAssetMetadata";
 import { fetchPqTransactions } from "./fetchPqTransactions";
 import { mergeActivity, readPqWallet } from "./readPqWallet";
-
-type LwkWollet = InstanceType<LwkWasmModule["Wollet"]>;
+import { WalletLog } from "./WalletLog";
 
 export type LiquidScanInput = {
 	chain: LiquidChainRecord;
@@ -36,10 +35,10 @@ export type LiquidReadActivityInput = LiquidScanInput & {
 // Without registry metadata the decimals are unknown, so amounts stay in raw units.
 const UNKNOWN_ASSET_DECIMALS = 0;
 
-const wolletCache = new Map<string, LwkWollet>();
+const walletLogs = new Map<string, WalletLog>();
 const pqActivityCache = new Map<string, LiquidActivityEntry[]>();
 
-function wolletCacheKey(input: { chain: LiquidChainRecord; descriptor: string }): string {
+function walletLogKey(input: { chain: LiquidChainRecord; descriptor: string }): string {
 	return `${input.chain.id}:${input.chain.settings.policyAsset ?? ""}:${input.descriptor}`;
 }
 
@@ -71,20 +70,22 @@ export async function scanFresh(input: LiquidScanInput): Promise<Uint8Array | nu
 export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletSnapshot> {
 	const lwk = await loadLwkWasm();
 	const network = createLwkNetwork(lwk, input.chain);
-	const cacheKey = wolletCacheKey(input);
+	const logKey = walletLogKey(input);
 
-	let wollet = wolletCache.get(cacheKey);
+	let log = walletLogs.get(logKey);
 
 	logger.debug("[liquid-sync] scanAndRead start", {
-		cachedWollet: Boolean(wollet),
+		cachedWollet: Boolean(log),
 		chainId: input.chain.id,
 		id: input.id,
 	});
 
-	if (!wollet) {
-		wollet = new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor));
-		wolletCache.set(cacheKey, wollet);
+	if (!log) {
+		log = new WalletLog(lwk, new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)));
+		walletLogs.set(logKey, log);
 	}
+
+	const { wollet } = log;
 
 	const client = createLwkBlockchainClient(lwk, input.chain, network);
 
@@ -98,7 +99,7 @@ export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletS
 		ms: Date.now() - scanStartedAt,
 	});
 
-	if (update) wollet.applyUpdate(update);
+	if (update) log.apply(update);
 
 	update?.free();
 	client.free();
@@ -107,7 +108,7 @@ export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletS
 		? readPqWallet(input.pq, await fetchPqTransactions(input.chain, input.pq.address))
 		: { activity: [], utxos: [] };
 
-	pqActivityCache.set(cacheKey, pqWallet.activity);
+	pqActivityCache.set(logKey, pqWallet.activity);
 
 	const utxos = [...readOwnedWalletUtxos(wollet), ...pqWallet.utxos];
 	const rawPolicyAssetId = network.policyAsset().toString();
@@ -124,13 +125,13 @@ export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletS
 }
 
 export function readActivity(input: LiquidReadActivityInput): LiquidActivityPage {
-	const wollet = wolletCache.get(wolletCacheKey(input));
+	const log = walletLogs.get(walletLogKey(input));
 
-	if (!wollet) return { items: [], nextCursor: null };
+	if (!log) return { items: [], nextCursor: null };
 
 	const all = mergeActivity(
-		readWalletActivity(wollet, input.rawAssetId),
-		pqActivityCache.get(wolletCacheKey(input)) ?? [],
+		readWalletActivity(log.wollet, input.rawAssetId),
+		pqActivityCache.get(walletLogKey(input)) ?? [],
 		input.rawAssetId,
 	);
 	const offset = parseActivityCursor(input.cursor);

@@ -45,7 +45,7 @@ test("a created wallet spends its PQ coins stateful, and the same phrase importe
 				recipient: await creator.receiveAddress(NETWORK, "Confidential"),
 			});
 
-			expect(sent.pqSigning).toEqual(["PQ, stateful"]);
+			expect(sent.pqSigning).toEqual(["stateful signature"]);
 			const chain = await confirmedTransaction(sent.txid);
 
 			expect(BigInt(chain.fee)).toBe(sent.shownFeeSats);
@@ -76,7 +76,7 @@ test("a created wallet spends its PQ coins stateful, and the same phrase importe
 				recipient: await importer.receiveAddress(NETWORK, "Confidential"),
 			});
 
-			expect(sent.pqSigning).toEqual(["PQ, stateless"]);
+			expect(sent.pqSigning).toEqual(["stateless signature"]);
 			const chain = await confirmedTransaction(sent.txid);
 
 			expect(BigInt(chain.fee)).toBe(sent.shownFeeSats);
