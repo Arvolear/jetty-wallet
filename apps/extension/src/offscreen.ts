@@ -22,13 +22,9 @@ browser.runtime.onMessage.addListener((message) => {
 	return (async (): Promise<OffscreenScanResponse> => {
 		try {
 			if (message.op === "scan") {
-				const { updateBytes } = await getScanClient().scan(message.input);
+				const { updates } = await getScanClient().scan(message.input);
 
-				return {
-					ok: true,
-					op: "scan",
-					updateBase64: updateBytes ? bytesToBase64(updateBytes) : null,
-				};
+				return { ok: true, op: "scan", updatesBase64: updates.map(bytesToBase64) };
 			}
 
 			if (message.op === "signShrincs") {

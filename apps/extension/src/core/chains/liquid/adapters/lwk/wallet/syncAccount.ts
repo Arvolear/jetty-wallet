@@ -7,6 +7,7 @@ import {
 import type { LiquidWalletAccount } from "../../../application/backends/LiquidWalletBackend";
 import { loadLwkWasm } from "../loadLwkWasm";
 import { getSyncWorkerClient } from "../sync-worker/createSyncWorkerClient";
+import { WalletLog } from "../sync-worker/WalletLog";
 import { getLwkImplementation } from "./getLwkImplementation";
 import { RecentScans } from "./recentScans";
 import { sentTransactions } from "./sentTransactions";
@@ -21,8 +22,8 @@ const RATE_LIMITED =
 const TOO_SLOW =
 	"The Liquid backend took too long to answer, often because it is limiting requests. Try again in a minute.";
 
-// The background builds a new wallet for each request, so the update is shared and each wallet applies it.
-const recentScans = new RecentScans<Uint8Array | null>({
+// The background builds a new wallet for each request, so the updates are shared and each wallet replays them.
+const recentScans = new RecentScans<Uint8Array[]>({
 	limitMs: SCAN_LIMIT_MS,
 	reuseMs: RECENT_SCAN_MS,
 	tooSlow: () =>
@@ -34,26 +35,23 @@ const recentScans = new RecentScans<Uint8Array | null>({
 });
 
 export async function scanAccount(account: LiquidWalletAccount): Promise<void> {
-	const updateBytes = await recentScans.run(`${account.chain.id}:${account.descriptor}`, () =>
-		freshUpdate(account),
+	const updates = await recentScans.run(`${account.chain.id}:${account.descriptor}`, () =>
+		walletUpdates(account),
 	);
 
-	if (updateBytes) {
-		const lwk = await loadLwkWasm();
-		getLwkImplementation(account).wollet.applyUpdate(new lwk.Update(updateBytes));
-	}
+	WalletLog.replay(await loadLwkWasm(), updates, getLwkImplementation(account).wollet);
 
 	await sentTransactions.applyTo(account);
 }
 
-async function freshUpdate(account: LiquidWalletAccount): Promise<Uint8Array | null> {
+async function walletUpdates(account: LiquidWalletAccount): Promise<Uint8Array[]> {
 	try {
-		const { updateBytes } = await getSyncWorkerClient().scan({
+		const { updates } = await getSyncWorkerClient().scan({
 			chain: account.chain,
 			descriptor: account.descriptor,
 		});
 
-		return updateBytes;
+		return updates;
 	} catch (error) {
 		logger.error("[liquid] Failed to sync the Liquid account", error);
 

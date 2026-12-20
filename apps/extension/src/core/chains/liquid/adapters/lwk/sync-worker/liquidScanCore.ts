@@ -42,67 +42,16 @@ function walletLogKey(input: { chain: LiquidChainRecord; descriptor: string }): 
 	return `${input.chain.id}:${input.chain.settings.policyAsset ?? ""}:${input.descriptor}`;
 }
 
-export async function scanFresh(input: LiquidScanInput): Promise<Uint8Array | null> {
-	const lwk = await loadLwkWasm();
-	const network = createLwkNetwork(lwk, input.chain);
-	const wollet = new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor));
-	const client = createLwkBlockchainClient(lwk, input.chain, network);
+export async function scanUpdates(input: LiquidScanInput): Promise<Uint8Array[]> {
+	const { log } = await syncedLog(input);
 
-	logger.debug("[liquid-sync] scan (fresh) fullScan…", { chainId: input.chain.id, id: input.id });
-	const scanStartedAt = Date.now();
-	const update = await client.fullScan(wollet);
-
-	logger.debug("[liquid-sync] scan (fresh) done", {
-		hasUpdate: Boolean(update),
-		id: input.id,
-		ms: Date.now() - scanStartedAt,
-	});
-
-	const updateBytes = update ? update.serialize() : null;
-
-	update?.free();
-	client.free();
-	wollet.free();
-
-	return updateBytes;
+	return [...log.updates];
 }
 
 export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletSnapshot> {
-	const lwk = await loadLwkWasm();
-	const network = createLwkNetwork(lwk, input.chain);
-	const logKey = walletLogKey(input);
-
-	let log = walletLogs.get(logKey);
-
-	logger.debug("[liquid-sync] scanAndRead start", {
-		cachedWollet: Boolean(log),
-		chainId: input.chain.id,
-		id: input.id,
-	});
-
-	if (!log) {
-		log = new WalletLog(lwk, new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)));
-		walletLogs.set(logKey, log);
-	}
-
-	const { wollet } = log;
-
-	const client = createLwkBlockchainClient(lwk, input.chain, network);
-
-	logger.debug("[liquid-sync] fullScan…", { id: input.id });
 	const scanStartedAt = Date.now();
-	const update = await client.fullScan(wollet);
-
-	logger.debug("[liquid-sync] fullScan done", {
-		hasUpdate: Boolean(update),
-		id: input.id,
-		ms: Date.now() - scanStartedAt,
-	});
-
-	if (update) log.apply(update);
-
-	update?.free();
-	client.free();
+	const { lwk, log, logKey, network } = await syncedLog(input);
+	const { wollet } = log;
 
 	const pqWallet = input.pq
 		? readPqWallet(input.pq, await fetchPqTransactions(input.chain, input.pq.address))
@@ -147,6 +96,41 @@ function parseActivityCursor(cursor: string | null): number {
 	const parsed = Number.parseInt(cursor, 10);
 
 	return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+async function syncedLog(input: LiquidScanInput) {
+	const lwk = await loadLwkWasm();
+	const network = createLwkNetwork(lwk, input.chain);
+	const logKey = walletLogKey(input);
+	let log = walletLogs.get(logKey);
+
+	if (!log) {
+		log = new WalletLog(new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)));
+		walletLogs.set(logKey, log);
+	}
+
+	await log.sync(async (wollet) => {
+		const client = createLwkBlockchainClient(lwk, input.chain, network);
+		const scanStartedAt = Date.now();
+
+		logger.debug("[liquid-sync] fullScan…", { chainId: input.chain.id, id: input.id });
+
+		try {
+			const update = await client.fullScan(wollet);
+
+			logger.debug("[liquid-sync] fullScan done", {
+				hasUpdate: Boolean(update),
+				id: input.id,
+				ms: Date.now() - scanStartedAt,
+			});
+
+			return update;
+		} finally {
+			client.free();
+		}
+	});
+
+	return { lwk, log, logKey, network };
 }
 
 async function buildAssetBalances(

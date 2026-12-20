@@ -39,7 +39,7 @@ export type OffscreenScanResponse =
 			ok: true;
 			op: "readActivity";
 	  }
-	| { ok: true; op: "scan"; updateBase64: string | null }
+	| { ok: true; op: "scan"; updatesBase64: string[] }
 	| { ok: true; op: "signShrincs"; signatureHex: string };
 
 export function isOffscreenScanMessage(value: unknown): value is OffscreenScanMessage {

@@ -9,7 +9,8 @@ import type { ShrincsSignInput } from "../../shrincs/signShrincs";
 import type { ScanRequest, SyncWorkerRequest, SyncWorkerResponse } from "./protocol";
 
 export type ScanInput = Pick<ScanRequest, "chain" | "descriptor" | "pq">;
-export type ScanResult = { updateBytes: Uint8Array | null };
+/** The ordered LWK updates that build the account's wallet from empty. */
+export type ScanResult = { updates: Uint8Array[] };
 export type ScanAndReadResult = {
 	assets: LiquidAssetBalance[];
 	utxos: LiquidUtxoSnapshot[];
@@ -97,7 +98,7 @@ export function createWorkerScanClient(): SyncWorkerClient {
 
 			if (response.op !== "scan") throw new Error("Unexpected sync worker response.");
 
-			return { updateBytes: response.updateBytes };
+			return { updates: response.updates };
 		},
 		async scanAndRead(input) {
 			const response = await request({ op: "scanAndRead", ...input });

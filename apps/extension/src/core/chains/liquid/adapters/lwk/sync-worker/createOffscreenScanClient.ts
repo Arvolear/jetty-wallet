@@ -89,9 +89,7 @@ export function createOffscreenScanClient(): SyncWorkerClient {
 			if (!response.ok) throw new Error(response.error);
 			if (response.op !== "scan") throw new Error("Unexpected offscreen scan response.");
 
-			return {
-				updateBytes: response.updateBase64 ? base64ToBytes(response.updateBase64) : null,
-			};
+			return { updates: response.updatesBase64.map(base64ToBytes) };
 		},
 		async scanAndRead(input) {
 			const response = await requestScan({ input, op: "scanAndRead" });

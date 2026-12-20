@@ -1,7 +1,7 @@
 import { logger } from "@/core/logger";
 
 import { signShrincs } from "../../shrincs/signShrincs";
-import { readActivity, scanAndRead, scanFresh } from "./liquidScanCore";
+import { readActivity, scanAndRead, scanUpdates } from "./liquidScanCore";
 import type { SyncWorkerRequest, SyncWorkerResponse } from "./protocol";
 
 type WorkerScope = {
@@ -21,7 +21,7 @@ async function handle(request: SyncWorkerRequest): Promise<void> {
 				id: request.id,
 				ok: true,
 				op: "scan",
-				updateBytes: await scanFresh(request),
+				updates: await scanUpdates(request),
 			});
 		} else if (request.op === "signShrincs") {
 			ctx.postMessage({

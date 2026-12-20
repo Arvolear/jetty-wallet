@@ -34,7 +34,7 @@ export type SyncWorkerRequest =
 	| SignShrincsRequest;
 
 export type SyncWorkerResponse =
-	| { id: number; ok: true; op: "scan"; updateBytes: Uint8Array | null }
+	| { id: number; ok: true; op: "scan"; updates: Uint8Array[] }
 	| {
 			assets: LiquidAssetBalance[];
 			id: number;
