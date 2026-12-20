@@ -4,7 +4,6 @@ import type {
 	LiquidActivityEntry,
 	LiquidActivityPage,
 	LiquidAssetBalance,
-	LiquidPqScript,
 	LiquidWalletSnapshot,
 } from "../../../application/backends/LiquidWalletBackend";
 import type { LiquidChainRecord } from "../../../chains/LiquidChainRecord";
@@ -20,22 +19,17 @@ import { FreshScan, type FreshScanTiming } from "./FreshScan";
 import { mergeActivity, type PqTransaction, readPqWallet } from "./readPqWallet";
 import { RATE_LIMITED, TOO_SLOW } from "./scanErrors";
 import { StoredWalletLogs } from "./StoredWalletLogs";
+import type {
+	ExpireScansInput,
+	ReadActivityInput,
+	ScanInput,
+	ScanPqInput,
+} from "./SyncWorkerClient";
 import { WalletLog } from "./WalletLog";
 
-export type LiquidScanInput = {
-	chain: LiquidChainRecord;
-	descriptor: string;
-	/** Scans even when the last scan is still fresh, for a refresh asked for by hand. */
-	force?: boolean;
-	id: number;
-	pq?: LiquidPqScript;
-};
+export type LiquidScanInput = ScanInput & { id: number };
 
-export type LiquidReadActivityInput = LiquidScanInput & {
-	cursor: string | null;
-	limit: number;
-	rawAssetId: string | null;
-};
+export type LiquidReadActivityInput = ReadActivityInput & { id: number };
 
 // Without registry metadata the decimals are unknown, so amounts stay in raw units.
 const UNKNOWN_ASSET_DECIMALS = 0;
@@ -64,8 +58,11 @@ export async function scanUpdates(input: LiquidScanInput): Promise<Uint8Array[]>
 	return [...log.updates];
 }
 
-/** A broadcast changes the account's regular and PQ coins, so their next scans read the backend again. */
-export function expireScans(input: { chain: LiquidChainRecord; descriptor: string }): void {
+/**
+ * A broadcast changes the account's regular and PQ coins, so their next scans read the backend again.
+ * The PQ address is not known here, so every PQ history on the chain expires.
+ */
+export function expireScans(input: ExpireScansInput): void {
 	walletLogs.get(walletLogKey(input))?.expire();
 
 	for (const [key, scan] of pqScans) {
@@ -81,11 +78,7 @@ export async function forgetScans(): Promise<void> {
 	await storedLogs?.clear();
 }
 
-export function scanPq(input: {
-	address: string;
-	chain: LiquidChainRecord;
-	force?: boolean;
-}): Promise<PqTransaction[]> {
+export function scanPq(input: ScanPqInput): Promise<PqTransaction[]> {
 	const key = `${input.chain.id}:${input.address}`;
 	let scan = pqScans.get(key);
 
@@ -126,13 +119,14 @@ export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletS
 }
 
 export function readActivity(input: LiquidReadActivityInput): LiquidActivityPage {
-	const log = walletLogs.get(walletLogKey(input));
+	const logKey = walletLogKey(input);
+	const log = walletLogs.get(logKey);
 
 	if (!log) return { items: [], nextCursor: null };
 
 	const all = mergeActivity(
 		readWalletActivity(log.wollet, input.rawAssetId),
-		pqActivityCache.get(walletLogKey(input)) ?? [],
+		pqActivityCache.get(logKey) ?? [],
 		input.rawAssetId,
 	);
 	const offset = parseActivityCursor(input.cursor);
@@ -158,8 +152,8 @@ async function syncedLog(input: LiquidScanInput) {
 
 	if (!log) {
 		log = new WalletLog(() => new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)), {
-			// Most scans add an update with only the new tip, so the log grows by about one a minute.
 			lwk,
+			// Most scans add an update with only the new tip, so the log grows by about one a minute.
 			maxUpdates: 50,
 			storage: storedLogs?.forLog(lwk, logKey, input.descriptor),
 			timing: SCAN_TIMING,

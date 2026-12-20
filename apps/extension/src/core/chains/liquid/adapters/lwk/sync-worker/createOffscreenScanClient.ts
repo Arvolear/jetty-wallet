@@ -4,14 +4,14 @@ import { base64ToBytes } from "@/helpers/base64";
 import { sleep } from "@/helpers/promise";
 
 import type { ShrincsSignInput } from "../../shrincs/signShrincs";
+import { OFFSCREEN_SCAN_TARGET, type OffscreenScanResponse } from "./offscreenProtocol";
 import type {
 	ExpireScansInput,
 	ReadActivityInput,
 	ScanInput,
 	ScanPqInput,
 	SyncWorkerClient,
-} from "./createWorkerScanClient";
-import { OFFSCREEN_SCAN_TARGET, type OffscreenScanResponse } from "./offscreenProtocol";
+} from "./SyncWorkerClient";
 
 type ChromeOffscreenApi = {
 	createDocument: (parameters: {
@@ -85,56 +85,42 @@ async function requestScan(payload: OffscreenRequestPayload): Promise<OffscreenS
 export function createOffscreenScanClient(): SyncWorkerClient {
 	return {
 		async expireScans(input) {
-			const response = await requestScan({ input, op: "expireScans" });
-
-			if (!response.ok) throw new Error(response.error);
-			if (response.op !== "expireScans") throw new Error("Unexpected offscreen scan response.");
+			await request({ input, op: "expireScans" });
 		},
 		async forgetScans() {
-			const response = await requestScan({ op: "forgetScans" });
-
-			if (!response.ok) throw new Error(response.error);
-			if (response.op !== "forgetScans") throw new Error("Unexpected offscreen scan response.");
+			await request({ op: "forgetScans" });
 		},
 		async readActivity(input) {
-			const response = await requestScan({ input, op: "readActivity" });
+			const { items, nextCursor } = await request({ input, op: "readActivity" });
 
-			if (!response.ok) throw new Error(response.error);
-			if (response.op !== "readActivity") throw new Error("Unexpected offscreen scan response.");
-
-			return { items: response.items, nextCursor: response.nextCursor };
+			return { items, nextCursor };
 		},
 		async scan(input) {
-			const response = await requestScan({ input, op: "scan" });
+			const { updatesBase64 } = await request({ input, op: "scan" });
 
-			if (!response.ok) throw new Error(response.error);
-			if (response.op !== "scan") throw new Error("Unexpected offscreen scan response.");
-
-			return { updates: response.updatesBase64.map(base64ToBytes) };
+			return { updates: updatesBase64.map(base64ToBytes) };
 		},
 		async scanAndRead(input) {
-			const response = await requestScan({ input, op: "scanAndRead" });
+			const { assets, utxos } = await request({ input, op: "scanAndRead" });
 
-			if (!response.ok) throw new Error(response.error);
-			if (response.op !== "scanAndRead") throw new Error("Unexpected offscreen scan response.");
-
-			return { assets: response.assets, utxos: response.utxos };
+			return { assets, utxos };
 		},
 		async scanPq(input) {
-			const response = await requestScan({ input, op: "scanPq" });
-
-			if (!response.ok) throw new Error(response.error);
-			if (response.op !== "scanPq") throw new Error("Unexpected offscreen scan response.");
-
-			return response.transactions;
+			return (await request({ input, op: "scanPq" })).transactions;
 		},
 		async signShrincs(input) {
-			const response = await requestScan({ input, op: "signShrincs" });
-
-			if (!response.ok) throw new Error(response.error);
-			if (response.op !== "signShrincs") throw new Error("Unexpected offscreen scan response.");
-
-			return response.signatureHex;
+			return (await request({ input, op: "signShrincs" })).signatureHex;
 		},
 	};
+}
+
+async function request<Op extends OffscreenRequestPayload["op"]>(
+	payload: OffscreenRequestPayload & { op: Op },
+): Promise<Extract<OffscreenScanResponse, { op: Op }>> {
+	const response = await requestScan(payload);
+
+	if (!response.ok) throw new Error(response.error);
+	if (response.op !== payload.op) throw new Error("Unexpected offscreen scan response.");
+
+	return response as Extract<OffscreenScanResponse, { op: Op }>;
 }

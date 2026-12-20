@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 
 import { FreshScan } from "./FreshScan";
 
@@ -26,6 +26,10 @@ const fresh = () =>
 		staleMs: 150,
 		tooSlow: () => new Error("too slow"),
 	});
+
+const START = 1_700_000_000_000;
+
+afterEach(() => setSystemTime());
 
 describe("FreshScan", () => {
 	test("requests within the fresh window share one scan and its result", async () => {
@@ -55,12 +59,13 @@ describe("FreshScan", () => {
 		const scan = fresh();
 		const { start } = counted([async () => "first", failing, failing]);
 
+		setSystemTime(new Date(START));
 		await scan.run(start);
-		await Bun.sleep(60);
+		setSystemTime(new Date(START + 60));
 
 		expect(await scan.run(start)).toBe("first");
 
-		await Bun.sleep(100);
+		setSystemTime(new Date(START + 160));
 
 		await expect(scan.run(start)).rejects.toThrow("rate limited");
 	});

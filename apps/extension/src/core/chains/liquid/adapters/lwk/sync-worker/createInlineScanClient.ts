@@ -1,5 +1,4 @@
 import { signShrincs } from "../../shrincs/signShrincs";
-import type { SyncWorkerClient } from "./createWorkerScanClient";
 import {
 	expireScans,
 	forgetScans,
@@ -8,6 +7,7 @@ import {
 	scanPq,
 	scanUpdates as runScanUpdates,
 } from "./liquidScanCore";
+import type { SyncWorkerClient } from "./SyncWorkerClient";
 
 export function createInlineScanClient(): SyncWorkerClient {
 	let seq = 0;

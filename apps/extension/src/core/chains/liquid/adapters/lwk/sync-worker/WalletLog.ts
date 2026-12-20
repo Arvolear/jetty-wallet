@@ -81,10 +81,11 @@ export class WalletLog {
 			await this.#restore();
 		}
 
+		const rebuild = this.#updates.length >= this.#maxUpdates;
 		// A reader may still hold the replaced wallet, so it is left to the garbage collector.
-		const wollet = this.#updates.length >= this.#maxUpdates ? this.#createWollet() : this.#wollet;
+		const wollet = rebuild ? this.#createWollet() : this.#wollet;
 		const update = await scan(wollet);
-		const updates = wollet === this.#wollet ? this.#updates : [];
+		const updates = rebuild ? [] : this.#updates;
 
 		if (update) {
 			try {
@@ -95,7 +96,7 @@ export class WalletLog {
 			}
 		}
 
-		if (wollet !== this.#wollet) {
+		if (rebuild) {
 			this.#storage?.replace(updates);
 		} else if (update) {
 			this.#storage?.append(updates.at(-1)!, updates.length - 1);

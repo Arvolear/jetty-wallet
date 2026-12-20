@@ -4,13 +4,13 @@ import type {
 	LiquidUtxoSnapshot,
 } from "../../../application/backends/LiquidWalletBackend";
 import type { ShrincsSignInput } from "../../shrincs/signShrincs";
+import type { PqTransaction } from "./readPqWallet";
 import type {
 	ExpireScansInput,
 	ReadActivityInput,
 	ScanInput,
 	ScanPqInput,
-} from "./createWorkerScanClient";
-import type { PqTransaction } from "./readPqWallet";
+} from "./SyncWorkerClient";
 
 export const OFFSCREEN_SCAN_TARGET = "liquid-offscreen-scan";
 
