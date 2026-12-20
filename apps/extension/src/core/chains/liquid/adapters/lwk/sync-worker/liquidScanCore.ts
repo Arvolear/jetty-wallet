@@ -49,7 +49,12 @@ const pqScans = new Map<string, FreshScan<PqTransaction[]>>();
 const pqActivityCache = new Map<string, LiquidActivityEntry[]>();
 
 function walletLogKey(input: { chain: LiquidChainRecord; descriptor: string }): string {
-	return `${input.chain.id}:${input.chain.settings.policyAsset ?? ""}:${input.descriptor}`;
+	return `${backendKey(input.chain)}:${input.chain.settings.policyAsset ?? ""}:${input.descriptor}`;
+}
+
+// A scan still waiting on the old backend must not hold back the first scan after a switch.
+function backendKey(chain: LiquidChainRecord): string {
+	return `${chain.id}:${chain.settings.backend.url}`;
 }
 
 export async function scanUpdates(input: LiquidScanInput): Promise<Uint8Array[]> {
@@ -66,7 +71,7 @@ export function expireScans(input: ExpireScansInput): void {
 	walletLogs.get(walletLogKey(input))?.expire();
 
 	for (const [key, scan] of pqScans) {
-		if (key.startsWith(`${input.chain.id}:`)) scan.expire();
+		if (key.startsWith(`${backendKey(input.chain)}:`)) scan.expire();
 	}
 }
 
@@ -79,7 +84,7 @@ export async function forgetScans(): Promise<void> {
 }
 
 export function scanPq(input: ScanPqInput): Promise<PqTransaction[]> {
-	const key = `${input.chain.id}:${input.address}`;
+	const key = `${backendKey(input.chain)}:${input.address}`;
 	let scan = pqScans.get(key);
 
 	if (!scan) {

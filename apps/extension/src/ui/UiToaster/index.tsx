@@ -32,7 +32,9 @@ export type DefaultToastPayload = {
 	opts?: ExternalToast;
 } & (ToastPayloadWithDefaultLayout | ToastPayloadWithCustomChildren);
 
-const DEFAULT_DURATION = 5_000;
+const DEFAULT_DURATION = 3_000;
+// Just below the 58 px page header.
+const TOAST_OFFSET = { top: 66 };
 
 const isToastPayloadWithCustomChildren = (
 	payload: DefaultToastPayload,
@@ -115,6 +117,9 @@ export const UiToaster = ({ ...props }: ToasterProps) => {
 		<Sonner
 			theme="dark"
 			className="toaster group"
+			mobileOffset={TOAST_OFFSET}
+			offset={TOAST_OFFSET}
+			position="top-center"
 			icons={{
 				success: <HugeiconsIcon icon={CircleCheck} className="size-4" />,
 				info: <HugeiconsIcon icon={Info} className="size-4" />,

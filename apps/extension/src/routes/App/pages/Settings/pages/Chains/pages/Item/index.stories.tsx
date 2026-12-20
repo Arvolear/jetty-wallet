@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { expect, waitFor } from "storybook/test";
 
 import type { LiquidChainRecord } from "@/core/chains/liquid/chains/LiquidChainRecord";
 import { LiquidChainSettings } from "@/core/chains/liquid/chains/LiquidChainSettings";
+import { showSuccess } from "@/core/feedback";
 import { MOCK_CHAIN, MOCK_MAINNET_CHAIN, MOCK_REGTEST_CHAIN } from "@/mocks/world";
+import { UiToaster } from "@/ui/UiToaster";
 
 import { ChainItemView } from "./components/ChainItemView";
 
@@ -65,5 +68,34 @@ export const Waterfalls: Story = {
 	},
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: "Advanced settings" }));
+	},
+};
+
+function SavedToast() {
+	useEffect(() => showSuccess("Liquid saved", 60_000), []);
+
+	return <UiToaster />;
+}
+
+export const Saved: Story = {
+	...Liquid,
+	decorators: [
+		(Story) => (
+			<>
+				<Story />
+				<SavedToast />
+			</>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const header = canvasElement.querySelector("header")!;
+
+		await waitFor(() => {
+			const toast = canvasElement.querySelector("[data-sonner-toast]");
+
+			expect(toast?.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+				header.getBoundingClientRect().bottom,
+			);
+		});
 	},
 };
