@@ -5,15 +5,25 @@ type LwkWollet = InstanceType<LwkWasmModule["Wollet"]>;
 type LwkUpdate = InstanceType<LwkWasmModule["Update"]>;
 type Scan = (wollet: LwkWollet) => Promise<LwkUpdate | undefined>;
 
+export type WalletLogOptions = {
+	/** A log this long is rebuilt from one scan of an empty wallet. */
+	maxUpdates: number;
+	timing: FreshScanTiming;
+};
+
 /** An account's wallet together with the ordered LWK updates that built it from empty. */
 export class WalletLog {
-	readonly wollet: LwkWollet;
+	readonly #createWollet: () => LwkWollet;
 	readonly #fresh: FreshScan<void>;
-	readonly #updates: Uint8Array[] = [];
+	readonly #maxUpdates: number;
+	#updates: Uint8Array[] = [];
+	#wollet: LwkWollet;
 
-	constructor(wollet: LwkWollet, timing: FreshScanTiming) {
-		this.wollet = wollet;
+	constructor(createWollet: () => LwkWollet, { maxUpdates, timing }: WalletLogOptions) {
+		this.#createWollet = createWollet;
 		this.#fresh = new FreshScan(timing);
+		this.#maxUpdates = maxUpdates;
+		this.#wollet = createWollet();
 	}
 
 	/** Each update applies only to the state it was computed on, so an empty wallet takes the log in order. */
@@ -33,6 +43,10 @@ export class WalletLog {
 		return this.#updates;
 	}
 
+	get wollet(): LwkWollet {
+		return this.#wollet;
+	}
+
 	expire(): void {
 		this.#fresh.expire();
 	}
@@ -43,15 +57,21 @@ export class WalletLog {
 	}
 
 	async #scanOnce(scan: Scan): Promise<void> {
-		const update = await scan(this.wollet);
+		// A reader may still hold the replaced wallet, so it is left to the garbage collector.
+		const wollet = this.#updates.length >= this.#maxUpdates ? this.#createWollet() : this.#wollet;
+		const update = await scan(wollet);
+		const updates = wollet === this.#wollet ? this.#updates : [];
 
-		if (!update) return;
-
-		try {
-			this.wollet.applyUpdate(update);
-			this.#updates.push(update.serialize());
-		} finally {
-			update.free();
+		if (update) {
+			try {
+				wollet.applyUpdate(update);
+				updates.push(update.serialize());
+			} finally {
+				update.free();
+			}
 		}
+
+		this.#updates = updates;
+		this.#wollet = wollet;
 	}
 }

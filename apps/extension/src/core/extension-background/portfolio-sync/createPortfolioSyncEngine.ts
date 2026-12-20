@@ -20,6 +20,7 @@ export type PortfolioSyncEngine = {
 type CacheEntry = {
 	data: PortfolioData | null;
 	error: string | null;
+	failures: number;
 	hydrated: boolean;
 	inFlight: boolean;
 	inFlightSync: Promise<void> | null;
@@ -28,7 +29,14 @@ type CacheEntry = {
 };
 
 const MIN_SYNC_INTERVAL_MS = 60_000;
-const RETRY_AFTER_FAILURE_MS = 5_000;
+// A failure is often a rate limit, which quick retries would keep going.
+const RETRY_AFTER_FAILURES_MS = [5_000, 15_000, 30_000, 60_000];
+
+function syncIntervalOf(entry: CacheEntry): number {
+	if (entry.failures === 0) return MIN_SYNC_INTERVAL_MS;
+
+	return RETRY_AFTER_FAILURES_MS[Math.min(entry.failures, RETRY_AFTER_FAILURES_MS.length) - 1]!;
+}
 
 function snapshotOf(entry: CacheEntry): PortfolioSnapshot {
 	return {
@@ -53,6 +61,7 @@ export function createPortfolioSyncEngine(
 		const entry: CacheEntry = {
 			data: null,
 			error: null,
+			failures: 0,
 			hydrated: false,
 			inFlight: false,
 			inFlightSync: null,
@@ -87,8 +96,7 @@ export function createPortfolioSyncEngine(
 		if (
 			!options?.force &&
 			entry.lastAttemptAt !== null &&
-			Date.now() - entry.lastAttemptAt <
-				(entry.error === null ? MIN_SYNC_INTERVAL_MS : RETRY_AFTER_FAILURE_MS)
+			Date.now() - entry.lastAttemptAt < syncIntervalOf(entry)
 		) {
 			logger.debug("[liquid-sync] engine skip: throttled", {
 				agoMs: Date.now() - entry.lastAttemptAt,
@@ -110,6 +118,7 @@ export function createPortfolioSyncEngine(
 			try {
 				entry.data = await target.scan({ force: options?.force === true });
 				entry.error = null;
+				entry.failures = 0;
 				entry.syncedAt = Date.now();
 
 				void store?.save(target.key, { data: entry.data, syncedAt: entry.syncedAt });
@@ -120,6 +129,7 @@ export function createPortfolioSyncEngine(
 				});
 			} catch (cause) {
 				entry.error = cause instanceof Error ? cause.message : String(cause);
+				entry.failures += 1;
 
 				logger.warn("[liquid-sync] engine sync failed", {
 					error: entry.error,

@@ -147,10 +147,11 @@ async function syncedLog(input: LiquidScanInput) {
 	let log = walletLogs.get(logKey);
 
 	if (!log) {
-		log = new WalletLog(
-			new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)),
-			SCAN_TIMING,
-		);
+		log = new WalletLog(() => new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)), {
+			// Most scans add an update with only the new tip, so the log grows by about one a minute.
+			maxUpdates: 50,
+			timing: SCAN_TIMING,
+		});
 		walletLogs.set(logKey, log);
 	}
 
