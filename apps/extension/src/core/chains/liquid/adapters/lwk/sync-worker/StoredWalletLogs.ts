@@ -34,32 +34,23 @@ export class StoredWalletLogs {
 		};
 
 		return {
-			append: (update, index) => {
-				const stored = encrypt(update);
-
-				this.#write((store) => store.put(stored, [id, index]));
-			},
+			clear: () => this.#write((store) => store.delete(entriesOf(id))),
 			load: async () => {
-				const stored = (await this.#read((store) => store.getAll(entriesOf(id)))) as string[];
-
-				return stored.map((entry) => {
+				const stored = (await this.#readEntries(id)).map(([key, entry]) => {
 					const update = lwk.Update.deserializeDecryptedBase64(entry, walletDescriptor);
 
 					try {
-						return update.serialize();
+						return [key, update.serialize()] as const;
 					} finally {
 						update.free();
 					}
 				});
-			},
-			replace: (updates) => {
-				const stored = updates.map(encrypt);
 
-				this.#write((store) => {
-					store.delete(entriesOf(id));
-					stored.forEach((entry, index) => store.put(entry, [id, index]));
-				});
+				return new Map(stored);
 			},
+			// LWK calls `put` from inside a wasm call, so the encryption, a wasm call itself, waits for the write.
+			put: (key, update) => this.#write((store) => store.put(encrypt(update), [id, key])),
+			remove: (key) => this.#write((store) => store.delete([id, key])),
 		};
 	}
 
@@ -69,22 +60,31 @@ export class StoredWalletLogs {
 
 	#database(): Promise<IDBDatabase> {
 		if (!this.#db) {
-			const request = indexedDB.open(DB_NAME, 1);
+			const request = indexedDB.open(DB_NAME, 2);
 
-			request.addEventListener("upgradeneeded", () => request.result.createObjectStore(STORE));
+			// Version 1 keyed updates by number; those logs are dropped and fetched again.
+			request.addEventListener("upgradeneeded", () => {
+				if (request.result.objectStoreNames.contains(STORE))
+					request.result.deleteObjectStore(STORE);
+				request.result.createObjectStore(STORE);
+			});
 			this.#db = resultOf(request);
 		}
 
 		return this.#db;
 	}
 
-	async #read(get: (store: IDBObjectStore) => IDBRequest): Promise<unknown> {
-		const db = await this.#database();
+	async #readEntries(id: string): Promise<[string, string][]> {
+		const store = (await this.#database()).transaction(STORE, "readonly").objectStore(STORE);
+		const [keys, entries] = await Promise.all([
+			resultOf(store.getAllKeys(entriesOf(id))),
+			resultOf(store.getAll(entriesOf(id))),
+		]);
 
-		return resultOf(get(db.transaction(STORE, "readonly").objectStore(STORE)));
+		return keys.map((key, index) => [(key as [string, string])[1], entries[index] as string]);
 	}
 
-	/** Writes run in order, so a rebuilt log never lands before an append made earlier. */
+	/** Writes run in order, as LWK's merge removes updates and then writes the merged one. */
 	#write(change: (store: IDBObjectStore) => void): Promise<void> {
 		this.#writes = this.#writes
 			.then(async () => {
@@ -103,7 +103,8 @@ export class StoredWalletLogs {
 }
 
 function entriesOf(id: string): IDBKeyRange {
-	return IDBKeyRange.bound([id, 0], [id, Number.POSITIVE_INFINITY]);
+	// Arrays sort after strings, so `[id, []]` bounds every string key under the id.
+	return IDBKeyRange.bound([id, ""], [id, []]);
 }
 
 function resultOf<T>(request: IDBRequest<T>): Promise<T> {

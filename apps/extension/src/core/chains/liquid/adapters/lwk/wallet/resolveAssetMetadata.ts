@@ -7,8 +7,13 @@ import { type AssetMetadata, verifyRegistryEntry } from "./verifyRegistryEntry";
 export type { AssetMetadata } from "./verifyRegistryEntry";
 
 const REGISTRY_TIMEOUT_MS = 10_000;
+const REGISTRY_CONCURRENCY = 4;
+// A missing or unverifiable entry is kept for the session; only a failed request is tried again.
+const FAILED_LOOKUP_RETRY_MS = 5 * 60_000;
 
-const metadataCache = new Map<string, AssetMetadata>();
+type Lookup = { metadata: AssetMetadata | undefined; retryAt: number };
+
+const lookups = new Map<string, Lookup>();
 
 export async function resolveIssuedAssetMetadata(
 	lwk: LwkWasmModule,
@@ -18,20 +23,44 @@ export async function resolveIssuedAssetMetadata(
 	const registryUrl = registryUrlOf(network);
 	const resolved = new Map<string, AssetMetadata>();
 
-	await Promise.all(
-		issuedRawAssetIds.map(async (rawAssetId) => {
-			const metadata =
-				metadataCache.get(rawAssetId) ??
-				(registryUrl === undefined ? undefined : await fetchVerified(lwk, registryUrl, rawAssetId));
+	if (registryUrl === undefined) return resolved;
 
-			if (metadata === undefined) return;
+	const queue = [...issuedRawAssetIds];
+	const worker = async () => {
+		for (let rawAssetId = queue.shift(); rawAssetId; rawAssetId = queue.shift()) {
+			// oxlint-disable-next-line no-await-in-loop -- each worker looks up its share in turn
+			const metadata = await lookup(lwk, registryUrl, rawAssetId);
 
-			metadataCache.set(rawAssetId, metadata);
-			resolved.set(rawAssetId, metadata);
-		}),
-	);
+			if (metadata) resolved.set(rawAssetId, metadata);
+		}
+	};
+
+	await Promise.all(Array.from({ length: REGISTRY_CONCURRENCY }, worker));
 
 	return resolved;
+}
+
+async function lookup(
+	lwk: LwkWasmModule,
+	registryUrl: string,
+	rawAssetId: string,
+): Promise<AssetMetadata | undefined> {
+	const cached = lookups.get(rawAssetId);
+
+	if (cached && Date.now() < cached.retryAt) return cached.metadata;
+
+	let fetched: Lookup;
+
+	try {
+		fetched = { metadata: await fetchVerified(lwk, registryUrl, rawAssetId), retryAt: Infinity };
+	} catch (error) {
+		logger.warn("[liquid-sync] asset registry lookup failed", { error, rawAssetId });
+		fetched = { metadata: undefined, retryAt: Date.now() + FAILED_LOOKUP_RETRY_MS };
+	}
+
+	lookups.set(rawAssetId, fetched);
+
+	return fetched.metadata;
 }
 
 async function fetchVerified(
@@ -39,25 +68,20 @@ async function fetchVerified(
 	registryUrl: string,
 	rawAssetId: string,
 ): Promise<AssetMetadata | undefined> {
-	try {
-		const response = await fetch(`${registryUrl}/${rawAssetId}`, {
-			signal: AbortSignal.timeout(REGISTRY_TIMEOUT_MS),
-		});
+	const response = await fetch(`${registryUrl}/${rawAssetId}`, {
+		signal: AbortSignal.timeout(REGISTRY_TIMEOUT_MS),
+	});
 
-		if (!response.ok) return undefined;
+	if (response.status === 404) return undefined;
+	if (!response.ok) throw new Error(`The asset registry answered ${response.status}`);
 
-		const metadata = verifyRegistryEntry(lwk, rawAssetId, await response.json());
+	const metadata = verifyRegistryEntry(lwk, rawAssetId, await response.json());
 
-		if (metadata === undefined) {
-			logger.warn("[liquid-sync] registry entry does not commit to its asset", { rawAssetId });
-		}
-
-		return metadata;
-	} catch (error) {
-		logger.warn("[liquid-sync] asset registry lookup failed", { error, rawAssetId });
-
-		return undefined;
+	if (metadata === undefined) {
+		logger.warn("[liquid-sync] registry entry does not commit to its asset", { rawAssetId });
 	}
+
+	return metadata;
 }
 
 function registryUrlOf(network: LwkNetwork): string | undefined {

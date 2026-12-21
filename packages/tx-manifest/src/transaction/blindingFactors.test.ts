@@ -42,9 +42,11 @@ describe("the blinding factors a manifest states", () => {
 		);
 	});
 
-	test("refuse a referenced factor that does not fit in 32 bytes", () => {
+	test("refuse a referenced factor equal to the curve order", () => {
+		const order = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+
 		expect(
-			refusalOf(() => factors({ asset_bf: "params.ABF" }, { ABF: (2n ** 256n).toString() })).reject,
+			refusalOf(() => factors({ asset_bf: "params.ABF" }, { ABF: order.toString() })).reject,
 		).toBe("document-fault");
 	});
 

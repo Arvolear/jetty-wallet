@@ -43,6 +43,9 @@ const SCAN_TIMING: FreshScanTiming = {
 	tooSlow: () => new Error(TOO_SLOW),
 };
 
+// Past this many updates LWK merges the log into one update.
+const WALLET_LOG_MERGE_THRESHOLD = 10;
+
 const storedLogs = StoredWalletLogs.open();
 const walletLogs = new Map<string, WalletLog>();
 const pqScans = new Map<string, FreshScan<PqTransaction[]>>();
@@ -156,13 +159,14 @@ async function syncedLog(input: LiquidScanInput) {
 	let log = walletLogs.get(logKey);
 
 	if (!log) {
-		log = new WalletLog(() => new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)), {
-			lwk,
-			// Most scans add an update with only the new tip, so the log grows by about one a minute.
-			maxUpdates: 50,
-			storage: storedLogs?.forLog(lwk, logKey, input.descriptor),
-			timing: SCAN_TIMING,
-		});
+		log = new WalletLog(
+			(store) =>
+				new lwk.WolletBuilder(network, new lwk.WolletDescriptor(input.descriptor))
+					.withExperimentalStore(store)
+					.withMergeThreshold(WALLET_LOG_MERGE_THRESHOLD)
+					.build(),
+			{ storage: storedLogs?.forLog(lwk, logKey, input.descriptor), timing: SCAN_TIMING },
+		);
 		walletLogs.set(logKey, log);
 	}
 

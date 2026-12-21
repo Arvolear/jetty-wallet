@@ -9,7 +9,8 @@ export type BlindingFactors = {
 	valueBlindingFactor?: string;
 };
 
-const SCALAR_LIMIT = 2n ** 256n;
+// Blinding factors are secp256k1 tweaks, so each is below the curve order.
+const CURVE_ORDER = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
 
 export function resolveBlindingFactors(declared: Blinding, scope: Scope): BlindingFactors {
 	return {
@@ -35,8 +36,8 @@ function scalarOf(declared: string | number, scope: Scope): bigint {
 	const text = String(declared).trim();
 	const scalar = scope.integer(declared, "expression", Expression.SCALAR);
 
-	if (scalar < 0n || scalar >= SCALAR_LIMIT) {
-		throw new Refusal(`is ${text}, which does not fit in 32 bytes.`);
+	if (scalar < 0n || scalar >= CURVE_ORDER) {
+		throw new Refusal(`is ${text}, which is not below the secp256k1 curve order ${CURVE_ORDER}.`);
 	}
 
 	return scalar;
