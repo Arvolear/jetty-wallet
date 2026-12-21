@@ -9,7 +9,7 @@ export const RECOVERY_PHRASE =
 const PASSWORD = "e2e-password";
 
 export type SentTransfer = {
-	/** The review's line per PQ input, such as "PQ, stateful". */
+	/** The review's signing line per PQ input, such as "stateful signature". */
 	pqSigning: string[];
 	shownFeeSats: bigint;
 	txid: string;
@@ -127,7 +127,7 @@ export class Wallet {
 
 		if (await refused.isVisible()) throw new Error(`Send refused: ${await refused.innerText()}`);
 
-		const pqSigning = await page.getByText(/^PQ, (stateful|stateless)$/).allInnerTexts();
+		const pqSigning = await page.getByText(/^(stateful|stateless) signature$/).allInnerTexts();
 
 		await send.click();
 		await expect(page.getByRole("button", { exact: true, name: "Done" })).toBeVisible({

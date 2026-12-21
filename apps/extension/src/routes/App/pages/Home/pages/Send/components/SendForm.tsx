@@ -119,7 +119,7 @@ export function SendForm({
 								</span>
 							) : null}
 						</div>
-						<div className={cn(FIELD_PILL, "gap-2.5 px-6")}>
+						<label className={cn(FIELD_PILL, "gap-2.5 px-6")}>
 							<input
 								autoComplete="off"
 								className="placeholder:text-jetty-paper/50 h-12 min-w-0 flex-1 bg-transparent outline-none"
@@ -130,7 +130,7 @@ export function SendForm({
 								value={amount}
 							/>
 							{selectedAsset ? <span className="opacity-50">{selectedAsset.symbol}</span> : null}
-						</div>
+						</label>
 					</div>
 
 					{error ? <p className="text-jetty-red px-4 text-sm break-words">{error}</p> : null}

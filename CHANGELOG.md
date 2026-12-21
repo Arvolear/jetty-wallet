@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.1]
+
+- Liquid scans keep one wallet state per account and fetch only the new updates - that way syncing makes far fewer backend requests.
+- Liquid mainnet uses the Waterfalls backend by default.
+
 ## [0.2.0]
 
 - Experimental post-quantum (PQ) coins on Liquid, secured by SHRINCS signatures. Each account can reveal a PQ address, send from and to the address, and pay dapp actions from PQ coins.

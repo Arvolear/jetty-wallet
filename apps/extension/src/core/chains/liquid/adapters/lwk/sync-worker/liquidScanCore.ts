@@ -4,7 +4,6 @@ import type {
 	LiquidActivityEntry,
 	LiquidActivityPage,
 	LiquidAssetBalance,
-	LiquidPqScript,
 	LiquidWalletSnapshot,
 } from "../../../application/backends/LiquidWalletBackend";
 import type { LiquidChainRecord } from "../../../chains/LiquidChainRecord";
@@ -16,98 +15,99 @@ import { readOwnedWalletUtxos, sumByAsset } from "../wallet/readOwnedWalletUtxos
 import { readWalletActivity } from "../wallet/readWalletData";
 import { type AssetMetadata, resolveIssuedAssetMetadata } from "../wallet/resolveAssetMetadata";
 import { fetchPqTransactions } from "./fetchPqTransactions";
-import { mergeActivity, readPqWallet } from "./readPqWallet";
+import { FreshScan, type FreshScanTiming } from "./FreshScan";
+import { mergeActivity, type PqTransaction, readPqWallet } from "./readPqWallet";
+import { RATE_LIMITED, TOO_SLOW } from "./scanErrors";
+import { StoredWalletLogs } from "./StoredWalletLogs";
+import type {
+	ExpireScansInput,
+	ReadActivityInput,
+	ScanInput,
+	ScanPqInput,
+} from "./SyncWorkerClient";
+import { WalletLog } from "./WalletLog";
 
-type LwkWollet = InstanceType<LwkWasmModule["Wollet"]>;
+export type LiquidScanInput = ScanInput & { id: number };
 
-export type LiquidScanInput = {
-	chain: LiquidChainRecord;
-	descriptor: string;
-	id: number;
-	pq?: LiquidPqScript;
-};
-
-export type LiquidReadActivityInput = LiquidScanInput & {
-	cursor: string | null;
-	limit: number;
-	rawAssetId: string | null;
-};
+export type LiquidReadActivityInput = ReadActivityInput & { id: number };
 
 // Without registry metadata the decimals are unknown, so amounts stay in raw units.
 const UNKNOWN_ASSET_DECIMALS = 0;
 
-const wolletCache = new Map<string, LwkWollet>();
+const SCAN_TIMING: FreshScanTiming = {
+	// A quote, a Max and the send itself follow each other within seconds, and each would scan again.
+	freshMs: 30_000,
+	// LWK backs off up to a minute on a rate-limited backend, past the popup's 60 s wait.
+	limitMs: 40_000,
+	staleMs: 60_000,
+	tooSlow: () => new Error(TOO_SLOW),
+};
+
+const storedLogs = StoredWalletLogs.open();
+const walletLogs = new Map<string, WalletLog>();
+const pqScans = new Map<string, FreshScan<PqTransaction[]>>();
 const pqActivityCache = new Map<string, LiquidActivityEntry[]>();
 
-function wolletCacheKey(input: { chain: LiquidChainRecord; descriptor: string }): string {
-	return `${input.chain.id}:${input.chain.settings.policyAsset ?? ""}:${input.descriptor}`;
+function walletLogKey(input: { chain: LiquidChainRecord; descriptor: string }): string {
+	return `${backendKey(input.chain)}:${input.chain.settings.policyAsset ?? ""}:${input.descriptor}`;
 }
 
-export async function scanFresh(input: LiquidScanInput): Promise<Uint8Array | null> {
-	const lwk = await loadLwkWasm();
-	const network = createLwkNetwork(lwk, input.chain);
-	const wollet = new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor));
-	const client = createLwkBlockchainClient(lwk, input.chain, network);
+// A scan still waiting on the old backend must not hold back the first scan after a switch.
+function backendKey(chain: LiquidChainRecord): string {
+	return `${chain.id}:${chain.settings.backend.url}`;
+}
 
-	logger.debug("[liquid-sync] scan (fresh) fullScan…", { chainId: input.chain.id, id: input.id });
-	const scanStartedAt = Date.now();
-	const update = await client.fullScan(wollet);
+export async function scanUpdates(input: LiquidScanInput): Promise<Uint8Array[]> {
+	const { log } = await syncedLog(input);
 
-	logger.debug("[liquid-sync] scan (fresh) done", {
-		hasUpdate: Boolean(update),
-		id: input.id,
-		ms: Date.now() - scanStartedAt,
-	});
+	return [...log.updates];
+}
 
-	const updateBytes = update ? update.serialize() : null;
+/**
+ * A broadcast changes the account's regular and PQ coins, so their next scans read the backend again.
+ * The PQ address is not known here, so every PQ history on the chain expires.
+ */
+export function expireScans(input: ExpireScansInput): void {
+	walletLogs.get(walletLogKey(input))?.expire();
 
-	update?.free();
-	client.free();
-	wollet.free();
+	for (const [key, scan] of pqScans) {
+		if (key.startsWith(`${backendKey(input.chain)}:`)) scan.expire();
+	}
+}
 
-	return updateBytes;
+/** A removed account leaves no wallet history behind, in memory or on disk. */
+export async function forgetScans(): Promise<void> {
+	walletLogs.clear();
+	pqScans.clear();
+	pqActivityCache.clear();
+	await storedLogs?.clear();
+}
+
+export function scanPq(input: ScanPqInput): Promise<PqTransaction[]> {
+	const key = `${backendKey(input.chain)}:${input.address}`;
+	let scan = pqScans.get(key);
+
+	if (!scan) {
+		scan = new FreshScan(SCAN_TIMING);
+		pqScans.set(key, scan);
+	}
+
+	return scan.run(() => fetchPqTransactions(input.chain, input.address), input);
 }
 
 export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletSnapshot> {
-	const lwk = await loadLwkWasm();
-	const network = createLwkNetwork(lwk, input.chain);
-	const cacheKey = wolletCacheKey(input);
-
-	let wollet = wolletCache.get(cacheKey);
-
-	logger.debug("[liquid-sync] scanAndRead start", {
-		cachedWollet: Boolean(wollet),
-		chainId: input.chain.id,
-		id: input.id,
-	});
-
-	if (!wollet) {
-		wollet = new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor));
-		wolletCache.set(cacheKey, wollet);
-	}
-
-	const client = createLwkBlockchainClient(lwk, input.chain, network);
-
-	logger.debug("[liquid-sync] fullScan…", { id: input.id });
 	const scanStartedAt = Date.now();
-	const update = await client.fullScan(wollet);
-
-	logger.debug("[liquid-sync] fullScan done", {
-		hasUpdate: Boolean(update),
-		id: input.id,
-		ms: Date.now() - scanStartedAt,
-	});
-
-	if (update) wollet.applyUpdate(update);
-
-	update?.free();
-	client.free();
+	const { lwk, log, logKey, network } = await syncedLog(input);
+	const { wollet } = log;
 
 	const pqWallet = input.pq
-		? readPqWallet(input.pq, await fetchPqTransactions(input.chain, input.pq.address))
+		? readPqWallet(
+				input.pq,
+				await scanPq({ address: input.pq.address, chain: input.chain, force: input.force }),
+			)
 		: { activity: [], utxos: [] };
 
-	pqActivityCache.set(cacheKey, pqWallet.activity);
+	pqActivityCache.set(logKey, pqWallet.activity);
 
 	const utxos = [...readOwnedWalletUtxos(wollet), ...pqWallet.utxos];
 	const rawPolicyAssetId = network.policyAsset().toString();
@@ -124,13 +124,14 @@ export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletS
 }
 
 export function readActivity(input: LiquidReadActivityInput): LiquidActivityPage {
-	const wollet = wolletCache.get(wolletCacheKey(input));
+	const logKey = walletLogKey(input);
+	const log = walletLogs.get(logKey);
 
-	if (!wollet) return { items: [], nextCursor: null };
+	if (!log) return { items: [], nextCursor: null };
 
 	const all = mergeActivity(
-		readWalletActivity(wollet, input.rawAssetId),
-		pqActivityCache.get(wolletCacheKey(input)) ?? [],
+		readWalletActivity(log.wollet, input.rawAssetId),
+		pqActivityCache.get(logKey) ?? [],
 		input.rawAssetId,
 	);
 	const offset = parseActivityCursor(input.cursor);
@@ -146,6 +147,50 @@ function parseActivityCursor(cursor: string | null): number {
 	const parsed = Number.parseInt(cursor, 10);
 
 	return Number.isInteger(parsed) && parsed >= 0 ? parsed : 0;
+}
+
+async function syncedLog(input: LiquidScanInput) {
+	const lwk = await loadLwkWasm();
+	const network = createLwkNetwork(lwk, input.chain);
+	const logKey = walletLogKey(input);
+	let log = walletLogs.get(logKey);
+
+	if (!log) {
+		log = new WalletLog(() => new lwk.Wollet(network, new lwk.WolletDescriptor(input.descriptor)), {
+			lwk,
+			// Most scans add an update with only the new tip, so the log grows by about one a minute.
+			maxUpdates: 50,
+			storage: storedLogs?.forLog(lwk, logKey, input.descriptor),
+			timing: SCAN_TIMING,
+		});
+		walletLogs.set(logKey, log);
+	}
+
+	await log.sync(async (wollet) => {
+		const client = createLwkBlockchainClient(lwk, input.chain, network);
+		const scanStartedAt = Date.now();
+
+		logger.debug("[liquid-sync] fullScan…", { chainId: input.chain.id, id: input.id });
+
+		try {
+			const update = await client.fullScan(wollet);
+
+			logger.debug("[liquid-sync] fullScan done", {
+				hasUpdate: Boolean(update),
+				id: input.id,
+				ms: Date.now() - scanStartedAt,
+			});
+
+			return update;
+		} catch (error) {
+			// LWK's error reaches here as text, so only the wording tells a rate limit apart.
+			throw String(error).includes("rate limited") ? new Error(RATE_LIMITED) : error;
+		} finally {
+			client.free();
+		}
+	}, input);
+
+	return { lwk, log, logKey, network };
 }
 
 async function buildAssetBalances(

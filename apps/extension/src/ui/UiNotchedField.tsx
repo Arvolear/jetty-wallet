@@ -39,7 +39,15 @@ export function UiNotchedField({
 				"group/notch glass glass-notch flex h-[50px] items-center gap-2.5 rounded-full pr-5 pl-6",
 				className,
 			)}
+			role="presentation"
 			style={{ "--notch-width": `${notchWidth}px`, "--notch-x": "22px" } as CSSProperties}
+			onMouseDown={(event) => {
+				// Not a <label>: the field already holds the notch label, and nested labels are invalid.
+				if ((event.target as HTMLElement).closest("input, button")) return;
+
+				event.preventDefault();
+				document.getElementById(htmlFor)?.focus();
+			}}
 		>
 			{children}
 			<label

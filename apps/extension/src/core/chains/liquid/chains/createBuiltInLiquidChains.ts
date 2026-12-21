@@ -16,7 +16,10 @@ import {
 } from "./LiquidChainRecord";
 
 const LIQUID_DEFAULT_BACKENDS = {
-	[LIQUID_MAINNET_CHAIN_ID]: { url: "https://blockstream.info/liquid/api" },
+	[LIQUID_MAINNET_CHAIN_ID]: {
+		url: "https://waterfalls.liquidwebwallet.org/liquid/api",
+		waterfalls: true,
+	},
 	[LIQUID_TESTNET_CHAIN_ID]: {
 		url: "https://waterfalls.liquidwebwallet.org/liquidtestnet/api",
 		waterfalls: true,

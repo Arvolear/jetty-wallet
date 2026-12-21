@@ -111,8 +111,14 @@ const withVault: Decorator = (Story, context) => {
 };
 
 const preview: Preview = {
+	initialGlobals: { viewport: { value: "popup" } },
 	parameters: {
-		layout: "centered",
+		layout: "fullscreen",
+		viewport: {
+			options: {
+				popup: { name: "Popup", styles: { height: "600px", width: "375px" }, type: "mobile" },
+			},
+		},
 		options: {
 			storySort: {
 				order: [

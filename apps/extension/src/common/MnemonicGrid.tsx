@@ -11,12 +11,20 @@ const PHRASE_CLIPBOARD_MS = 60_000;
 
 export const PHRASE_ICON_BUTTON = cn(OUTLINE_PILL, "w-[54px]");
 
-function MnemonicCell({ index, children }: { index: number; children: ReactNode }) {
+function MnemonicCell({
+	as: Cell = "div",
+	index,
+	children,
+}: {
+	as?: "div" | "label";
+	index: number;
+	children: ReactNode;
+}) {
 	return (
-		<div className="glass bg-jetty-ink/50 text-jetty-paper/70 hover:text-jetty-paper hover:glass-strong focus-within:text-jetty-paper flex h-[37px] min-w-0 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium transition-colors">
+		<Cell className="glass bg-jetty-ink/50 text-jetty-paper/70 hover:text-jetty-paper hover:glass-strong focus-within:text-jetty-paper flex h-[37px] min-w-0 items-center gap-1 rounded-full px-2.5 text-[13px] font-medium transition-colors">
 			<span className="shrink-0 tabular-nums">{index + 1}.</span>
 			{children}
-		</div>
+		</Cell>
 	);
 }
 
@@ -52,7 +60,7 @@ export function MnemonicInputGrid({ words, getInputProps, disabled }: MnemonicIn
 		<div className={GRID}>
 			{words.map((_, index) => (
 				// eslint-disable-next-line react/no-array-index-key -- fixed positional slots
-				<MnemonicCell key={index} index={index}>
+				<MnemonicCell key={index} as="label" index={index}>
 					<input
 						{...getInputProps(index)}
 						aria-label={`Word ${index + 1}`}
