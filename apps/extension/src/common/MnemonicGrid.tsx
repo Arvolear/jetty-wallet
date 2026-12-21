@@ -7,8 +7,6 @@ import { cn } from "@/theme/utils.ts";
 import { UiButton } from "@/ui/UiButton/base";
 import { OUTLINE_PILL } from "@/ui/UiPrimaryButton";
 
-const PHRASE_CLIPBOARD_MS = 60_000;
-
 export const PHRASE_ICON_BUTTON = cn(OUTLINE_PILL, "w-[54px]");
 
 function MnemonicCell({
@@ -90,7 +88,7 @@ export function MnemonicActions({
 	onCopied?: () => void;
 	children?: ReactNode;
 }) {
-	const { copied, copy } = useCopyToClipboard(PHRASE_CLIPBOARD_MS);
+	const { copied, copy } = useCopyToClipboard();
 
 	return (
 		<div className="flex gap-1">

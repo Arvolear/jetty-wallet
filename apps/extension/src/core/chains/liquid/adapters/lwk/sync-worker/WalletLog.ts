@@ -7,42 +7,47 @@ type LwkWollet = InstanceType<LwkWasmModule["Wollet"]>;
 type LwkUpdate = InstanceType<LwkWasmModule["Update"]>;
 type Scan = (wollet: LwkWollet) => Promise<LwkUpdate | undefined>;
 
+/** The store LWK's `WolletBuilder.withExperimentalStore` writes updates to, keyed by zero-padded index. */
+export type LwkUpdatesStore = {
+	get: (key: string) => Uint8Array | null;
+	isPersisted: () => boolean;
+	put: (key: string, value: Uint8Array) => void;
+	remove: (key: string) => void;
+};
+
 /** Where a log is kept between browser restarts. */
 export type WalletLogStorage = {
-	append: (update: Uint8Array, index: number) => void;
-	load: () => Promise<Uint8Array[]>;
-	replace: (updates: readonly Uint8Array[]) => void;
+	clear: () => void;
+	load: () => Promise<Map<string, Uint8Array>>;
+	put: (key: string, update: Uint8Array) => void;
+	remove: (key: string) => void;
 };
 
 export type WalletLogOptions = {
-	lwk: LwkWasmModule;
-	/** A log this long is rebuilt from one scan of an empty wallet. */
-	maxUpdates: number;
 	storage?: WalletLogStorage;
 	timing: FreshScanTiming;
 };
 
-/** An account's wallet together with the ordered LWK updates that built it from empty. */
+/**
+ * An account's wallet together with the ordered LWK updates that build it from empty.
+ * LWK keeps the updates: it folds a tip-only update into the one before and merges a long log into one update.
+ */
 export class WalletLog {
-	readonly #createWollet: () => LwkWollet;
+	readonly #createWollet: (store: LwkUpdatesStore) => LwkWollet;
 	readonly #fresh: FreshScan<void>;
-	readonly #lwk: LwkWasmModule;
-	readonly #maxUpdates: number;
 	readonly #storage: WalletLogStorage | undefined;
+	readonly #updates = new Map<string, Uint8Array>();
 	#restored = false;
-	#updates: Uint8Array[] = [];
 	#wollet: LwkWollet;
 
 	constructor(
-		createWollet: () => LwkWollet,
-		{ lwk, maxUpdates, storage, timing }: WalletLogOptions,
+		createWollet: (store: LwkUpdatesStore) => LwkWollet,
+		{ storage, timing }: WalletLogOptions,
 	) {
 		this.#createWollet = createWollet;
 		this.#fresh = new FreshScan(timing);
-		this.#lwk = lwk;
-		this.#maxUpdates = maxUpdates;
 		this.#storage = storage;
-		this.#wollet = createWollet();
+		this.#wollet = this.#build();
 	}
 
 	/** Each update applies only to the state it was computed on, so an empty wallet takes the log in order. */
@@ -58,8 +63,10 @@ export class WalletLog {
 		}
 	}
 
-	get updates(): readonly Uint8Array[] {
-		return this.#updates;
+	get updates(): Uint8Array[] {
+		return [...this.#updates]
+			.toSorted(([left], [right]) => left.localeCompare(right))
+			.map(([, update]) => update);
 	}
 
 	get wollet(): LwkWollet {
@@ -81,45 +88,49 @@ export class WalletLog {
 			await this.#restore();
 		}
 
-		const rebuild = this.#updates.length >= this.#maxUpdates;
-		// A reader may still hold the replaced wallet, so it is left to the garbage collector.
-		const wollet = rebuild ? this.#createWollet() : this.#wollet;
-		const update = await scan(wollet);
-		const updates = rebuild ? [] : this.#updates;
+		const update = await scan(this.#wollet);
 
-		if (update) {
-			try {
-				wollet.applyUpdate(update);
-				updates.push(update.serialize());
-			} finally {
-				update.free();
-			}
+		if (!update) return;
+
+		try {
+			this.#wollet.applyUpdate(update);
+		} finally {
+			update.free();
 		}
-
-		if (rebuild) {
-			this.#storage?.replace(updates);
-		} else if (update) {
-			this.#storage?.append(updates.at(-1)!, updates.length - 1);
-		}
-
-		this.#updates = updates;
-		this.#wollet = wollet;
 	}
 
 	async #restore(): Promise<void> {
 		if (!this.#storage) return;
 
 		try {
-			const stored = await this.#storage.load();
+			for (const [key, update] of await this.#storage.load()) this.#updates.set(key, update);
 
-			WalletLog.replay(this.#lwk, stored, this.#wollet);
-			this.#updates = stored;
+			this.#wollet = this.#build();
 		} catch (error) {
 			logger.warn("[liquid-sync] Dropped a stored wallet log that does not replay", {
 				error: String(error),
 			});
-			this.#wollet = this.#createWollet();
-			this.#storage.replace([]);
+			this.#updates.clear();
+			this.#storage.clear();
 		}
+	}
+
+	#build(): LwkWollet {
+		return this.#createWollet({
+			get: (key) => this.#updates.get(key) ?? null,
+			// Updates stay in clear, since readers replay them; the storage encrypts what reaches the disk.
+			isPersisted: () => false,
+			put: (key, value) => {
+				// LWK passes a view into wasm memory, which a later call may overwrite.
+				const update = value.slice();
+
+				this.#updates.set(key, update);
+				this.#storage?.put(key, update);
+			},
+			remove: (key) => {
+				this.#updates.delete(key);
+				this.#storage?.remove(key);
+			},
+		});
 	}
 }
