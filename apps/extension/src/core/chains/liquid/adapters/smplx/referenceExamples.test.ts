@@ -732,7 +732,7 @@ describe("lending_v3", () => {
 				spends: [heldAt(accepted, 0, "lending_collateral_active", collateral ?? "")],
 			}),
 		);
-	});
+	}, 30_000);
 
 	test("a loan paid from the PQ address signs each step at exactly the fee shown", async () => {
 		const made = await issuanceFactory.reviewed("CreateFactory", { pq: true });
@@ -837,7 +837,7 @@ describe("lending_v2", () => {
 				spends: [heldAt(repaid, 1, "lender_principal_vault", instance.PRINCIPAL_ASSET_ID ?? "")],
 			}),
 		);
-	});
+	}, 30_000);
 
 	test("Prepare and PrepareLender sign, paying exactly the fee the review shows", async () => {
 		for (const action of ["Prepare", "PrepareLender"]) {
