@@ -419,6 +419,30 @@ async function failing(
 
 const rateFor = async (targetBlocks: number) => (targetBlocks === 1 ? 3000 : 1000);
 
+const PQ_SCRIPT = `5120${"77".repeat(32)}`;
+const PQ_TXID = "77".repeat(32);
+
+const pqWallet = (amountSats: string) => async () => ({
+	address: "tex1p_pq",
+	coins: [
+		{
+			address: "tex1p_pq",
+			amountSats,
+			confidential: false,
+			height: 1,
+			lock: "pq" as const,
+			rawAssetId: POLICY_ASSET,
+			scriptPubKey: PQ_SCRIPT,
+			txid: PQ_TXID,
+			txOut: "00",
+			vout: 0,
+		},
+	],
+	publicKey: "88".repeat(48),
+	scriptPubKey: PQ_SCRIPT,
+	statefulLeaves: 0,
+});
+
 describe("a wallet coin", () => {
 	test("funds an input the manifest pins to the wallet's address", async () => {
 		const pinned = structuredClone(p2pkManifest) as {
@@ -666,30 +690,6 @@ describe("what it refuses, and how", () => {
 
 		expect(log.steps).not.toContain("confirm");
 	});
-});
-
-const PQ_SCRIPT = `5120${"77".repeat(32)}`;
-const PQ_TXID = "77".repeat(32);
-
-const pqWallet = (amountSats: string) => async () => ({
-	address: "tex1p_pq",
-	coins: [
-		{
-			address: "tex1p_pq",
-			amountSats,
-			confidential: false,
-			height: 1,
-			lock: "pq" as const,
-			rawAssetId: POLICY_ASSET,
-			scriptPubKey: PQ_SCRIPT,
-			txid: PQ_TXID,
-			txOut: "00",
-			vout: 0,
-		},
-	],
-	publicKey: "88".repeat(48),
-	scriptPubKey: PQ_SCRIPT,
-	statefulLeaves: 0,
 });
 
 describe("the PQ side", () => {

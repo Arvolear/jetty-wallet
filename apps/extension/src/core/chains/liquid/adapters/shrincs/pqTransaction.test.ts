@@ -28,6 +28,51 @@ const RECIPIENT = `0014${"22".repeat(20)}`;
 const BLINDING_KEY = "0279be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798";
 const PQ = { address: "ert1p", publicKey: "00".repeat(48), scriptPubKey: `5120${"33".repeat(32)}` };
 
+// 10 sats per input and output
+function estimate({ inputs, outputs }: { inputs: unknown[]; outputs: unknown[] }): bigint {
+	return BigInt(10 * (inputs.length + outputs.length));
+}
+
+function request(overrides: Partial<PqTransferRequest>): PqTransferRequest {
+	return {
+		amountSats: 0n,
+		coins: [],
+		pq: PQ,
+		rawAssetId: POLICY,
+		rawPolicyAssetId: POLICY,
+		recipient: { scriptPubKey: RECIPIENT },
+		sendAll: false,
+		statefulLeaves: 1_024,
+		...overrides,
+	};
+}
+
+function coin(index: number, amountSats: bigint, rawAssetId = POLICY): LiquidUtxoSnapshot {
+	return {
+		address: PQ.address,
+		amountSats: amountSats.toString(),
+		confidential: false,
+		lock: "pq",
+		rawAssetId,
+		scriptPubKey: PQ.scriptPubKey,
+		height: 1,
+		txid: txid(index),
+		txOut: txOut(PQ.scriptPubKey, amountSats, rawAssetId),
+		vout: 0,
+	};
+}
+
+function txid(index: number): string {
+	return index.toString(16).padStart(2, "0").repeat(32);
+}
+
+function txOut(scriptPubKey: string, amountSats: bigint, rawAssetId = POLICY): string {
+	const asset = rawAssetId.match(/../gu)?.toReversed().join("");
+	const length = (scriptPubKey.length / 2).toString(16).padStart(2, "0");
+
+	return `01${asset}01${amountSats.toString(16).padStart(16, "0")}00${length}${scriptPubKey}`;
+}
+
 describe("planPqTransfer", () => {
 	test("a send takes the largest coins and returns change to the PQ address", () => {
 		const plan = planPqTransfer(
@@ -160,48 +205,3 @@ describe("signPqPlan", async () => {
 		expect(txOuts).toHaveLength(4);
 	}, 60_000);
 });
-
-// 10 sats per input and output
-function estimate({ inputs, outputs }: { inputs: unknown[]; outputs: unknown[] }): bigint {
-	return BigInt(10 * (inputs.length + outputs.length));
-}
-
-function request(overrides: Partial<PqTransferRequest>): PqTransferRequest {
-	return {
-		amountSats: 0n,
-		coins: [],
-		pq: PQ,
-		rawAssetId: POLICY,
-		rawPolicyAssetId: POLICY,
-		recipient: { scriptPubKey: RECIPIENT },
-		sendAll: false,
-		statefulLeaves: 1_024,
-		...overrides,
-	};
-}
-
-function coin(index: number, amountSats: bigint, rawAssetId = POLICY): LiquidUtxoSnapshot {
-	return {
-		address: PQ.address,
-		amountSats: amountSats.toString(),
-		confidential: false,
-		lock: "pq",
-		rawAssetId,
-		scriptPubKey: PQ.scriptPubKey,
-		height: 1,
-		txid: txid(index),
-		txOut: txOut(PQ.scriptPubKey, amountSats, rawAssetId),
-		vout: 0,
-	};
-}
-
-function txid(index: number): string {
-	return index.toString(16).padStart(2, "0").repeat(32);
-}
-
-function txOut(scriptPubKey: string, amountSats: bigint, rawAssetId = POLICY): string {
-	const asset = rawAssetId.match(/../gu)?.toReversed().join("");
-	const length = (scriptPubKey.length / 2).toString(16).padStart(2, "0");
-
-	return `01${asset}01${amountSats.toString(16).padStart(16, "0")}00${length}${scriptPubKey}`;
-}

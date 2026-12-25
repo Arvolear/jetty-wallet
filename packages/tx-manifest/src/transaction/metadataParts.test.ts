@@ -28,6 +28,33 @@ const resolveTag: PartResolver = (name) => {
 	return "a9b4ade7";
 };
 
+const SCOPE = new Scope({
+	instance: {
+		COLLATERAL_AMOUNT: "500000",
+		FACTORY_PROGRAM_ID: "dd1e7f89",
+		ISSUING_UTXOS_COUNT: "2",
+		LENDING_PROGRAM_ID: "a9b4ade7",
+		LOAN_EXPIRATION_TIME: "900000",
+		PRINCIPAL_AMOUNT: "100000",
+		PRINCIPAL_ASSET_ID: STATED_ASSET,
+		PRINCIPAL_INTEREST_RATE: "1000",
+		REISSUANCE_FLAGS: "0",
+	},
+	params: {},
+});
+
+function publishedRecord(name: string): string {
+	const action = Manifest.parse(lendingManifest as unknown as Record<string, unknown>).action(name);
+
+	if (!action) {
+		throw new Error(`the document declares no ${name}`);
+	}
+
+	const record = planAction(action, SCOPE).outputs.find((output) => output.target.kind === "data");
+
+	return record?.target.kind === "data" ? record.target.hex : "";
+}
+
 describe("encoding object-form data parts", () => {
 	test("integers are little-endian unless endian says be", () => {
 		expect(part({ type: "u16", value: 1000 })).toBe("e803");
@@ -56,33 +83,6 @@ describe("encoding object-form data parts", () => {
 		expect(part({ endian: "be", type: "bytes", value: "0x0102" })).toContain("endian");
 	});
 });
-
-const SCOPE = new Scope({
-	instance: {
-		COLLATERAL_AMOUNT: "500000",
-		FACTORY_PROGRAM_ID: "dd1e7f89",
-		ISSUING_UTXOS_COUNT: "2",
-		LENDING_PROGRAM_ID: "a9b4ade7",
-		LOAN_EXPIRATION_TIME: "900000",
-		PRINCIPAL_AMOUNT: "100000",
-		PRINCIPAL_ASSET_ID: STATED_ASSET,
-		PRINCIPAL_INTEREST_RATE: "1000",
-		REISSUANCE_FLAGS: "0",
-	},
-	params: {},
-});
-
-function publishedRecord(name: string): string {
-	const action = Manifest.parse(lendingManifest as unknown as Record<string, unknown>).action(name);
-
-	if (!action) {
-		throw new Error(`the document declares no ${name}`);
-	}
-
-	const record = planAction(action, SCOPE).outputs.find((output) => output.target.kind === "data");
-
-	return record?.target.kind === "data" ? record.target.hex : "";
-}
 
 describe("the OP_RETURN records the lending protocol publishes", () => {
 	test("a factory's creation record is its tag, a count and a flags word: thirteen bytes", () => {

@@ -30,6 +30,35 @@ const receive = (overrides: Partial<ActionRequest> = {}) =>
 const received = (manifest: Document = p2pk.manifest) => reviewed(receive({ manifest }));
 const shown = async (manifest?: Document) => (await received(manifest)).confirmation;
 
+function confidentialAt(at: number, confidential: boolean | undefined): Document {
+	return p2pk.editedAction("Receive", (action) => {
+		const output = (action.outputs as Document[])[at]!;
+
+		if (confidential === undefined) {
+			delete output.confidential;
+		} else {
+			output.confidential = confidential;
+		}
+	}).manifest;
+}
+
+const saying = (confidential: boolean | undefined) => confidentialAt(0, confidential);
+
+function changeSaying(confidential: boolean | undefined | "absent"): Document {
+	return p2pk.editedAction("Receive", (action) => {
+		const outputs = action.outputs as Document[];
+
+		outputs[0]!.confidential = confidential === true;
+
+		if (confidential === "absent") {
+			outputs.pop();
+			action.allow_change = "lbtc_only";
+		} else if (confidential !== undefined) {
+			outputs[1]!.confidential = confidential;
+		}
+	}).manifest;
+}
+
 describe("what the wallet established for itself", () => {
 	test("names which account is acting, because the wallet chose it implicitly", async () => {
 		expect((await shown()).account).toMatchObject({ origin: "computed", value: ACCOUNT });
@@ -172,20 +201,6 @@ describe("what the dapp merely said", () => {
 	});
 });
 
-function confidentialAt(at: number, confidential: boolean | undefined): Document {
-	return p2pk.editedAction("Receive", (action) => {
-		const output = (action.outputs as Document[])[at]!;
-
-		if (confidential === undefined) {
-			delete output.confidential;
-		} else {
-			output.confidential = confidential;
-		}
-	}).manifest;
-}
-
-const saying = (confidential: boolean | undefined) => confidentialAt(0, confidential);
-
 describe("what a person is told about a blinded amount", () => {
 	async function blinded(manifest: Document) {
 		return (await shown(manifest)).blindedAmounts.map((row) => ({
@@ -219,21 +234,6 @@ describe("what a person is told about a blinded amount", () => {
 		expect(row?.id.origin).toBe("dapp");
 	});
 });
-
-function changeSaying(confidential: boolean | undefined | "absent"): Document {
-	return p2pk.editedAction("Receive", (action) => {
-		const outputs = action.outputs as Document[];
-
-		outputs[0]!.confidential = confidential === true;
-
-		if (confidential === "absent") {
-			outputs.pop();
-			action.allow_change = "lbtc_only";
-		} else if (confidential !== undefined) {
-			outputs[1]!.confidential = confidential;
-		}
-	}).manifest;
-}
 
 describe("what a person is told about an amount this wallet published", () => {
 	async function published(manifest: Document) {

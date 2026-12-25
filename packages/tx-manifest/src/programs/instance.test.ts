@@ -70,6 +70,47 @@ function open(params: Record<string, unknown> = PARAMS) {
 	};
 }
 
+function leafyWith(
+	extraLeaves: unknown[],
+	hashProgram: ReturnType<typeof recordingCompiler>["hashProgram"],
+) {
+	return resolveCreatedInstance(
+		actionOf("Leafy", {
+			create_instance: {
+				fields: {
+					X: { type: "tapleaf", extra_leaves: extraLeaves, simf: "./reserve.simf" },
+				},
+			},
+		}),
+		{ contractSources: SOURCES, hashProgram, scope: new Scope({ params: { TIMEOUT: "900000" } }) },
+	);
+}
+
+function leafy(extraLeaves: unknown[]) {
+	return leafyWith(extraLeaves, recordingCompiler().hashProgram);
+}
+
+const dependant = (spelling: string): Action =>
+	actionOf("Open", {
+		create_instance: {
+			fields: {
+				RESERVE_COV_HASH: {
+					params: {
+						OWNER_PUB_KEY: { type: "pubkey", value: "OWNER_PUB_KEY" },
+						TIMEOUT: { type: "u32", value: "TIMEOUT" },
+					},
+					simf: "./reserve.simf",
+					type: "tapleaf",
+				},
+				GUARD_COV_HASH: {
+					params: { RESERVE_COV_HASH: { type: "bytes32", value: spelling } },
+					simf: "./guard.simf",
+					type: "tapleaf",
+				},
+			},
+		},
+	});
+
 describe("a chain of fields that each read the one before", () => {
 	const LINKS = 5;
 
@@ -125,26 +166,6 @@ describe("a chain of fields that each read the one before", () => {
 		expect(hashes.some((hash) => hash === PROGRAM_HASH_SEED)).toBe(false);
 	});
 });
-
-function leafyWith(
-	extraLeaves: unknown[],
-	hashProgram: ReturnType<typeof recordingCompiler>["hashProgram"],
-) {
-	return resolveCreatedInstance(
-		actionOf("Leafy", {
-			create_instance: {
-				fields: {
-					X: { type: "tapleaf", extra_leaves: extraLeaves, simf: "./reserve.simf" },
-				},
-			},
-		}),
-		{ contractSources: SOURCES, hashProgram, scope: new Scope({ params: { TIMEOUT: "900000" } }) },
-	);
-}
-
-function leafy(extraLeaves: unknown[]) {
-	return leafyWith(extraLeaves, recordingCompiler().hashProgram);
-}
 
 describe("which actions create a deployment", () => {
 	test("the one carrying the block does, and the one that only spends does not", () => {
@@ -260,27 +281,6 @@ describe("when the compiler cannot produce a hash", () => {
 		}
 	});
 });
-
-const dependant = (spelling: string): Action =>
-	actionOf("Open", {
-		create_instance: {
-			fields: {
-				RESERVE_COV_HASH: {
-					params: {
-						OWNER_PUB_KEY: { type: "pubkey", value: "OWNER_PUB_KEY" },
-						TIMEOUT: { type: "u32", value: "TIMEOUT" },
-					},
-					simf: "./reserve.simf",
-					type: "tapleaf",
-				},
-				GUARD_COV_HASH: {
-					params: { RESERVE_COV_HASH: { type: "bytes32", value: spelling } },
-					simf: "./guard.simf",
-					type: "tapleaf",
-				},
-			},
-		},
-	});
 
 describe("a program hash that names another through the deployment", () => {
 	function settle(spelling: string) {

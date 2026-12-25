@@ -5,6 +5,7 @@ import type {
 	ChainId,
 	KeySourceId,
 } from "@/core/accounts/application/account-registry/model/identifiers";
+import { listAuthorizedAccountGroups } from "@/core/accounts/application/account-registry/operations/listAuthorizedAccountGroups";
 import { resolveChainAccount } from "@/core/accounts/application/account-registry/operations/resolveChainAccount";
 import type { KeyManagerState, UpdateKeyManagerState } from "@/core/key-manager/types";
 import { WalletRpcUnauthorizedError } from "@/core/wallet-rpc/errors";
@@ -79,20 +80,14 @@ export function buildLiquidDappAccountScope(input: {
 }): LiquidDappAccountScope {
 	const { accountGroupIds, accountModel, chainId, origin } = input;
 
-	const authorizedGroups = accountGroupIds
-		.map((id) => accountModel.accountGroups[id as AccountGroupId])
-		.filter((group): group is AccountGroupRecord => Boolean(group))
-		.toSorted((left, right) => (left.groupIndex ?? 0) - (right.groupIndex ?? 0));
+	const authorizedGroups = listAuthorizedAccountGroups(accountModel, accountGroupIds);
+	const [defaultGroup] = authorizedGroups;
 
 	const toTarget = (group: AccountGroupRecord): LiquidDappAccountTarget => ({
 		accountGroupId: group.id,
 		accountGroupIndex: group.groupIndex ?? 0,
 		keySourceId: accountModel.wallets[group.walletId]?.keySourceId,
 	});
-
-	const defaultGroup =
-		authorizedGroups.find((group) => group.id === accountModel.selectedAccountGroupId) ??
-		authorizedGroups[0];
 
 	return {
 		default: defaultGroup ? toTarget(defaultGroup) : null,

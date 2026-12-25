@@ -31,6 +31,43 @@ const TIMEOUT_MS = 30_000;
 const STATEFUL = vectors.signatures.filter(({ signature }) => signature.startsWith("f5"));
 const STATELESS = vectors.signatures.filter(({ signature }) => signature.startsWith("ff"));
 
+function spend(message: string, signature: Uint8Array, extraPadding = false) {
+	const dt = new smplx.DraftTransaction();
+
+	dt.addProgramInput(
+		"11".repeat(32),
+		0,
+		explicitTxOut(PROGRAM.scriptPubkey(NETWORK), 100_000n),
+		SOURCE,
+		ARGUMENTS,
+	);
+	dt.addOutput(WALLET.scriptPubKeyHex(), 90_000n, POLICY_ASSET);
+	dt.setExternalWitness(
+		0,
+		(signature[0] === 0xff ? STATELESS_STACK_BYTES : STATEFUL_STACK_BYTES) +
+			(extraPadding ? EXTRA_PADDING_STACK_BYTES : 0),
+	);
+
+	const prepared = WALLET.prepareStrictFee(dt, 100);
+
+	prepared.setWitness(
+		0,
+		JSON.stringify({
+			...JSON.parse(shrincsWitness(signature, { extraPadding })),
+			MSG: { type: "u256", value: `0x${message}` },
+		}),
+	);
+
+	return WALLET.finalizePrepared(prepared);
+}
+
+function explicitTxOut(script: string, sats: bigint): string {
+	const internal = (POLICY_ASSET.match(/../g) ?? []).toReversed().join("");
+	const length = (script.length / 2).toString(16).padStart(2, "0");
+
+	return `01${internal}01${sats.toString(16).padStart(16, "0")}00${length}${script}`;
+}
+
 describe("shrincs.simf", () => {
 	test.each(STATEFUL.map((vector) => [vector.stateCounter, vector]))(
 		"stateful signature %d verifies",
@@ -92,40 +129,3 @@ describe("shrincs.simf", () => {
 		TIMEOUT_MS,
 	);
 });
-
-function spend(message: string, signature: Uint8Array, extraPadding = false) {
-	const dt = new smplx.DraftTransaction();
-
-	dt.addProgramInput(
-		"11".repeat(32),
-		0,
-		explicitTxOut(PROGRAM.scriptPubkey(NETWORK), 100_000n),
-		SOURCE,
-		ARGUMENTS,
-	);
-	dt.addOutput(WALLET.scriptPubKeyHex(), 90_000n, POLICY_ASSET);
-	dt.setExternalWitness(
-		0,
-		(signature[0] === 0xff ? STATELESS_STACK_BYTES : STATEFUL_STACK_BYTES) +
-			(extraPadding ? EXTRA_PADDING_STACK_BYTES : 0),
-	);
-
-	const prepared = WALLET.prepareStrictFee(dt, 100);
-
-	prepared.setWitness(
-		0,
-		JSON.stringify({
-			...JSON.parse(shrincsWitness(signature, { extraPadding })),
-			MSG: { type: "u256", value: `0x${message}` },
-		}),
-	);
-
-	return WALLET.finalizePrepared(prepared);
-}
-
-function explicitTxOut(script: string, sats: bigint): string {
-	const internal = (POLICY_ASSET.match(/../g) ?? []).toReversed().join("");
-	const length = (script.length / 2).toString(16).padStart(2, "0");
-
-	return `01${internal}01${sats.toString(16).padStart(16, "0")}00${length}${script}`;
-}

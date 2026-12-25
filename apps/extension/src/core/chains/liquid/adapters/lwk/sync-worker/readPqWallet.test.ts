@@ -10,6 +10,35 @@ const PQ = {
 const OTHER = "0014" + "11".repeat(20);
 const ASSET = "aa".repeat(32);
 
+function transaction(
+	txid: string,
+	inputs: [string, number][],
+	outputs: [string, bigint][],
+): { hex: string; txid: string } {
+	const hex = [
+		"02000000",
+		"00",
+		byte(inputs.length),
+		...inputs.map(([previous, vout]) => `${reversed(previous)}${byte(vout)}00000000ffffffff`),
+		byte(outputs.length),
+		...outputs.map(
+			([script, value]) =>
+				`01${reversed(ASSET)}01${value.toString(16).padStart(16, "0")}00${byte(script.length / 2)}${script}`,
+		),
+		"00000000",
+	].join("");
+
+	return { hex, txid };
+}
+
+function byte(value: number): string {
+	return value.toString(16).padStart(2, "0");
+}
+
+function reversed(hex: string): string {
+	return hex.match(/../gu)?.toReversed().join("") ?? "";
+}
+
 describe("readPqWallet", () => {
 	const funding = transaction(
 		"01".repeat(32),
@@ -85,32 +114,3 @@ describe("mergeActivity", () => {
 		]);
 	});
 });
-
-function transaction(
-	txid: string,
-	inputs: [string, number][],
-	outputs: [string, bigint][],
-): { hex: string; txid: string } {
-	const hex = [
-		"02000000",
-		"00",
-		byte(inputs.length),
-		...inputs.map(([previous, vout]) => `${reversed(previous)}${byte(vout)}00000000ffffffff`),
-		byte(outputs.length),
-		...outputs.map(
-			([script, value]) =>
-				`01${reversed(ASSET)}01${value.toString(16).padStart(16, "0")}00${byte(script.length / 2)}${script}`,
-		),
-		"00000000",
-	].join("");
-
-	return { hex, txid };
-}
-
-function byte(value: number): string {
-	return value.toString(16).padStart(2, "0");
-}
-
-function reversed(hex: string): string {
-	return hex.match(/../gu)?.toReversed().join("") ?? "";
-}

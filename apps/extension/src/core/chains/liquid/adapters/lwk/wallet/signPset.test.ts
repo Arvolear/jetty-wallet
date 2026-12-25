@@ -298,32 +298,6 @@ async function exerciseSigning() {
 	}
 }
 
-test("coin-control review discloses effective sighash and signing preserves the reviewed transaction", async () => {
-	if (process.env.LWK_SIGNING_CHILD === "1") return exerciseSigning();
-	// Isolate loader overrides from other Bun test modules while using real WASM.
-	const child = Bun.spawn(
-		[
-			process.execPath,
-			"test",
-			fileURLToPath(import.meta.url),
-			"--test-name-pattern",
-			"coin-control review",
-		],
-		{
-			cwd: fileURLToPath(new URL("../../../../../../../../../", import.meta.url)),
-			env: { ...process.env, LWK_SIGNING_CHILD: "1" },
-			stdout: "pipe",
-			stderr: "pipe",
-		},
-	);
-	const [exitCode, stdout, stderr] = await Promise.all([
-		child.exited,
-		new Response(child.stdout).text(),
-		new Response(child.stderr).text(),
-	]);
-	expect(exitCode, stdout + stderr).toBe(0);
-}, 30_000);
-
 mock.module("../loadLwkWasm", () => ({ loadLwkWasm: async () => lwk }));
 mock.module("../../../application/transactionLabels", () => ({
 	transactionLabels: { record: async () => {} },
@@ -517,6 +491,32 @@ beforeEach(() => {
 	signerTransform = undefined;
 	coins = [];
 });
+
+test("coin-control review discloses effective sighash and signing preserves the reviewed transaction", async () => {
+	if (process.env.LWK_SIGNING_CHILD === "1") return exerciseSigning();
+	// Isolate loader overrides from other Bun test modules while using real WASM.
+	const child = Bun.spawn(
+		[
+			process.execPath,
+			"test",
+			fileURLToPath(import.meta.url),
+			"--test-name-pattern",
+			"coin-control review",
+		],
+		{
+			cwd: fileURLToPath(new URL("../../../../../../../../../", import.meta.url)),
+			env: { ...process.env, LWK_SIGNING_CHILD: "1" },
+			stdout: "pipe",
+			stderr: "pipe",
+		},
+	);
+	const [exitCode, stdout, stderr] = await Promise.all([
+		child.exited,
+		new Response(child.stdout).text(),
+		new Response(child.stderr).text(),
+	]);
+	expect(exitCode, stdout + stderr).toBe(0);
+}, 30_000);
 
 describe("mixed-input PSET signing", () => {
 	test("keeps only the signature on the listed input, whatever else the signer signs", async () => {

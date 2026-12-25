@@ -22,6 +22,14 @@ const payload = (shown: unknown = MODEL, extra: Record<string, unknown> = {}) =>
 
 const spoiled = (field: keyof ShownConfirmation, value: unknown) => ({ ...MODEL, [field]: value });
 
+const rendered = (data: unknown, onConfirm: () => void = () => {}) =>
+	processCtConfirmationRenderer.render({
+		busy: false,
+		onConfirm,
+		onDecline: () => {},
+		request: { data } as never,
+	});
+
 describe("the payload this surface accepts", () => {
 	test("recognises the one the method builds", () => {
 		expect(isProcessCtConfirmationData(payload())).toBe(true);
@@ -154,14 +162,6 @@ describe("the payload this surface accepts", () => {
 		expect(isProcessCtConfirmationData(payload(spoiled("outputs", outputs)))).toBe(false);
 	});
 });
-
-const rendered = (data: unknown, onConfirm: () => void = () => {}) =>
-	processCtConfirmationRenderer.render({
-		busy: false,
-		onConfirm,
-		onDecline: () => {},
-		request: { data } as never,
-	});
 
 describe("which body the host is given", () => {
 	test("nothing at all for a payload that is not its own", () => {

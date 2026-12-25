@@ -64,6 +64,9 @@ function recording(
 	};
 }
 
+const answering = (answer: string) =>
+	createSmplxProgramAbi({ Program: { abi: () => answer } } as never);
+
 describe("what a compiled program is reported as", () => {
 	async function compiled() {
 		const { module } = recording();
@@ -201,9 +204,6 @@ describe("createSmplxScriptHasher", () => {
 		expect(released()).toBe(1);
 	});
 });
-
-const answering = (answer: string) =>
-	createSmplxProgramAbi({ Program: { abi: () => answer } } as never);
 
 describe("createSmplxProgramAbi", () => {
 	test("reads the parameter and witness types the compiler reports for a contract", () => {
