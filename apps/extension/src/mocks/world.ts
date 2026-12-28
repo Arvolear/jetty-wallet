@@ -5,6 +5,7 @@
  * spreading a world value, and never defines its own chains, accounts, assets, addresses
  * or activity.
  */
+import type { KnownAssets } from "@/common/Confirmation/ShownAsset";
 import type { AccountGroupRecord } from "@/core/accounts/application/account-registry/model/account-group";
 import type {
 	ActivityEntry,
@@ -22,6 +23,7 @@ import {
 } from "@/core/chains/liquid/domain/LiquidChain";
 import type { ConnectedDappView } from "@/core/dapp-sessions/model";
 import type { Portfolio } from "@/routes/App/pages/Home/HomeContext/hooks/usePortfolio";
+import { knownAssets, toSendableAssets } from "@/routes/App/pages/Home/pages/Send/model";
 
 /** The app's own built-in chains, in its order. */
 export const MOCK_CHAINS: LiquidChainRecord[] = [...createBuiltInLiquidChains()];
@@ -126,6 +128,11 @@ export const MOCK_PORTFOLIO: Portfolio = {
 	syncedAt: Date.now() - 120_000,
 	tokens: [MOCK_LBTC, MOCK_USDT, MOCK_UNVERIFIED_ASSET],
 };
+
+/** What the confirmations know about the portfolio: its verified assets. */
+export const MOCK_KNOWN_ASSETS: KnownAssets = knownAssets(
+	...toSendableAssets(MOCK_PORTFOLIO.tokens, {}),
+);
 
 /** The clock the activity is dated against: 15:00 local time. */
 export const MOCK_NOW = new Date(2026, 10, 19, 15, 0).getTime();

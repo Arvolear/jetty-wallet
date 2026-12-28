@@ -55,7 +55,6 @@ function coin(index: number, amountSats: bigint, rawAssetId = POLICY): LiquidUtx
 		lock: "pq",
 		rawAssetId,
 		scriptPubKey: PQ.scriptPubKey,
-		height: 1,
 		txid: txid(index),
 		txOut: txOut(PQ.scriptPubKey, amountSats, rawAssetId),
 		vout: 0,

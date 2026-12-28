@@ -29,7 +29,6 @@ export type LiquidHttpHeader = { name: string; value: string };
 export type LiquidChainBackend = {
 	url: string;
 	waterfalls?: boolean;
-	utxoOnly?: boolean;
 	headers?: LiquidHttpHeader[];
 	timeout?: number;
 	concurrency?: number;
@@ -55,7 +54,6 @@ const liquidHttpHeaderSchema = z.object({
 const liquidChainBackendSchema = z.object({
 	url: z.string().min(1),
 	waterfalls: z.boolean().optional(),
-	utxoOnly: z.boolean().optional(),
 	headers: z.array(liquidHttpHeaderSchema).optional(),
 	timeout: z.number().int().min(0).max(255).optional(),
 	concurrency: z.number().int().min(1).optional(),

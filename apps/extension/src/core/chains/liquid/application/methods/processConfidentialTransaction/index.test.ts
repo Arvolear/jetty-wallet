@@ -429,7 +429,6 @@ const pqWallet = (amountSats: string) => async () => ({
 			address: "tex1p_pq",
 			amountSats,
 			confidential: false,
-			height: 1,
 			lock: "pq" as const,
 			rawAssetId: POLICY_ASSET,
 			scriptPubKey: PQ_SCRIPT,

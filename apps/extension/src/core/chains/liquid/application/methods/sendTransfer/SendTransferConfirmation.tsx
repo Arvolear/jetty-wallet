@@ -1,15 +1,13 @@
 import type { ConfirmationRenderer } from "@/common/Confirmation";
 import { SendReview, type SendReviewData } from "@/common/Confirmation/SendReview";
-import { ShownAsset } from "@/common/Confirmation/ShownAsset";
-
-import type { KnownAsset } from "../../confirmationFacts";
+import { type KnownAssets, ShownAsset } from "@/common/Confirmation/ShownAsset";
 
 export const SEND_TRANSFER_CONFIRMATION_KIND = "liquid.sendTransfer";
 
 export type SendTransferConfirmationData = {
 	account: string;
 	assetId: string;
-	assets: Record<string, KnownAsset>;
+	assets: KnownAssets;
 	feeAssetId: string;
 	kind: typeof SEND_TRANSFER_CONFIRMATION_KIND;
 	network: string;

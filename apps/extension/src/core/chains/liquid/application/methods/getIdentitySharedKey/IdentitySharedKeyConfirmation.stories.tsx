@@ -16,7 +16,7 @@ const meta = {
 	component: IdentitySharedKeyConfirmation,
 	args: {
 		data: {
-			identity: "https://lending@app.lending.example/chat",
+			identity: "https://lending@app.lending.example/chat?room=3",
 			index: 0,
 			kdfInfo: "4c656e64696e67206368617420656e6372797074696f6e207631",
 			kdfInfoFingerprint: "965ad4befdbc2684",
@@ -41,6 +41,7 @@ export const ReadablePurpose: Story = {
 	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
 
+		await expect(canvas.getByText(args.data.identity)).toBeVisible();
 		await expect(canvas.getByText("Key 0 for this dapp · /chat")).toBeVisible();
 		await expect(canvas.getByText("1de8 638e 3372 e720")).toBeVisible();
 		await expect(canvas.getByText("Lending chat encryption v1")).toBeVisible();

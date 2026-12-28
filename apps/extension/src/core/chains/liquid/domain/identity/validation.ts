@@ -54,7 +54,7 @@ const liquidGetIdentitySharedKeyParamsSchema = z
 	.strict();
 
 export function requireIdentityOrigin(identity: string, origin: string | undefined): void {
-	if (origin === undefined || originOf(identity) === origin) return;
+	if (origin !== undefined && webOriginOf(identity) === origin) return;
 
 	throw new WalletRpcInvalidParamsError(
 		"The identity does not belong to the requesting dapp.",
@@ -63,9 +63,12 @@ export function requireIdentityOrigin(identity: string, origin: string | undefin
 	);
 }
 
-function originOf(identity: string): string | null {
+/** A blob: URL reports the origin of the page that made it, so the scheme is checked too. */
+function webOriginOf(identity: string): string | null {
 	try {
-		return new URL(identity).origin;
+		const { origin, protocol } = new URL(identity);
+
+		return protocol === "https:" || protocol === "http:" ? origin : null;
 	} catch {
 		return null;
 	}

@@ -1,6 +1,7 @@
 import { confirmationModel, type ReviewedPlan } from "../confirmation";
 import { type Action, programOutputs } from "../document/manifest";
 import { type CreatedInstance, resolveCreatedInstance } from "../programs/instance";
+import { Refusal } from "../refusal";
 import type { ActionRequest } from "../request/request";
 import { inputHookScope, runHook, withHookValues } from "../transaction/hooks";
 import { resolveInputRules } from "../transaction/inputRules";
@@ -172,18 +173,20 @@ function deploymentAfter(
 		return undefined;
 	}
 
-	const before = created?.fields ?? stringFields(scope.instance ?? {});
+	const before = created?.fields ?? recordedFields(scope.instance ?? {});
 
 	return { ...before, ...set };
 }
 
-function stringFields(values: Record<string, unknown>): Record<string, string> {
+function recordedFields(values: Record<string, unknown>): Record<string, string> {
 	return Object.fromEntries(
-		Object.entries(values).flatMap(([name, value]) =>
-			typeof value === "string" || typeof value === "bigint" || typeof value === "number"
-				? [[name, String(value)]]
-				: [],
-		),
+		Object.entries(values).map(([name, value]) => {
+			if (typeof value === "object") {
+				throw new Refusal(`Field ${name} holds a value this runtime cannot record yet.`);
+			}
+
+			return [name, String(value)];
+		}),
 	);
 }
 

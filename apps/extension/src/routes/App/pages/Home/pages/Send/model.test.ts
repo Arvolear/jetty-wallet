@@ -2,13 +2,13 @@ import { describe, expect, test } from "bun:test";
 
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
 
-import { toSendableAssets } from "./model";
+import { knownAssets, toSendableAssets } from "./model";
 
-const token = (id: string, amount: bigint): PortfolioViewAsset => ({
+const token = (id: string, amount: bigint, verified = true): PortfolioViewAsset => ({
 	amount,
 	decimals: 8,
 	id,
-	metadata: {},
+	metadata: { isNative: false, issuerDomain: "issuer.example", verified },
 	name: id,
 	symbol: id,
 });
@@ -26,5 +26,13 @@ describe("toSendableAssets", () => {
 				["pq:b", 40n],
 			],
 		);
+	});
+});
+
+test("a review names only the assets the registry verified", () => {
+	const assets = toSendableAssets([token("a", 1n), token("b", 1n, false)], {});
+
+	expect(knownAssets(...assets)).toEqual({
+		a: { decimals: 8, issuerDomain: "issuer.example", ticker: "a" },
 	});
 });

@@ -15,7 +15,6 @@ import { cn } from "@/theme/utils";
 import { UiCollapsible, UiCollapsibleContent, UiCollapsibleTrigger } from "@/ui/UiCollapsible";
 import { UiInput } from "@/ui/UiInput/base";
 import { UiNotchedInput } from "@/ui/UiNotchedField";
-import { UiSwitch } from "@/ui/UiSwitch";
 import { UiTabs, UiTabsList, UiTabsTrigger } from "@/ui/UiTabs/base";
 
 import {
@@ -176,16 +175,6 @@ export function LiquidChainSettings({ chain, lead, onChange }: LiquidChainSettin
 					/>
 				</UiCollapsibleTrigger>
 				<UiCollapsibleContent className="flex flex-col gap-4">
-					<div className="flex items-center gap-3 px-6 py-1">
-						<label className="flex-1 text-base opacity-90" htmlFor="liquid-utxo-only">
-							UTXO only
-						</label>
-						<UiSwitch
-							checked={backend.utxoOnly === true}
-							id="liquid-utxo-only"
-							onCheckedChange={(checked) => patchBackend({ utxoOnly: checked ? true : undefined })}
-						/>
-					</div>
 					<UiNotchedInput
 						id="liquid-timeout"
 						label="Timeout"

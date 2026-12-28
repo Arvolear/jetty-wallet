@@ -62,12 +62,14 @@ export const Waterfalls: Story = {
 			...MOCK_CHAIN,
 			settings: {
 				...MOCK_CHAIN.settings,
-				backend: { ...MOCK_CHAIN.settings.backend, concurrency: 4, timeout: 30, utxoOnly: true },
+				backend: { ...MOCK_CHAIN.settings.backend, concurrency: 4, timeout: 30 },
 			},
 		},
 	},
 	play: async ({ canvas, userEvent }) => {
 		await userEvent.click(canvas.getByRole("button", { name: "Advanced settings" }));
+		await expect(canvas.getByLabelText("Timeout")).toBeVisible();
+		await expect(canvas.queryByRole("switch")).toBeNull();
 	},
 };
 

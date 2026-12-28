@@ -1,5 +1,7 @@
+import type { KnownAsset, KnownAssets } from "@/common/Confirmation/ShownAsset";
 import type { CoinLock } from "@/core/accounts/application/accounts-rpc/model/types";
 import type { PortfolioViewAsset } from "@/core/chains/application/PortfolioView";
+import type { LiquidAssetMetadata } from "@/core/chains/liquid/domain/LiquidAsset";
 
 export type SendableAsset = {
 	amount: bigint;
@@ -8,19 +10,12 @@ export type SendableAsset = {
 	isNative: boolean;
 	/** Unique across sources, as one asset can be listed once per source. */
 	key: string;
+	/** Absent while no registry entry proves the ticker and the decimals. */
+	known?: KnownAsset;
 	name: string;
 	rawAssetId: string;
 	symbol: string;
 };
-
-function isNativeMetadata(metadata: unknown): boolean {
-	return (
-		typeof metadata === "object" &&
-		metadata !== null &&
-		"isNative" in metadata &&
-		(metadata as { isNative?: unknown }).isNative === true
-	);
-}
 
 /** Regular assets first, then PQ ones. Each entry counts only the coins of its source. */
 export function toSendableAssets(
@@ -31,6 +26,12 @@ export function toSendableAssets(
 		...sourceAssets(tokens, pqHoldings, "descriptor"),
 		...sourceAssets(tokens, pqHoldings, "pq"),
 	];
+}
+
+export function knownAssets(...assets: SendableAsset[]): KnownAssets {
+	return Object.fromEntries(
+		assets.flatMap(({ known, rawAssetId }) => (known ? [[rawAssetId, known]] : [])),
+	);
 }
 
 function sourceAssets(
@@ -46,15 +47,22 @@ function sourceAssets(
 
 			return heldElsewhere ? [] : [{ amount, token }];
 		})
-		.map(({ amount, token }) => ({
-			amount,
-			decimals: token.decimals,
-			from,
-			isNative: isNativeMetadata(token.metadata),
-			key: `${from}:${token.id}`,
-			name: token.name,
-			rawAssetId: token.id,
-			symbol: token.symbol,
-		}))
+		.map(({ amount, token }) => {
+			const { isNative, issuerDomain, verified } = token.metadata as LiquidAssetMetadata;
+
+			return {
+				amount,
+				decimals: token.decimals,
+				from,
+				isNative,
+				key: `${from}:${token.id}`,
+				known: verified
+					? { decimals: token.decimals, issuerDomain, ticker: token.symbol }
+					: undefined,
+				name: token.name,
+				rawAssetId: token.id,
+				symbol: token.symbol,
+			};
+		})
 		.toSorted((left, right) => Number(right.isNative) - Number(left.isNative));
 }

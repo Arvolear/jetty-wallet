@@ -118,7 +118,6 @@ export type PortfolioUtxo = {
 	address: string;
 	amountSats: string;
 	confidential: boolean;
-	height: number | null;
 	lock: CoinLock;
 	rawAssetId: string;
 	scriptPubKey: string;

@@ -53,7 +53,6 @@ export function readExplicitWalletUtxos(wollet: LwkWollet): LiquidUtxoSnapshot[]
 				amountSats: unblinded.value().toString(),
 				confidential: false,
 				derivationPath: `${chain}/${index}`,
-				height: owned.height() ?? null,
 				lock: "descriptor",
 				rawAssetId: unblinded.asset().toString(),
 				scriptPubKey: owned.scriptPubkey().toString(),

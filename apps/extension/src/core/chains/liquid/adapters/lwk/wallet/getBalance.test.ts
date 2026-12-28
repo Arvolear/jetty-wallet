@@ -23,7 +23,6 @@ const secrets = (value: bigint) => ({
 const confidentialUtxo = (value: bigint) => ({
 	address: () => text("confidential-address"),
 	extInt: () => 0,
-	height: () => 12,
 	outpoint: () => ({ txid: () => text(CONFIDENTIAL_TX), vout: () => 0 }),
 	scriptPubkey: () => text("script-confidential"),
 	unblinded: () => secrets(value),
@@ -33,7 +32,6 @@ const confidentialUtxo = (value: bigint) => ({
 const explicitOutput = (value: bigint) => ({
 	address: () => text("explicit-address"),
 	extInt: () => 0,
-	height: () => 12,
 	outpoint: () => ({ txid: () => text(EXPLICIT_TX), vout: () => 0 }),
 	scriptPubkey: () => text("script-explicit"),
 	unblinded: () => secrets(value),

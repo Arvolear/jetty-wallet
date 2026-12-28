@@ -16,18 +16,17 @@ import {
 	ConfirmationNote,
 	ConfirmationSection,
 } from "@/common/Confirmation/ConfirmationParts";
-import { ShownAsset } from "@/common/Confirmation/ShownAsset";
+import { type KnownAssets, ShownAsset } from "@/common/Confirmation/ShownAsset";
 
 import type { LiquidSignPsetReview } from "../../../domain/pset/types";
 import { issuanceNote } from "../../../presentation/issuanceNote";
-import type { KnownAsset } from "../../confirmationFacts";
 import { SignatureScope } from "./SignatureScope";
 
 export const SIGN_PSET_CONFIRMATION_KIND = "liquid.signPset";
 
 export type SignPsetConfirmationData = {
 	account: string;
-	assets: Record<string, KnownAsset>;
+	assets: KnownAssets;
 	broadcast: boolean;
 	kind: typeof SIGN_PSET_CONFIRMATION_KIND;
 	network: string;

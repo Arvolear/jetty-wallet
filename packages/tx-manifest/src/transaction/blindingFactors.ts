@@ -37,7 +37,7 @@ function scalarOf(declared: string | number, scope: Scope): bigint {
 	const scalar = scope.integer(declared, "expression", Expression.SCALAR);
 
 	if (scalar < 0n || scalar >= CURVE_ORDER) {
-		throw new Refusal(`is ${text}, which is not below the secp256k1 curve order ${CURVE_ORDER}.`);
+		throw new Refusal(`is ${text}, which is not between 0 and the secp256k1 curve order.`);
 	}
 
 	return scalar;

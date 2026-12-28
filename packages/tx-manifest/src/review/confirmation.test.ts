@@ -156,6 +156,32 @@ describe("what the dapp merely said", () => {
 		]);
 	});
 
+	test("and an amount next to its asset is handed over in base units, for the wallet to scale", async () => {
+		const said = async (intent: string) => {
+			const manifest = p2pk.editedAction("Receive", (action) => {
+				Object.assign(action.params as Record<string, Document>, {
+					locked: { default: "3400", type: "u64" },
+					paid_in: { default: POLICY_ASSET, type: "liquid.asset_id" },
+				});
+				action.intent = intent;
+			}).manifest;
+
+			return (await shown(manifest)).summary?.value;
+		};
+		const amount = { asset: POLICY_ASSET, sats: "3400" };
+
+		expect(await said("lock {params.locked} {params.paid_in:symbol} now")).toEqual([
+			{ text: "lock " },
+			amount,
+			{ text: " now" },
+		]);
+		expect(await said("{params.locked} of {params.paid_in:symbol}")).toEqual([amount]);
+		expect(await said("{params.locked} times {params.paid_in:symbol}")).toEqual([
+			{ text: "3400 times " },
+			{ asset: POLICY_ASSET },
+		]);
+	});
+
 	test("and a reference nothing resolves stays as the dapp wrote the reference", async () => {
 		const manifest = p2pk.editedAction("Receive", (action) => {
 			action.intent = "spend to {params.nobody:symbol}";

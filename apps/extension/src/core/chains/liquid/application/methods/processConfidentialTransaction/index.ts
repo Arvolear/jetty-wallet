@@ -17,7 +17,7 @@ import {
 	type TransactionDraft,
 } from "@jetty/tx-manifest";
 
-import { ShownAsset } from "@/common/Confirmation/ShownAsset";
+import { type KnownAssets, ShownAsset } from "@/common/Confirmation/ShownAsset";
 import type { KeySourceId } from "@/core/accounts/application/account-registry/model/identifiers";
 import type { KeyManagerState } from "@/core/key-manager/types";
 import { logger } from "@/core/logger";
@@ -36,12 +36,7 @@ import type {
 	LiquidUtxoSnapshot,
 	LiquidWalletAccount,
 } from "../../backends/LiquidWalletBackend";
-import {
-	accountNameOf,
-	type KnownAsset,
-	readKnownAssets,
-	transactionReceipt,
-} from "../../confirmationFacts";
+import { accountNameOf, readKnownAssets, transactionReceipt } from "../../confirmationFacts";
 import { resolveDappAccount } from "../../dappAccountScope";
 import { chosenTargetBlocks, readSpeedRates } from "../../feeSpeeds";
 import type { LiquidRpcMethodContext } from "../../LiquidRpcContext";
@@ -453,7 +448,7 @@ function shownSpeeds(
 function shortfallSentence(
 	{ asset, heldSats, neededSats }: Shortfall,
 	rawPolicyAssetId: string,
-	known: Record<string, KnownAsset>,
+	known: KnownAssets,
 ): string {
 	const shown = ShownAsset.of(asset, known);
 	const needs = asset === rawPolicyAssetId.toLowerCase() ? "needs, fee included" : "needs";

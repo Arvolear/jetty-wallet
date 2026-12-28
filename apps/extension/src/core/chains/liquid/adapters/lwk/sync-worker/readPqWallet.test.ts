@@ -64,7 +64,7 @@ describe("readPqWallet", () => {
 
 	test("only unspent outputs to the PQ script are coins", () => {
 		expect(wallet.utxos).toMatchObject([
-			{ amountSats: "300", height: null, lock: "pq", txid: spending.txid, vout: 0 },
+			{ amountSats: "300", lock: "pq", txid: spending.txid, vout: 0 },
 		]);
 	});
 

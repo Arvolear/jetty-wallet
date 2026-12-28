@@ -33,6 +33,7 @@ test("an identity is served only on the requesting page's own origin", () => {
 		"https://app.example:8443/login",
 		"http://app.example/login",
 		"ssh://satoshi@app.example",
+		"blob:https://app.example/login",
 		"not a uri",
 	]) {
 		expect(() => requireIdentityOrigin(identity, origin)).toThrow(
@@ -41,4 +42,6 @@ test("an identity is served only on the requesting page's own origin", () => {
 			}),
 		);
 	}
+
+	expect(() => requireIdentityOrigin(origin, undefined)).toThrow();
 });
