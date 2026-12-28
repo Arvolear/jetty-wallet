@@ -15,7 +15,6 @@ import {
 import { useAppKitAccount, useDisconnect } from "@reown/appkit/react";
 import {
 	createContext,
-	useCallback,
 	useContext,
 	useEffect,
 	useMemo,
@@ -156,7 +155,7 @@ export const JettyProvider = ({ children }: PropsWithChildren) => {
 	);
 
 	const { session, policy, refresh: refreshSession } = useJettySession(provider, chainId);
-	const isSilent = useCallback((method: string) => policy[method] === true, [policy]);
+	const isSilent = (method: string) => policy[method] === true;
 
 	const {
 		balance,

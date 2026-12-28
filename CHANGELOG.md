@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.2.2]
+
+- Fixed some medium and low bugs.
+
 ## [0.2.1]
 
 - Liquid scans keep one wallet state per account and fetch only the new updates - that way syncing makes far fewer backend requests.
