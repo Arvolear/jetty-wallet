@@ -10,38 +10,56 @@ export type WalletBroadcastEventName = Exclude<
 	EventProtocolListeners.ExtensionEvent
 >;
 
-export type ReadConnectedOrigins = () => readonly string[] | null;
+/** The origins with a live session, or null while the wallet is locked. */
+type ReadConnectedOrigins = () => readonly string[] | null;
 
 export class WalletEventBroadcaster {
-	private lastConnected: ReadonlySet<string> = new Set();
+	readonly #pages: PagePorts;
+	readonly #readConnectedOrigins: ReadConnectedOrigins;
+	#connected: ReadonlySet<string> = new Set();
+	readonly #disconnected = new Set<string>();
 
-	constructor(
-		private readonly pages: PagePorts,
-		private readonly readConnectedOrigins: ReadConnectedOrigins,
-	) {}
+	constructor(pages: PagePorts, readConnectedOrigins: ReadConnectedOrigins) {
+		this.#pages = pages;
+		this.#readConnectedOrigins = readConnectedOrigins;
+	}
 
+	/** An origin that lost its session still gets the next event, so it learns of the loss. */
 	emit(event: WalletBroadcastEventName, payload: WalletProviderEventPayload = {}): void {
-		const connected = this.readConnectedOrigins();
-		const recipients = new Set([...this.lastConnected, ...(connected ?? [])]);
+		this.refresh();
+		this.#pages.emit(event, payload, new Set([...this.#connected, ...this.#disconnected]));
+		this.#disconnected.clear();
+	}
 
-		if (connected !== null) this.lastConnected = new Set(connected);
+	refresh(): void {
+		const origins = this.#readConnectedOrigins();
 
-		this.pages.emit(event, payload, recipients);
+		if (origins === null) return;
+
+		const connected = new Set(origins);
+
+		for (const origin of this.#connected) {
+			if (!connected.has(origin)) this.#disconnected.add(origin);
+		}
+
+		this.#connected = connected;
 	}
 }
 
 let broadcaster: WalletEventBroadcaster | null = null;
 
 export function initWalletEventBroadcaster(
-	pagePorts: PagePorts,
+	pages: PagePorts,
 	readConnectedOrigins: ReadConnectedOrigins,
-): void {
-	broadcaster = new WalletEventBroadcaster(pagePorts, readConnectedOrigins);
+): WalletEventBroadcaster {
+	broadcaster = new WalletEventBroadcaster(pages, readConnectedOrigins);
+
+	return broadcaster;
 }
 
 export function emitWalletEvent(
 	event: WalletBroadcastEventName,
-	payload: WalletProviderEventPayload = {},
+	payload?: WalletProviderEventPayload,
 ): void {
 	broadcaster?.emit(event, payload);
 }

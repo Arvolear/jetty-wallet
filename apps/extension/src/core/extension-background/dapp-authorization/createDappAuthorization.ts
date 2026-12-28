@@ -73,7 +73,7 @@ export type DappAuthorizationDependencies = {
 		chainId: string,
 		accountGroupIds: readonly string[],
 	) => Promise<string[]>;
-	scopeAccountIdentifier?: (accountIdentifier: string, origin: string) => string;
+	scopeAccountIdentifier: (accountIdentifier: string, origin: string) => string;
 	updateAccountModel: (
 		update: (accountModel: AccountModelState) => AccountModelState,
 	) => Promise<AccountModelState>;
@@ -106,7 +106,7 @@ export function createDappAuthorization(
 		resolveConnectedAccountIds,
 		resolveKnownChain,
 		resolveSupportedScope,
-		scopeAccountIdentifier = (accountIdentifier) => accountIdentifier,
+		scopeAccountIdentifier,
 		updateAccountModel,
 		now = () => Date.now(),
 		sessionTtlMs = null,

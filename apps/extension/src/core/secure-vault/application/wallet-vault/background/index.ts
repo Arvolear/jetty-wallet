@@ -183,6 +183,7 @@ export const walletVaultBackground = {
 	initializeStorage,
 	keyManager: {
 		getState: keyManagerStore.getUnlockedState,
+		onStateChange: keyManagerStore.onStateChange,
 		updateState: keyManagerStore.updateUnlockedState,
 	},
 	lock,

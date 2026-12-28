@@ -66,6 +66,7 @@ test("locked requests wait for unlock, then reject without approval or dispatch 
 			events: [],
 			methods: ["getBalance"],
 		}),
+		scopeAccountIdentifier: (id) => id,
 		updateAccountModel: async () => {
 			throw new Error("Locked request must not update accounts");
 		},
@@ -126,6 +127,7 @@ test("an approval grants no-prompt use of reads only, and a stored grant to sign
 			return null;
 		},
 		resolveSupportedScope: () => ({ chains: [chain], events: [], methods }),
+		scopeAccountIdentifier: (id) => id,
 		updateAccountModel: async (update) => (model = update(model)),
 		waitForUnlock: async () => {},
 	});
@@ -181,6 +183,7 @@ test("only a connected dapp may ask to add a network", async () => {
 			};
 		},
 		resolveSupportedScope: () => ({ chains: [chain], events: [], methods: ["getBalance"] }),
+		scopeAccountIdentifier: (id) => id,
 		updateAccountModel: async (update) => (model = update(model)),
 		waitForUnlock: async () => {},
 	});
@@ -247,6 +250,7 @@ test("a session lists first the account that requests run on, and never an unaut
 		resolveConnectedAccountIds: async (chainId, accountGroupIds) =>
 			accountGroupIds.map((id) => `${chainId}:${id}`),
 		resolveSupportedScope: () => ({ chains: [chain], events: [], methods: ["getBalance"] }),
+		scopeAccountIdentifier: (id) => id,
 		updateAccountModel: async (update) => (model = update(model)),
 		waitForUnlock: async () => {},
 	});
