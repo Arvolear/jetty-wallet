@@ -38,7 +38,6 @@
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"dayjs": "^1.11.21",
-		"es-toolkit": "^1.48.1",
 		"lwk_wasm": "file:../../lwk/lwk_wasm/pkg",
 		"motion": "^12.40.0",
 		"react": "^19.2.7",

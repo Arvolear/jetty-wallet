@@ -177,67 +177,47 @@ export const JettyProvider = ({ children }: PropsWithChildren) => {
 
 	useWalletEvents(provider);
 
-	const value = useMemo<JettyContextValue>(
-		() => ({
-			hasProvider: provider !== null,
-			isConnected,
-			accountId: accountId ?? "",
-			connect: async () => {
-				await connectAsync(LIQUID_NAMESPACE);
-			},
-			disconnect: async () => {
-				await disconnect({ namespace: LIQUID_NAMESPACE });
-			},
+	const value: JettyContextValue = {
+		hasProvider: provider !== null,
+		isConnected,
+		accountId: accountId ?? "",
+		connect: async () => {
+			await connectAsync(LIQUID_NAMESPACE);
+		},
+		disconnect: async () => {
+			await disconnect({ namespace: LIQUID_NAMESPACE });
+		},
 
-			chainId,
-			supportedChains: liquidNetworks,
-			switchNetwork: setChainId,
+		chainId,
+		supportedChains: liquidNetworks,
+		switchNetwork: setChainId,
 
-			session,
-			policy,
-			isSilent,
-			createSession: async () => {
-				if (!provider) throw new Error("Jetty Wallet provider was not found on the page.");
-				await createCaipSession(provider, buildAllScopes());
-				refreshSession();
-			},
-			revokeSession: async () => {
-				if (!provider) return;
-				await revokeCaipSession(provider);
-				refreshSession();
-			},
-			refreshSession,
+		session,
+		policy,
+		isSilent,
+		createSession: async () => {
+			if (!provider) throw new Error("Jetty Wallet provider was not found on the page.");
+			await createCaipSession(provider, buildAllScopes());
+			refreshSession();
+		},
+		revokeSession: async () => {
+			if (!provider) return;
+			await revokeCaipSession(provider);
+			refreshSession();
+		},
+		refreshSession,
 
-			identity,
-			identityStatus,
-			refreshIdentity,
+		identity,
+		identityStatus,
+		refreshIdentity,
 
-			balance,
-			balanceStatus,
-			refreshBalance,
+		balance,
+		balanceStatus,
+		refreshBalance,
 
-			wallet,
-		}),
-		[
-			accountId,
-			balance,
-			balanceStatus,
-			chainId,
-			connectAsync,
-			disconnect,
-			identity,
-			identityStatus,
-			isConnected,
-			isSilent,
-			policy,
-			provider,
-			refreshBalance,
-			refreshIdentity,
-			refreshSession,
-			session,
-			wallet,
-		],
-	);
+		wallet,
+	};
 
+	// oxlint-disable-next-line react/jsx-no-constructed-context-values -- AppKit's functions are new on every render, so a memo never hits
 	return <jettyContext.Provider value={value}>{children}</jettyContext.Provider>;
 };
