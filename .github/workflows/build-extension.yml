@@ -78,7 +78,9 @@ jobs:
           path: apps/extension/dist
 
       - name: Zip the extension
-        run: cd apps/extension/dist && zip -r "../../../jetty-wallet-extension-${{ github.ref_name }}.zip" .
+        env:
+          ARCHIVE: ${{ github.workspace }}/jetty-wallet-extension-${{ github.ref_name }}.zip
+        run: cd apps/extension/dist && zip -r "$ARCHIVE" .
 
       - name: Publish GitHub Release (draft)
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4

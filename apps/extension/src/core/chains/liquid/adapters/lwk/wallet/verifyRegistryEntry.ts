@@ -15,11 +15,10 @@ const registryEntrySchema = z.object({
 	contract: z
 		.object({
 			entity: z.object({ domain: z.string().regex(/^[a-z0-9.-]{1,253}\.[a-z]{2,}$/iu) }),
-			issuer_pubkey: z.string().regex(/^0[23][0-9a-f]{64}$/u),
 			name: z.string().regex(/^[\x20-\x7e]{1,255}$/u),
 			precision: z.number().int().min(0).max(8),
 			ticker: z.string().regex(/^[a-zA-Z0-9.-]{3,24}$/u),
-			version: z.literal(0),
+			version: z.literal([0, 2]),
 		})
 		.passthrough(),
 	issuance_prevout: z.object({

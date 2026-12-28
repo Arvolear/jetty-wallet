@@ -10,7 +10,6 @@ export type ConnectedDappView = {
 	sessionId: string;
 	label: string;
 	url: string;
-	iconUrl?: string;
 	accountGroupIds: string[];
 	chains: string[];
 	methods: string[];

@@ -1,4 +1,5 @@
 import { isHash } from "../chain/hex";
+import { integerOf } from "../chain/integers";
 import type { Action, Manifest } from "../document/manifest";
 import type { Ui } from "../document/schema";
 import { Refusal } from "../refusal";
@@ -52,7 +53,8 @@ export type IssuanceRow = {
 	tokenSats: Provenanced<bigint>;
 };
 
-export type IntentPart = { text: string } | { asset: string };
+/** An amount written next to its asset travels with that asset, so the wallet can show its units. */
+export type IntentPart = { text: string } | { asset: string; sats?: string };
 
 export type ConfirmationModel = {
 	account: Provenanced<string>;
@@ -257,6 +259,7 @@ export function describeOrigin(origin: Origin): string {
 }
 
 const INTENT_REFERENCE = /\{(?<ref>[^{}:]+)(?::(?<format>[^{}]*))?\}/g;
+const BEFORE_ITS_ASSET = /^ (?:of )?$/;
 
 function intentOf(action: Action, scope: Scope): IntentPart[] | undefined {
 	if (action.intent === undefined) {
@@ -264,34 +267,40 @@ function intentOf(action: Action, scope: Scope): IntentPart[] | undefined {
 	}
 
 	const parts: IntentPart[] = [];
-	const text = (written: string) => {
-		const last = parts.at(-1);
-
-		if (last !== undefined && "text" in last) {
-			last.text += written;
-		} else if (written !== "") {
-			parts.push({ text: written });
-		}
-	};
+	let text = "";
+	let amount: string | undefined;
 	let at = 0;
 
-	for (const match of action.intent.matchAll(INTENT_REFERENCE)) {
-		const ref = match.groups?.ref ?? "";
-		const found = Refusal.attempt(() => scope.reference(ref.trim(), "expression"));
+	const endText = () => {
+		if (text !== "") parts.push({ text });
+		text = "";
+	};
 
-		text(action.intent.slice(at, match.index));
+	for (const match of action.intent.matchAll(INTENT_REFERENCE)) {
+		const between = action.intent.slice(at, match.index);
+		const found = Refusal.attempt(() =>
+			scope.reference((match.groups?.ref ?? "").trim(), "expression"),
+		);
+
 		at = match.index + match[0].length;
 
-		if (found === undefined) {
-			text(match[0]);
-		} else if (match.groups?.format === "symbol" && typeof found === "string" && isHash(found)) {
-			parts.push({ asset: found.toLowerCase() });
+		if (match.groups?.format === "symbol" && typeof found === "string" && isHash(found)) {
+			const sats = BEFORE_ITS_ASSET.test(between) ? amount : undefined;
+
+			text = sats === undefined ? text + between : text.slice(0, -sats.length);
+			endText();
+			parts.push({ asset: found.toLowerCase(), ...(sats === undefined ? {} : { sats }) });
+			amount = undefined;
 		} else {
-			text(String(found));
+			const shown = found === undefined ? match[0] : String(found);
+
+			text += between + shown;
+			amount = integerOf(found) === undefined || !/^\d+$/.test(shown) ? undefined : shown;
 		}
 	}
 
-	text(action.intent.slice(at));
+	text += action.intent.slice(at);
+	endText();
 
 	return parts;
 }

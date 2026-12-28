@@ -22,10 +22,14 @@ import type {
 } from "../../../../domain/LiquidRpc";
 import { toLiquidAssetId } from "../../../../domain/validation";
 import { loadLwkWasm, type LwkWasmModule } from "../../loadLwkWasm";
-import { explicitWalletBalance, explicitWalletCoins } from "../explicitWalletCoins";
+import { explicitWalletCoins } from "../explicitWalletCoins";
+import { getWalletBalanceForAsset } from "../getBalance";
 import { getLwkImplementation } from "../getLwkImplementation";
-import { readWalletBalanceForAsset } from "../readWalletData";
 import { sentTransactions, TransactionRefusedError } from "../sentTransactions";
+
+// Confidential coins need a confidential output to balance their blinding, so sending all to an
+// explicit address keeps this much in the wallet.
+const KEPT_CONFIDENTIAL_SATS = 1n;
 
 export async function inspectTransfer(
 	account: LiquidWalletAccount,
@@ -75,14 +79,14 @@ export async function quoteTransfer(
 	rawAssetId: string,
 	feeRateSatsPerKvb: number,
 ): Promise<LiquidTransferQuote> {
-	const implementation = getLwkImplementation(account);
 	const lwk = await loadLwkWasm();
 	const pset = buildTransfer(lwk, account, params, rawAssetId, feeRateSatsPerKvb);
 	const feeSats = feeOf(pset);
+	const keptSats = new lwk.Address(params.recipientAddress).isBlinded()
+		? 0n
+		: KEPT_CONFIDENTIAL_SATS;
 	const amount = isSendAll(account, params, rawAssetId)
-		? BigInt(
-				readWalletBalanceForAsset(implementation.wollet, account.chainId, account.rawPolicyAssetId),
-			) - feeSats
+		? BigInt(getWalletBalanceForAsset(account, rawAssetId)) - feeSats - keptSats
 		: BigInt(params.amount);
 
 	return { amount: amount.toString(), feeRateSatsPerKvb, feeSats: feeSats.toString() };
@@ -137,16 +141,8 @@ export async function estimateMaxSend(
 	params: LiquidEstimateMaxSendParams,
 	rawAssetId: string,
 ): Promise<LiquidEstimateMaxSendResult> {
-	const implementation = getLwkImplementation(account);
-
 	if (rawAssetId !== account.rawPolicyAssetId) {
-		const { wollet } = implementation;
-		const confidential = BigInt(readWalletBalanceForAsset(wollet, account.chainId, rawAssetId));
-
-		return {
-			feeSats: "0",
-			maxAmount: (confidential + explicitWalletBalance(wollet, rawAssetId)).toString(),
-		};
+		return { feeSats: "0", maxAmount: getWalletBalanceForAsset(account, rawAssetId) };
 	}
 
 	const quote = await quoteTransfer(
@@ -232,7 +228,9 @@ function assembleTransfer(
 
 		builder = recipientAddress.isBlinded()
 			? draining.drainLbtcTo(recipientAddress)
-			: draining.drainLbtcToExplicit(recipientAddress);
+			: draining
+					.drainLbtcToExplicit(recipientAddress)
+					.addLbtcRecipient(implementation.wollet.change().address(), KEPT_CONFIDENTIAL_SATS);
 	} else if (!recipientAddress.isBlinded()) {
 		builder = builder.addExplicitRecipient(
 			recipientAddress,

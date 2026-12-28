@@ -56,6 +56,41 @@ function pay(
 	);
 }
 
+const tokensSpent = (review: ManifestReview) =>
+	review.selected.filter((chosen) => chosen.txid !== FUNDING_TXID).map((chosen) => chosen.txid);
+
+function twoIssuances(money: SelectableUtxo[]) {
+	const document = structuredClone(MANIFEST) as Record<string, unknown>;
+	const actions = document.actions as Record<string, Record<string, unknown>>;
+	const inputs = actions.Mint?.inputs as Record<string, unknown>[];
+
+	inputs.push({ ...structuredClone(inputs[0]), id: "mint_two" });
+
+	const outputs = actions.Mint?.outputs as Record<string, unknown>[];
+
+	outputs.splice(1, 0, {
+		amount_sat: "params.supply",
+		asset: "mint_two.issued_asset",
+		confidential: false,
+		destination: "wallet",
+		id: "minted_two_out",
+	});
+
+	return reviewManifestAction(
+		{
+			...request({ action: "Mint", params: { pubkey: PUBKEY, supply: 21 } }),
+			manifest: document,
+		},
+		dependencies({ ...deps, fundingUtxos: money }),
+	);
+}
+
+const outputsOf = (document: Record<string, unknown>) =>
+	(document.actions as Record<string, Record<string, unknown>>).PayToken?.outputs as Record<
+		string,
+		unknown
+	>[];
+
 describe("change the action does not declare", () => {
 	function withoutTokenChange(allowChange: string) {
 		const document = structuredClone(MANIFEST) as Record<string, unknown>;
@@ -261,9 +296,6 @@ describe("which of the wallet's outputs may be spent", () => {
 		);
 	});
 });
-
-const tokensSpent = (review: ManifestReview) =>
-	review.selected.filter((chosen) => chosen.txid !== FUNDING_TXID).map((chosen) => chosen.txid);
 
 describe("the amount a wallet input states", () => {
 	const SIZED = "a".repeat(64);
@@ -507,32 +539,6 @@ describe("an action that creates an asset", () => {
 	});
 });
 
-function twoIssuances(money: SelectableUtxo[]) {
-	const document = structuredClone(MANIFEST) as Record<string, unknown>;
-	const actions = document.actions as Record<string, Record<string, unknown>>;
-	const inputs = actions.Mint?.inputs as Record<string, unknown>[];
-
-	inputs.push({ ...structuredClone(inputs[0]), id: "mint_two" });
-
-	const outputs = actions.Mint?.outputs as Record<string, unknown>[];
-
-	outputs.splice(1, 0, {
-		amount_sat: "params.supply",
-		asset: "mint_two.issued_asset",
-		confidential: false,
-		destination: "wallet",
-		id: "minted_two_out",
-	});
-
-	return reviewManifestAction(
-		{
-			...request({ action: "Mint", params: { pubkey: PUBKEY, supply: 21 } }),
-			manifest: document,
-		},
-		dependencies({ ...deps, fundingUtxos: money }),
-	);
-}
-
 describe("reissuance tokens and reissuance", () => {
 	const YES_ENTROPY = "f8326827828ee2aab3c4d273fb573a8cf89a401bbc6643637d439ff36c60b6b9";
 	const YES_ASSET = "3a8b6b466346d9dbfcecd8c8d7b0c1873aee4e00fd5df0d95086a3f7eecd5a39";
@@ -696,12 +702,6 @@ describe("reissuance tokens and reissuance", () => {
 		expect(refusal.reason).toContain("mint_in");
 	});
 });
-
-const outputsOf = (document: Record<string, unknown>) =>
-	(document.actions as Record<string, Record<string, unknown>>).PayToken?.outputs as Record<
-		string,
-		unknown
-	>[];
 
 describe("what each output does with the value it carries", () => {
 	function documentSaying(edit: (document: Record<string, unknown>) => void) {
@@ -1262,34 +1262,6 @@ describe("a document that names one surplus twice", () => {
 		);
 	}
 
-	test("pays that surplus once, into the one change output, and moves nothing else", async () => {
-		const single = asReview(await pay());
-		const twice = asReview(await twoTokenChanges());
-
-		expect(
-			twice.outputs
-				.filter((output) => output.asset === TOKEN && output.scriptPubKeyHex === WALLET_SCRIPT)
-				.map((output) => [output.id, output.sats]),
-		).toEqual([
-			["token_out", 1000n],
-			["token_change", 3000n],
-		]);
-		expect(twice.outputs).toEqual(single.outputs);
-	});
-
-	test.each([
-		["the first", { first: -2 }],
-		["the second", { again: -1 }],
-	])("is still refused when %s of them states a position", async (_which, positions) => {
-		const refusal = asRefusal(await twoTokenChanges(positions));
-
-		expect(refusal.reject).toBe("document-fault");
-		expect(refusal.reason).toBe(
-			`PayToken declares change for ${TOKEN} twice, at token_change and token_change_again. ` +
-				"One surplus cannot go to two places, and this wallet will not choose between them.",
-		);
-	});
-
 	type PolicyPositions = { change_out?: number; token_change?: number };
 
 	function policyChanges(options: { positions?: PolicyPositions; withoutTokenChange?: true } = {}) {
@@ -1319,6 +1291,34 @@ describe("a document that names one surplus twice", () => {
 			}),
 		);
 	}
+
+	test("pays that surplus once, into the one change output, and moves nothing else", async () => {
+		const single = asReview(await pay());
+		const twice = asReview(await twoTokenChanges());
+
+		expect(
+			twice.outputs
+				.filter((output) => output.asset === TOKEN && output.scriptPubKeyHex === WALLET_SCRIPT)
+				.map((output) => [output.id, output.sats]),
+		).toEqual([
+			["token_out", 1000n],
+			["token_change", 3000n],
+		]);
+		expect(twice.outputs).toEqual(single.outputs);
+	});
+
+	test.each([
+		["the first", { first: -2 }],
+		["the second", { again: -1 }],
+	])("is still refused when %s of them states a position", async (_which, positions) => {
+		const refusal = asRefusal(await twoTokenChanges(positions));
+
+		expect(refusal.reject).toBe("document-fault");
+		expect(refusal.reason).toBe(
+			`PayToken declares change for ${TOKEN} twice, at token_change and token_change_again. ` +
+				"One surplus cannot go to two places, and this wallet will not choose between them.",
+		);
+	});
 
 	test("in the network's own asset, pays that surplus once, into the first change output", async () => {
 		const single = asReview(await policyChanges({ withoutTokenChange: true }));

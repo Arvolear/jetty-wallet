@@ -1,6 +1,6 @@
 {
 	"name": "@jetty/extension",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"private": true,
 	"description": "The go-to Simplicity wallet for Liquid (and soon Bitcoin).",
 	"type": "module",
@@ -38,7 +38,6 @@
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
 		"dayjs": "^1.11.21",
-		"es-toolkit": "^1.48.1",
 		"lwk_wasm": "file:../../lwk/lwk_wasm/pkg",
 		"motion": "^12.40.0",
 		"react": "^19.2.7",

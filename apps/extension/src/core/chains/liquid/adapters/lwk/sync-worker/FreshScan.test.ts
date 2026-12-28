@@ -55,15 +55,27 @@ describe("FreshScan", () => {
 		expect(await scan.run(start)).toBe("third");
 	});
 
-	test("a failed scan falls back to the last good result only within the stale window", async () => {
+	test("expiring during a scan makes the next request scan again", async () => {
 		const scan = fresh();
-		const { start } = counted([async () => "first", failing, failing]);
+		const { start } = counted([async () => "first", async () => "second"]);
+		const running = scan.run(start);
+
+		scan.expire();
+
+		expect(await running).toBe("first");
+		expect(await scan.run(start)).toBe("second");
+	});
+
+	test("a recent result stands in for a failed scan, unless the request is forced", async () => {
+		const scan = fresh();
+		const { start } = counted([async () => "first", failing, failing, failing]);
 
 		setSystemTime(new Date(START));
 		await scan.run(start);
 		setSystemTime(new Date(START + 60));
 
 		expect(await scan.run(start)).toBe("first");
+		await expect(scan.run(start, { force: true })).rejects.toThrow("rate limited");
 
 		setSystemTime(new Date(START + 160));
 

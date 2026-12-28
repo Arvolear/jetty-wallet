@@ -12,11 +12,27 @@ const keyManagerJsonStore = createSecureJsonStore<KeyManagerState>({
 });
 
 let unlockedKeyManagerState: KeyManagerState | null = null;
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+const stateListeners = new Set<() => void>();
+
+function onStateChange(listener: () => void): void {
+	stateListeners.add(listener);
+}
+
+function replaceUnlockedState(state: KeyManagerState): void {
+	unlockedKeyManagerState = state;
+
+	for (const listener of stateListeners) listener();
+}
 
 async function loadUnlockedState(storage?: SecureVaultStorage): Promise<KeyManagerState> {
+	// A write that began before a lock may still be running.
+	await writeQueue;
+
 	const state = await keyManagerJsonStore.require(storage);
 
-	unlockedKeyManagerState = state;
+	replaceUnlockedState(state);
 
 	return state;
 }
@@ -26,7 +42,7 @@ async function setUnlockedState(
 	storage?: SecureVaultStorage,
 ): Promise<KeyManagerState> {
 	await keyManagerJsonStore.set(state, storage);
-	unlockedKeyManagerState = state;
+	replaceUnlockedState(state);
 
 	return state;
 }
@@ -43,14 +59,13 @@ function getCachedState(): KeyManagerState | null {
 	return unlockedKeyManagerState;
 }
 
-let writeQueue: Promise<unknown> = Promise.resolve();
-
 async function updateUnlockedState(
 	update: (state: KeyManagerState) => KeyManagerState,
 ): Promise<KeyManagerState> {
 	const run = writeQueue.then(async () => {
 		const now = Date.now();
-		const nextState = update(getUnlockedState());
+		const currentState = getUnlockedState();
+		const nextState = update(currentState);
 		const updatedState: KeyManagerState = {
 			...nextState,
 			accountModel: {
@@ -61,7 +76,9 @@ async function updateUnlockedState(
 		};
 
 		await keyManagerJsonStore.set(updatedState);
-		unlockedKeyManagerState = updatedState;
+
+		// The wallet may have been locked during the write.
+		if (unlockedKeyManagerState === currentState) replaceUnlockedState(updatedState);
 
 		return updatedState;
 	});
@@ -80,6 +97,7 @@ export const keyManagerStore = {
 	getCachedState,
 	getUnlockedState,
 	loadUnlockedState,
+	onStateChange,
 	setUnlockedState,
 	updateUnlockedState,
 };

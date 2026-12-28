@@ -74,7 +74,7 @@ export function ManageCoinsSheet({ open, onOpenChange }: OverlayProps) {
 	const loaded = load.status === "success" ? load.data : undefined;
 	const policyAssetId = loaded?.policyAssetId;
 	const coins = useMemo(
-		() => (loaded?.utxos ?? []).filter((utxo) => utxo.assetId === policyAssetId && utxo.spendable),
+		() => (loaded?.utxos ?? []).filter((utxo) => utxo.assetId === policyAssetId),
 		[loaded, policyAssetId],
 	);
 

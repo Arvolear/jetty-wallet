@@ -55,7 +55,6 @@ export function readPqWallet(pq: LiquidPqScript, transactions: PqTransaction[]):
 					address: pq.address,
 					amountSats: coin.amountSats.toString(),
 					confidential: false,
-					height: transaction.height,
 					lock: "pq",
 					rawAssetId: coin.rawAssetId,
 					scriptPubKey: pq.scriptPubKey,

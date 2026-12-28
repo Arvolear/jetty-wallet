@@ -58,7 +58,7 @@ export function DetailsRow({
 	detail?: string;
 	index?: number;
 	label: string;
-	note?: string;
+	note?: ReactNode;
 	noteByDapp?: boolean;
 	value?: ReactNode;
 }) {
@@ -119,13 +119,23 @@ export function count(amount: number, noun: string): string {
 	return `${amount} ${noun}${amount === 1 ? "" : "s"}`;
 }
 
+/** Any issuer can take any ticker, so each asset shows its issuer and its ID in full. */
 export function AssetsGroup({ assets }: { assets: readonly ShownAsset[] }) {
 	const unique = [...new Map(assets.map((asset) => [asset.id, asset])).values()];
 
 	return (
 		<DetailsGroup title="Assets">
 			{unique.map((asset) => (
-				<DetailsRow key={asset.id} label={asset.ticker ?? "Unknown asset"} address={asset.id} />
+				<DetailsRow
+					key={asset.id}
+					label={asset.ticker ?? "Unknown asset"}
+					note={
+						asset.issuerDomain ? (
+							<span className="break-all whitespace-normal">{asset.issuerDomain}</span>
+						) : undefined
+					}
+					address={asset.id}
+				/>
 			))}
 		</DetailsGroup>
 	);

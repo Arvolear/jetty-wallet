@@ -4,8 +4,6 @@ import type { LwkNetwork } from "../createLwkNetwork";
 import type { LwkWasmModule } from "../loadLwkWasm";
 import { type AssetMetadata, verifyRegistryEntry } from "./verifyRegistryEntry";
 
-export type { AssetMetadata } from "./verifyRegistryEntry";
-
 const REGISTRY_TIMEOUT_MS = 10_000;
 const REGISTRY_CONCURRENCY = 4;
 // A missing or unverifiable entry is kept for the session; only a failed request is tried again.
@@ -25,11 +23,13 @@ export async function resolveIssuedAssetMetadata(
 
 	if (registryUrl === undefined) return resolved;
 
+	// One limit for all lookups, because the balance waits for them.
+	const signal = AbortSignal.timeout(REGISTRY_TIMEOUT_MS);
 	const queue = [...issuedRawAssetIds];
 	const worker = async () => {
 		for (let rawAssetId = queue.shift(); rawAssetId; rawAssetId = queue.shift()) {
 			// oxlint-disable-next-line no-await-in-loop -- each worker looks up its share in turn
-			const metadata = await lookup(lwk, registryUrl, rawAssetId);
+			const metadata = await lookup(lwk, registryUrl, rawAssetId, signal);
 
 			if (metadata) resolved.set(rawAssetId, metadata);
 		}
@@ -44,6 +44,7 @@ async function lookup(
 	lwk: LwkWasmModule,
 	registryUrl: string,
 	rawAssetId: string,
+	signal: AbortSignal,
 ): Promise<AssetMetadata | undefined> {
 	const cached = lookups.get(rawAssetId);
 
@@ -52,7 +53,10 @@ async function lookup(
 	let fetched: Lookup;
 
 	try {
-		fetched = { metadata: await fetchVerified(lwk, registryUrl, rawAssetId), retryAt: Infinity };
+		fetched = {
+			metadata: await fetchVerified(lwk, registryUrl, rawAssetId, signal),
+			retryAt: Infinity,
+		};
 	} catch (error) {
 		logger.warn("[liquid-sync] asset registry lookup failed", { error, rawAssetId });
 		fetched = { metadata: undefined, retryAt: Date.now() + FAILED_LOOKUP_RETRY_MS };
@@ -67,10 +71,9 @@ async function fetchVerified(
 	lwk: LwkWasmModule,
 	registryUrl: string,
 	rawAssetId: string,
+	signal: AbortSignal,
 ): Promise<AssetMetadata | undefined> {
-	const response = await fetch(`${registryUrl}/${rawAssetId}`, {
-		signal: AbortSignal.timeout(REGISTRY_TIMEOUT_MS),
-	});
+	const response = await fetch(`${registryUrl}/${rawAssetId}`, { signal });
 
 	if (response.status === 404) return undefined;
 	if (!response.ok) throw new Error(`The asset registry answered ${response.status}`);

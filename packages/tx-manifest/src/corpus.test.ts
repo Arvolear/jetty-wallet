@@ -33,12 +33,6 @@ function outcome(name: string) {
 	);
 }
 
-describe("the reference examples", () => {
-	test("are read in full", () => {
-		expect(EXAMPLES.map(outcome)).toEqual(EXAMPLES.map(() => "read-in-full"));
-	});
-});
-
 const p2pk = () => example("p2pk");
 function refusal(raw: Record<string, unknown>, contractSources = p2pk().contractSources) {
 	try {
@@ -51,6 +45,12 @@ function refusal(raw: Record<string, unknown>, contractSources = p2pk().contract
 		throw error;
 	}
 }
+
+describe("the reference examples", () => {
+	test("are read in full", () => {
+		expect(EXAMPLES.map(outcome)).toEqual(EXAMPLES.map(() => "read-in-full"));
+	});
+});
 
 describe("what a document is refused for", () => {
 	test("a format version this wallet does not read", () => {

@@ -29,27 +29,28 @@ test("an event reaches connected origins only, with its payload unchanged", () =
 	]);
 });
 
-test("an origin that lost its session gets the event about it, then nothing", () => {
+test("an origin that lost its session gets the next event, then nothing", () => {
 	let connected = [APP, OTHER];
 	const { events, sent } = broadcaster(() => connected);
 
-	events.emit("accountsChanged");
+	events.refresh();
 	connected = [APP];
+	events.refresh();
 	events.emit("wallet_sessionChanged");
 	events.emit("accountsChanged");
 
-	expect(sent.map(({ origins }) => origins)).toEqual([[APP, OTHER], [APP, OTHER], [APP]]);
+	expect(sent.map(({ origins }) => origins)).toEqual([[APP, OTHER], [APP]]);
 });
 
-test("while locked, events reach the origins connected when the wallet was last readable", () => {
+test("a lock is announced to the origins connected before the lock", () => {
 	let connected: string[] | null = [APP];
 	const { events, sent } = broadcaster(() => connected);
 
-	events.emit("accountsChanged");
+	events.refresh();
 	connected = null;
 	events.emit("accountsChanged");
 
-	expect(sent.map(({ origins }) => origins)).toEqual([[APP], [APP]]);
+	expect(sent.map(({ origins }) => origins)).toEqual([[APP]]);
 });
 
 test("after a restart while locked, no origin is known and nothing is sent", () => {

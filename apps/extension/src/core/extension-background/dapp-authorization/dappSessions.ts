@@ -74,8 +74,8 @@ async function applyRevoke(
 
 	if (!outcome.revoked) return;
 
-	emitWalletEvent("accountsChanged");
 	if (outcome.sessionRemoved) emitWalletEvent("wallet_sessionChanged");
+	emitWalletEvent("accountsChanged");
 }
 
 async function applySetPolicy(

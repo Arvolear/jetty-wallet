@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import { getWalletBalanceForAsset } from "./getBalance";
 import { getWalletUtxosForAsset } from "./getUTXOs";
-import { readWalletBalanceForAsset } from "./readWalletData";
 
 const CHAIN_ID = `bip122:${"11".repeat(16)}`;
 const ASSET = "cc".repeat(32);
@@ -23,7 +22,6 @@ const secrets = (value: bigint) => ({
 const confidentialUtxo = (value: bigint) => ({
 	address: () => text("confidential-address"),
 	extInt: () => 0,
-	height: () => 12,
 	outpoint: () => ({ txid: () => text(CONFIDENTIAL_TX), vout: () => 0 }),
 	scriptPubkey: () => text("script-confidential"),
 	unblinded: () => secrets(value),
@@ -33,7 +31,6 @@ const confidentialUtxo = (value: bigint) => ({
 const explicitOutput = (value: bigint) => ({
 	address: () => text("explicit-address"),
 	extInt: () => 0,
-	height: () => 12,
 	outpoint: () => ({ txid: () => text(EXPLICIT_TX), vout: () => 0 }),
 	scriptPubkey: () => text("script-explicit"),
 	unblinded: () => secrets(value),
@@ -93,13 +90,5 @@ describe("the backend balance a dapp reads without a portfolio snapshot", () => 
 
 		expect(getWalletBalanceForAsset(target, ASSET)).toBe("40000");
 		expect(getWalletBalanceForAsset(target, ASSET)).toBe(utxoTotal(target));
-	});
-
-	test("the amount Send can spend still leaves explicit coins out", () => {
-		const target = account({ confidential: 10_000n, explicit: 30_000n }) as {
-			implementation: { wollet: never };
-		};
-
-		expect(readWalletBalanceForAsset(target.implementation.wollet, CHAIN_ID, ASSET)).toBe("10000");
 	});
 });

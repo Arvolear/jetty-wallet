@@ -5,7 +5,7 @@ import {
 	MOCK_ACCOUNT_GROUP,
 	MOCK_ADDRESSES,
 	MOCK_CHAIN,
-	MOCK_LBTC,
+	MOCK_KNOWN_ASSETS,
 	MOCK_LBTC_ID,
 } from "@/mocks/world";
 
@@ -19,7 +19,7 @@ const meta = {
 	args: {
 		data: {
 			account: MOCK_ACCOUNT_GROUP.name,
-			assets: { [MOCK_LBTC_ID]: { decimals: MOCK_LBTC.decimals, ticker: MOCK_LBTC.symbol } },
+			assets: MOCK_KNOWN_ASSETS,
 			broadcast: true,
 			kind: SIGN_PSET_CONFIRMATION_KIND,
 			network: MOCK_CHAIN.name,

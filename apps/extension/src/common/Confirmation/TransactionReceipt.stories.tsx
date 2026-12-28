@@ -3,7 +3,7 @@ import { expect, fn, userEvent, within } from "storybook/test";
 
 import { PQ_DAPP_NOTICE } from "@/common/PqDappNotice";
 import { liquidExplorerTxUrl } from "@/core/chains/liquid/presentation/liquidExplorerTxUrl";
-import { MOCK_CHAIN, MOCK_LBTC, MOCK_LBTC_ID } from "@/mocks/world";
+import { MOCK_CHAIN, MOCK_KNOWN_ASSETS, MOCK_LBTC, MOCK_LBTC_ID } from "@/mocks/world";
 
 import { ConfirmationFailure, TransactionReceipt } from "./TransactionReceipt";
 
@@ -15,7 +15,7 @@ const meta = {
 	component: TransactionReceipt,
 	args: {
 		receipt: {
-			assets: { [MOCK_LBTC_ID]: { decimals: MOCK_LBTC.decimals, ticker: MOCK_LBTC.symbol } },
+			assets: MOCK_KNOWN_ASSETS,
 			changes: [
 				{ amount: "-500052", asset: MOCK_LBTC_ID },
 				{ amount: "1", asset: TOKEN },

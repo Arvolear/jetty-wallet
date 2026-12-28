@@ -100,7 +100,6 @@ export type LiquidUtxoSnapshot = {
 	blindingSecrets?: LiquidBlindingSecrets;
 	confidential: boolean;
 	derivationPath?: string;
-	height: number | null;
 	lock: LiquidCoinLock;
 	rawAssetId: string;
 	scriptPubKey: string;

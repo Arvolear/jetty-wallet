@@ -78,11 +78,13 @@ const init = async () => {
 	let servePages!: (handlers: Record<string, PageRequestHandler>) => void;
 	const pages = servePagePorts(new Promise((resolve) => (servePages = resolve)));
 
-	initWalletEventBroadcaster(pages, () => {
+	const walletEvents = initWalletEventBroadcaster(pages, () => {
 		const accountModel = getAccountModel();
 
-		return accountModel ? connectedDappOrigins(accountModel) : null;
+		return accountModel && connectedDappOrigins(accountModel);
 	});
+
+	walletVaultBackground.keyManager.onStateChange(() => walletEvents.refresh());
 
 	await authStore.backendReady();
 

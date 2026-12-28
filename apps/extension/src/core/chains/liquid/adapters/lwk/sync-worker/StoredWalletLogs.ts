@@ -9,48 +9,58 @@ import type { WalletLogStorage } from "./WalletLog";
 const DB_NAME = "jetty-wallet-logs";
 const STORE = "updates";
 
-/** The wallet logs kept on disk, each update encrypted to its account's descriptor, so a browser restart does not refetch the whole history. */
+/** The wallet logs on disk, each update encrypted to its account's descriptor. */
 export class StoredWalletLogs {
 	#db: Promise<IDBDatabase> | null = null;
 	#writes: Promise<void> = Promise.resolve();
 
-	/** None where the context has no IndexedDB. */
 	static open(): StoredWalletLogs | undefined {
 		return typeof indexedDB === "undefined" ? undefined : new StoredWalletLogs();
 	}
 
-	/** The database is named by a hash of the log key, so it names no descriptor. */
+	/** Entries are keyed by a hash of the log key, so the database names no descriptor. */
 	forLog(lwk: LwkWasmModule, logKey: string, descriptor: string): WalletLogStorage {
 		const id = bytesToHex(sha256(utf8ToBytes(logKey)));
 		const walletDescriptor = new lwk.WolletDescriptor(descriptor);
-		const encrypt = (bytes: Uint8Array) => {
-			const update = new lwk.Update(bytes);
-
-			try {
-				return update.serializeEncryptedBase64(walletDescriptor);
-			} finally {
-				update.free();
-			}
-		};
 
 		return {
-			clear: () => this.#write((store) => store.delete(entriesOf(id))),
 			load: async () => {
-				const stored = (await this.#readEntries(id)).map(([key, entry]) => {
-					const update = lwk.Update.deserializeDecryptedBase64(entry, walletDescriptor);
+				const entries = await this.#read(id);
 
-					try {
-						return [key, update.serialize()] as const;
-					} finally {
-						update.free();
+				return new Map(
+					entries.map(([key, entry]) => {
+						const update = lwk.Update.deserializeDecryptedBase64(entry, walletDescriptor);
+
+						try {
+							return [key, update.serialize()];
+						} finally {
+							update.free();
+						}
+					}),
+				);
+			},
+			save: (changes, { replace }) => {
+				const saved = [...changes];
+
+				void this.#write((store) => {
+					if (replace) store.delete(entriesOf(id));
+
+					for (const [key, bytes] of saved) {
+						if (bytes === null) {
+							store.delete([id, key]);
+							continue;
+						}
+
+						const update = new lwk.Update(bytes);
+
+						try {
+							store.put(update.serializeEncryptedBase64(walletDescriptor), [id, key]);
+						} finally {
+							update.free();
+						}
 					}
 				});
-
-				return new Map(stored);
 			},
-			// LWK calls `put` from inside a wasm call, so the encryption, a wasm call itself, waits for the write.
-			put: (key, update) => this.#write((store) => store.put(encrypt(update), [id, key])),
-			remove: (key) => this.#write((store) => store.delete([id, key])),
 		};
 	}
 
@@ -74,7 +84,9 @@ export class StoredWalletLogs {
 		return this.#db;
 	}
 
-	async #readEntries(id: string): Promise<[string, string][]> {
+	async #read(id: string): Promise<[string, string][]> {
+		await this.#writes;
+
 		const store = (await this.#database()).transaction(STORE, "readonly").objectStore(STORE);
 		const [keys, entries] = await Promise.all([
 			resultOf(store.getAllKeys(entriesOf(id))),
@@ -84,7 +96,7 @@ export class StoredWalletLogs {
 		return keys.map((key, index) => [(key as [string, string])[1], entries[index] as string]);
 	}
 
-	/** Writes run in order, as LWK's merge removes updates and then writes the merged one. */
+	/** Each change is one transaction, in the order requested. */
 	#write(change: (store: IDBObjectStore) => void): Promise<void> {
 		this.#writes = this.#writes
 			.then(async () => {
@@ -117,7 +129,6 @@ function resultOf<T>(request: IDBRequest<T>): Promise<T> {
 function completionOf(transaction: IDBTransaction): Promise<void> {
 	return new Promise((resolve, reject) => {
 		transaction.addEventListener("complete", () => resolve());
-		transaction.addEventListener("error", () => reject(transaction.error));
 		transaction.addEventListener("abort", () => reject(transaction.error));
 	});
 }

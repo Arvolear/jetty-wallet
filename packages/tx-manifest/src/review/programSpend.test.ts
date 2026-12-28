@@ -51,6 +51,23 @@ const branchedAbi = () => ({
 	witnesses: { BRANCH: "Either<(), ()>", SIGNATURE: "[u8; 64]" },
 });
 
+const readRaw = async () => ({
+	scriptPubKeyHex: DERIVED_SCRIPT,
+	transactionHex: "aa",
+	txOutHex: PROGRAM_TXOUT,
+});
+
+const readBlinded = async () => ({ scriptPubKeyHex: DERIVED_SCRIPT, txOutHex: PROGRAM_TXOUT });
+
+const listed = (txid: string, asset?: string) => ({
+	txid,
+	utxo_type: "p2pk_output",
+	vout: 0,
+	...(asset === undefined ? {} : { asset }),
+});
+const spent = (review: Awaited<ReturnType<typeof reviewed>>) =>
+	review.programInputs.map((program) => program.txid[0]);
+
 describe("what the review carries out about a program it will spend", () => {
 	test("carries the witnesses the spend leaves unused, by name", async () => {
 		const inputs = receiveInputs();
@@ -260,14 +277,6 @@ describe("the transaction-level facts a program spend needs", () => {
 		]);
 	});
 });
-
-const readRaw = async () => ({
-	scriptPubKeyHex: DERIVED_SCRIPT,
-	transactionHex: "aa",
-	txOutHex: PROGRAM_TXOUT,
-});
-
-const readBlinded = async () => ({ scriptPubKeyHex: DERIVED_SCRIPT, txOutHex: PROGRAM_TXOUT });
 
 describe("a program input that spends a blinded output", () => {
 	const ONE = `01${"00".repeat(31)}`;
@@ -522,15 +531,6 @@ describe("an action whose only output is change", () => {
 		expect(refusal.reason).toContain('"some"');
 	});
 });
-
-const listed = (txid: string, asset?: string) => ({
-	txid,
-	utxo_type: "p2pk_output",
-	vout: 0,
-	...(asset === undefined ? {} : { asset }),
-});
-const spent = (review: Awaited<ReturnType<typeof reviewed>>) =>
-	review.programInputs.map((program) => program.txid[0]);
 
 describe("which program output each input spends", () => {
 	const twoPrograms = () => {

@@ -49,6 +49,7 @@ export function SignIdentityConfirmation({
 			</TextBlock>
 			<ConfirmationDetails summary="Full challenge">
 				<DetailsGroup>
+					<FactRow label="Identity, as requested" value={data.identity} mono />
 					<FactRow label="Challenge, as hex" value={data.challenge} mono />
 					<FactRow label="Key type" value="NIST P-256" />
 				</DetailsGroup>

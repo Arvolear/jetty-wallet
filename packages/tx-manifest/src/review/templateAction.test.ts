@@ -210,13 +210,29 @@ describe("a template action against a deployment that exists", () => {
 		expect(reviewed.deployment).toBeUndefined();
 	});
 
-	test("but reports the deployment as it leaves it when a post-broadcast hook sets a field", async () => {
+	test("reports the deployment with the field a post-broadcast hook sets", async () => {
 		const manifest = withPostBroadcast("Withdraw", { "instance.VAULT_AMOUNT": "0" });
 
 		expect((await reviewedAs(withdraw(manifest))).deployment).toEqual({
 			...DEPLOYMENT.instance.fields,
 			VAULT_AMOUNT: "0",
 		});
+	});
+
+	test("keeps every other field of that deployment, or refuses one it cannot record", async () => {
+		const manifest = withPostBroadcast("Withdraw", { "instance.VAULT_AMOUNT": "0" });
+		const holding = (extra: unknown) => ({
+			...withdraw(manifest),
+			instance: {
+				instance: {
+					...DEPLOYMENT.instance,
+					fields: { ...DEPLOYMENT.instance.fields, EXTRA: extra },
+				},
+			},
+		});
+
+		expect((await reviewedAs(holding(true))).deployment?.EXTRA).toBe("true");
+		expect(asRefusal(await vaultletReview(holding([1])).result).reason).toContain("Field EXTRA");
 	});
 });
 

@@ -63,5 +63,4 @@ function toError(payload) {
 	return new Error(typeof payload === "string" ? payload : "Request failed");
 }
 
-// eslint-disable-next-line no-undef
 window.jetty = provider;

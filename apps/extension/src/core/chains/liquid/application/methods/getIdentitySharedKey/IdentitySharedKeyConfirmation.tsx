@@ -71,6 +71,7 @@ export function IdentitySharedKeyConfirmation({
 			</TextBlock>
 			<ConfirmationDetails>
 				<DetailsGroup>
+					<FactRow label="Identity, as requested" value={data.identity} mono />
 					<FactRow label="Other party's public key" value={data.theirPublicKey} mono />
 					<FactRow label="Purpose, as hex" value={data.kdfInfo} mono />
 					<FactRow label="Salt, as hex" value={data.kdfSalt || "None"} mono={data.kdfSalt !== ""} />

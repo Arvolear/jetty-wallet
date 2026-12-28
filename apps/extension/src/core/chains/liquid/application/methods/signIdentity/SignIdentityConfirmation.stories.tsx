@@ -46,16 +46,17 @@ export const TextChallenge: Story = {
 		data: {
 			challenge: "5369676e20696e20746f204c656e64696e673a206e6f6e636520376633613263",
 			fingerprint: "c1d2e3f4a5b6c7d8",
-			identity: "https://lending@app.lending.example/login",
+			identity: "https://lending@app.lending.example/login?team=7",
 			index: 0,
 			kind: SIGN_IDENTITY_CONFIRMATION_KIND,
 			network: MOCK_CHAIN.name,
 			text: "Sign in to Lending: nonce 7f3a2c",
 		},
 	},
-	play: async ({ canvasElement }) => {
+	play: async ({ args, canvasElement }) => {
 		const canvas = within(canvasElement);
 
+		await expect(canvas.getByText(args.data.identity)).toBeVisible();
 		await expect(canvas.getByText("lending")).toBeVisible();
 		await expect(canvas.getByText("Key 0 for this dapp · /login")).toBeVisible();
 		await expect(canvas.getByText("Sign in to Lending: nonce 7f3a2c")).toBeVisible();

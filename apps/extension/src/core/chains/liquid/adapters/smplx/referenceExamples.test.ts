@@ -379,6 +379,14 @@ function coinsOf(hex: string, asset: string, script = WALLET_SCRIPT): Selectable
 	return coins;
 }
 
+function hashOf(script: string): string {
+	return bytesToHex(sha256(hexToBytes(script)));
+}
+
+function committedBy(review: ManifestReview): string {
+	return review.programs.find(({ utxoType }) => utxoType === "relay")?.argumentsJson ?? "";
+}
+
 describe("p2pk", () => {
 	const p2pk = new ReferenceExample("p2pk");
 
@@ -548,11 +556,11 @@ describe("last_will", () => {
 		return createdInstance?.fields ?? {};
 	}
 
+	const spends = [{ amount: "50000", asset: POLICY_ASSET, utxoType: "last_will" }];
+
 	test("Fund creates the will, filling the inheritance delay from its default", async () => {
 		expect(await will()).toEqual({ ...keys, INHERIT_BLOCKS: "25920" });
 	});
-
-	const spends = [{ amount: "50000", asset: POLICY_ASSET, utxoType: "last_will" }];
 
 	test("ColdBreak and Refresh move the will's funds less exactly the fee the review prices", async () => {
 		const instance = await will();
@@ -619,14 +627,6 @@ describe("dex", () => {
 		);
 	});
 });
-
-function hashOf(script: string): string {
-	return bytesToHex(sha256(hexToBytes(script)));
-}
-
-function committedBy(review: ManifestReview): string {
-	return review.programs.find(({ utxoType }) => utxoType === "relay")?.argumentsJson ?? "";
-}
 
 describe("relay", () => {
 	const relay = new ReferenceExample("relay");

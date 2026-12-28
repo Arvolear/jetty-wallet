@@ -9,7 +9,6 @@ type OutputSpec = {
 	blinded: boolean;
 	vout: number;
 	chain?: number;
-	height?: number;
 	index?: number;
 };
 
@@ -31,7 +30,6 @@ function walletTx(
 	const owned = (spec: OutputSpec) => ({
 		address: () => ({ toString: () => `address:${txid}:${spec.vout}` }),
 		extInt: () => spec.chain ?? 0,
-		height: () => spec.height,
 		wildcardIndex: () => spec.index ?? 0,
 		outpoint: () => ({
 			txid: () => ({ toString: () => txid }),
@@ -84,9 +82,9 @@ describe("the wallet's own outputs that are not blinded", () => {
 					utxos: () => [],
 					transactions: () => [
 						walletTx(A, [
-							{ amount: "10000", blinded: true, height: 12, vout: 0 },
-							{ amount: "1", blinded: true, height: 12, vout: 1 },
-							{ amount: "2000", blinded: false, height: 12, vout: 2 },
+							{ amount: "10000", blinded: true, vout: 0 },
+							{ amount: "1", blinded: true, vout: 1 },
+							{ amount: "2000", blinded: false, vout: 2 },
 						]),
 					],
 				},
@@ -109,7 +107,7 @@ describe("the wallet's own outputs that are not blinded", () => {
 
 	test("an unspent explicit output is reported", () => {
 		const utxos = readExplicitWalletUtxos(
-			wollet([walletTx(A, [{ amount: "30000", blinded: false, height: 12, vout: 0 }])]),
+			wollet([walletTx(A, [{ amount: "30000", blinded: false, vout: 0 }])]),
 		);
 
 		expect(utxos).toHaveLength(1);
@@ -117,7 +115,6 @@ describe("the wallet's own outputs that are not blinded", () => {
 			address: "confidential-address-0",
 			amountSats: "30000",
 			confidential: false,
-			height: 12,
 			txid: A,
 			txOut: txOutOf({ amount: "30000", blinded: false }),
 			vout: 0,
@@ -126,7 +123,7 @@ describe("the wallet's own outputs that are not blinded", () => {
 
 	test("a blinded output is left to the ordinary read", () => {
 		const utxos = readExplicitWalletUtxos(
-			wollet([walletTx(A, [{ amount: "30000", blinded: true, height: 12, vout: 0 }])]),
+			wollet([walletTx(A, [{ amount: "30000", blinded: true, vout: 0 }])]),
 		);
 
 		expect(utxos).toEqual([]);
@@ -135,12 +132,8 @@ describe("the wallet's own outputs that are not blinded", () => {
 	test("an explicit output a later transaction spent is gone", () => {
 		const utxos = readExplicitWalletUtxos(
 			wollet([
-				walletTx(A, [{ amount: "30000", blinded: false, height: 12, vout: 0 }]),
-				walletTx(
-					B,
-					[{ amount: "20000", blinded: false, height: 13, vout: 0 }],
-					[{ txid: A, vout: 0 }],
-				),
+				walletTx(A, [{ amount: "30000", blinded: false, vout: 0 }]),
+				walletTx(B, [{ amount: "20000", blinded: false, vout: 0 }], [{ txid: A, vout: 0 }]),
 			]),
 		);
 
@@ -150,28 +143,16 @@ describe("the wallet's own outputs that are not blinded", () => {
 	test("a spent output is gone whatever order the transactions arrive in", () => {
 		const utxos = readExplicitWalletUtxos(
 			wollet([
-				walletTx(
-					B,
-					[{ amount: "20000", blinded: false, height: 13, vout: 0 }],
-					[{ txid: A, vout: 0 }],
-				),
-				walletTx(A, [{ amount: "30000", blinded: false, height: 12, vout: 0 }]),
+				walletTx(B, [{ amount: "20000", blinded: false, vout: 0 }], [{ txid: A, vout: 0 }]),
+				walletTx(A, [{ amount: "30000", blinded: false, vout: 0 }]),
 			]),
 		);
 
 		expect(utxos.map((utxo) => utxo.txid)).toEqual([B]);
 	});
 
-	test("an output still in the mempool is reported with no height", () => {
-		const utxos = readExplicitWalletUtxos(
-			wollet([walletTx(A, [{ amount: "30000", blinded: false, vout: 0 }])]),
-		);
-
-		expect(utxos[0]).toMatchObject({ height: null });
-	});
-
 	test("only the wallet's own outputs, never a counterparty's", () => {
-		const tx = walletTx(A, [{ amount: "30000", blinded: false, height: 1, vout: 0 }]);
+		const tx = walletTx(A, [{ amount: "30000", blinded: false, vout: 0 }]);
 		const withStranger = {
 			...tx,
 			outputs: () => [...tx.outputs(), { get: () => undefined }],
@@ -192,7 +173,7 @@ describe("the wallet's own outputs that are not blinded", () => {
 
 	test("an explicit output at a later receive index is reported under its own key", () => {
 		const utxos = readExplicitWalletUtxos(
-			wollet([walletTx(A, [{ amount: "30000", blinded: false, height: 1, index: 4, vout: 0 }])]),
+			wollet([walletTx(A, [{ amount: "30000", blinded: false, index: 4, vout: 0 }])]),
 		);
 
 		expect(utxos).toMatchObject([{ address: "confidential-address-4", derivationPath: "0/4" }]);
@@ -200,7 +181,7 @@ describe("the wallet's own outputs that are not blinded", () => {
 
 	test("an explicit change output is reported under its own key", () => {
 		const utxos = readExplicitWalletUtxos(
-			wollet([walletTx(A, [{ amount: "30000", blinded: false, chain: 1, height: 1, vout: 0 }])]),
+			wollet([walletTx(A, [{ amount: "30000", blinded: false, chain: 1, vout: 0 }])]),
 		);
 
 		expect(utxos).toMatchObject([{ address: `address:${A}:0`, derivationPath: "1/0" }]);
@@ -210,9 +191,9 @@ describe("the wallet's own outputs that are not blinded", () => {
 		const utxos = readExplicitWalletUtxos(
 			wollet([
 				walletTx(A, [
-					{ amount: "30000", blinded: false, height: 1, index: 4, vout: 0 },
-					{ amount: "20000", blinded: false, chain: 1, height: 1, vout: 1 },
-					{ amount: "10000", blinded: false, height: 1, vout: 2 },
+					{ amount: "30000", blinded: false, index: 4, vout: 0 },
+					{ amount: "20000", blinded: false, chain: 1, vout: 1 },
+					{ amount: "10000", blinded: false, vout: 2 },
 				]),
 				walletTx(
 					B,
@@ -231,9 +212,9 @@ describe("the wallet's own outputs that are not blinded", () => {
 	test("the portfolio snapshot and the backend fallback offer the same explicit outputs", () => {
 		const txs = [
 			walletTx(A, [
-				{ amount: "10000", blinded: false, height: 1, vout: 0 },
-				{ amount: "30000", blinded: false, height: 1, index: 4, vout: 1 },
-				{ amount: "20000", blinded: false, chain: 1, height: 1, vout: 2 },
+				{ amount: "10000", blinded: false, vout: 0 },
+				{ amount: "30000", blinded: false, index: 4, vout: 1 },
+				{ amount: "20000", blinded: false, chain: 1, vout: 2 },
 			]),
 		];
 		const account = {
@@ -251,7 +232,7 @@ describe("the wallet's own outputs that are not blinded", () => {
 	});
 
 	test("an input the wallet did not own does not remove anything", () => {
-		const tx = walletTx(A, [{ amount: "30000", blinded: false, height: 1, vout: 0 }]);
+		const tx = walletTx(A, [{ amount: "30000", blinded: false, vout: 0 }]);
 		const withForeignInput = {
 			...tx,
 			inputs: () => [{ get: () => undefined }],

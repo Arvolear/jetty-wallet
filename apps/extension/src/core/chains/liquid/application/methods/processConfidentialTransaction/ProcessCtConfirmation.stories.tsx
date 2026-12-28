@@ -2,7 +2,7 @@ import type { ShownConfirmation } from "@jetty/tx-manifest";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { MOCK_ACCOUNT_GROUP, MOCK_CHAIN } from "@/mocks/world";
+import { MOCK_ACCOUNT_GROUP, MOCK_CHAIN, MOCK_USDT_ID } from "@/mocks/world";
 
 import {
 	ProcessCtConfirmation,
@@ -15,6 +15,7 @@ import {
 	LENDING_OFFER_ONLY_PQ,
 	LENDING_OFFER_PQ_UNREAD,
 	PAYEE_ADDRESS,
+	UNISSUED_TOKEN,
 } from "./processCtFixtures";
 
 const withShown = (
@@ -72,6 +73,11 @@ export const Default: Story = {
 		await expect(
 			canvas.getByText("3f9a8d6c2b1e4f7a9c0d5e3b8a6f1c2d4e7b9a0c3d5f8e1b2a4c6d9f0e3c21e"),
 		).toBeVisible();
+
+		// Only the summary names USDt. The issuance creates no reissuance token.
+		await expect(canvas.getByText(MOCK_USDT_ID)).toBeVisible();
+		await expect(canvas.getByText("tether.to")).toBeVisible();
+		await expect(canvas.queryByText(UNISSUED_TOKEN)).toBeNull();
 
 		await expect(canvas.queryByRole("radiogroup", { name: "Pay from" })).toBeNull();
 

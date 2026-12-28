@@ -4,16 +4,18 @@ import { expect, fn, userEvent, within } from "storybook/test";
 import {
 	MOCK_ACCOUNT_GROUP,
 	MOCK_CHAIN,
-	MOCK_LBTC,
+	MOCK_KNOWN_ASSETS,
+	MOCK_LBTC_ID,
 	MOCK_RECIPIENTS,
-	MOCK_USDT,
+	MOCK_UNVERIFIED_ASSET,
+	MOCK_USDT_ID,
 } from "@/mocks/world";
 
 import { SendReview } from "./SendReview";
 import { ShownAsset } from "./ShownAsset";
 
-const LBTC = new ShownAsset(MOCK_LBTC.id, MOCK_LBTC.symbol, MOCK_LBTC.decimals);
-const USDT = new ShownAsset(MOCK_USDT.id, MOCK_USDT.symbol, MOCK_USDT.decimals);
+const LBTC = ShownAsset.of(MOCK_LBTC_ID, MOCK_KNOWN_ASSETS);
+const USDT = ShownAsset.of(MOCK_USDT_ID, MOCK_KNOWN_ASSETS);
 
 const meta = {
 	title: "Components/Confirmation/Send review",
@@ -79,19 +81,20 @@ export const TokenToExplicit: Story = {
 		await expect(canvas.getByText("Network fee", { selector: "span" })).toBeVisible();
 		await expect(canvas.getByRole("note")).toHaveTextContent(/explicit/);
 		await expect(canvas.getByText(USDT.id)).toBeVisible();
+		await expect(canvas.getByText("tether.to")).toBeVisible();
 		await expect(canvas.getByText(LBTC.id)).toBeVisible();
 	},
 };
 
 export const UnknownToken: Story = {
 	args: {
-		asset: new ShownAsset(`8c2d${"7e".repeat(28)}04ab`),
+		asset: ShownAsset.of(MOCK_UNVERIFIED_ASSET.id, MOCK_KNOWN_ASSETS),
 	},
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
 		await expect(canvas.getByText("Unknown asset", { selector: "span" })).toBeVisible();
-		await expect(canvas.getByText(`8c2d${"7e".repeat(28)}04ab`)).toBeVisible();
+		await expect(canvas.getByText(MOCK_UNVERIFIED_ASSET.id)).toBeVisible();
 	},
 };
 
