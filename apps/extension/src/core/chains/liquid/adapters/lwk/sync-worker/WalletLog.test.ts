@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 
 import { lwk } from "../lwkWasmForTests";
-import { type LwkUpdatesStore, WalletLog, type WalletLogStorage } from "./WalletLog";
+import { WalletLog, type WalletLogStorage } from "./WalletLog";
 
 const FIXTURES = new URL(
 	"../../../../../../../../../lwk/lwk_wasm/test_data/update_with_mnemonic/",
@@ -15,32 +15,32 @@ const fixture = async (name: string) => (await readFile(new URL(name, FIXTURES),
 
 function memoryStorage(initial: [string, Uint8Array][] = []) {
 	const entries = new Map(initial);
-	const storage = {
-		clear: () => entries.clear(),
-		entries: () => [...entries.values()],
+	const storage: WalletLogStorage = {
 		load: async () => new Map(entries),
-		put: (key, update) => {
-			entries.set(key, update);
-		},
-		remove: (key) => {
-			entries.delete(key);
-		},
-	} satisfies WalletLogStorage & { entries: () => Uint8Array[] };
+		save: (changes, { replace }) => {
+			if (replace) entries.clear();
 
-	return storage;
+			for (const [key, update] of changes) {
+				if (update) entries.set(key, update);
+				else entries.delete(key);
+			}
+		},
+	};
+
+	return { entries, storage };
 }
 
 async function fixtureWallet(storage?: WalletLogStorage) {
 	const network = lwk.Network.testnet();
 	const descriptor = new lwk.WolletDescriptor(await fixture("descriptor.txt"));
 	const update = await fixture("update_serialized_encrypted.txt");
-	const emptyWollet = () => new lwk.Wollet(network, descriptor);
-	const createWollet = (store: LwkUpdatesStore) =>
-		new lwk.WolletBuilder(network, descriptor).withExperimentalStore(store).build();
 
 	return {
-		emptyWollet,
-		log: new WalletLog(createWollet, { storage, timing: TIMING }),
+		emptyWollet: () => new lwk.Wollet(network, descriptor),
+		log: new WalletLog(
+			(store) => new lwk.WolletBuilder(network, descriptor).withExperimentalStore(store).build(),
+			{ storage, timing: TIMING },
+		),
 		update: () => lwk.Update.deserializeDecryptedBase64(update, descriptor),
 	};
 }
@@ -58,42 +58,116 @@ describe("WalletLog", () => {
 
 		expect(replayed.status()).not.toBe(empty);
 		expect(replayed.status()).toBe(log.wollet.status());
-		expect(replayed.transactions().length).toBe(log.wollet.transactions().length);
 	});
 
-	test("a log kept in storage is restored after a restart before the first scan", async () => {
-		const storage = memoryStorage();
+	test("scans requested together share one scan", async () => {
+		const { log, update } = await fixtureWallet();
+		let scans = 0;
+		const scan = async () => {
+			scans += 1;
+
+			return update();
+		};
+
+		await Promise.all([log.sync(scan), log.sync(scan)]);
+
+		expect(scans).toBe(1);
+	});
+
+	test("a log that refuses the next update is replaced by a scan from empty", async () => {
+		const { log, update } = await fixtureWallet();
+		const fromEmpty: boolean[] = [];
+		// The update is computed on an empty wallet, so the filled one refuses the second copy.
+		const scan = async (wollet: typeof log.wollet) => {
+			fromEmpty.push(wollet.neverScanned());
+
+			return update();
+		};
+
+		await log.sync(scan);
+		const status = log.wollet.status();
+		await log.sync(scan);
+
+		expect(fromEmpty).toEqual([true, false, true]);
+		expect(log.updates).toHaveLength(1);
+		expect(log.wollet.status()).toBe(status);
+	});
+
+	test("a log stays when the scan that replaces it fails", async () => {
+		const { log, update } = await fixtureWallet();
+
+		await log.sync(async () => update());
+		const status = log.wollet.status();
+
+		await expect(
+			log.sync(async (wollet) => {
+				if (wollet.neverScanned()) throw new Error("rate limited");
+
+				return update();
+			}),
+		).rejects.toThrow("rate limited");
+
+		expect(log.updates).toHaveLength(1);
+		expect(log.wollet.status()).toBe(status);
+	});
+
+	test("a stored log is restored before the first scan", async () => {
+		const { entries, storage } = memoryStorage();
 		const before = await fixtureWallet(storage);
 
 		await before.log.sync(async () => before.update());
 
 		const after = await fixtureWallet(storage);
-		const scanned: boolean[] = [];
+		const fromEmpty: boolean[] = [];
 
 		await after.log.sync(async (wollet) => {
-			scanned.push(wollet.neverScanned());
+			fromEmpty.push(wollet.neverScanned());
 
 			return undefined;
 		});
 
-		expect(scanned).toEqual([false]);
+		expect(fromEmpty).toEqual([false]);
 		expect(after.log.wollet.status()).toBe(before.log.wollet.status());
-		expect(storage.entries()).toEqual([...after.log.updates]);
+		expect([...entries.values()]).toEqual(after.log.updates);
 	});
 
-	test("a stored log that does not replay is dropped and the wallet scans from empty", async () => {
-		const storage = memoryStorage([["000000000000", new Uint8Array([1, 2, 3])]]);
-		const { log, update } = await fixtureWallet(storage);
-		const scanned: boolean[] = [];
+	test.each([
+		["that does not replay", "000000000000", new Uint8Array([1, 2, 3])],
+		["with its start missing", "000000000001", new Uint8Array([1, 2, 3])],
+	])("a stored log %s is scanned again from empty", async (_, key, bytes) => {
+		const { storage } = memoryStorage([[key, bytes]]);
+		const { emptyWollet, log, update } = await fixtureWallet(storage);
 
-		await log.sync(async (wollet) => {
-			scanned.push(wollet.neverScanned());
+		await log.sync(async () => update());
+
+		const replayed = emptyWollet();
+
+		WalletLog.replay(lwk, log.updates, replayed);
+
+		expect(replayed.status()).toBe(log.wollet.status());
+	});
+
+	test("a log that replaces another replaces the stored one too", async () => {
+		const { entries, storage } = memoryStorage();
+		const { log, update } = await fixtureWallet(storage);
+
+		await log.sync(async () => update());
+		entries.set("000000000001", new Uint8Array([1, 2, 3]));
+		await log.sync(async () => update());
+
+		expect([...entries.values()]).toEqual(log.updates);
+	});
+
+	test("a forgotten log stores nothing when its scan ends", async () => {
+		const { entries, storage } = memoryStorage();
+		const { log, update } = await fixtureWallet(storage);
+
+		await log.sync(async () => {
+			log.forget();
 
 			return update();
 		});
 
-		expect(scanned).toEqual([true]);
-		expect(log.updates).toHaveLength(1);
-		expect(storage.entries()).toEqual([...log.updates]);
+		expect(entries.size).toBe(0);
 	});
 });

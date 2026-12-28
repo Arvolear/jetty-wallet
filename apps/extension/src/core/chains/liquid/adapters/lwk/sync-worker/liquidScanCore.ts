@@ -63,7 +63,7 @@ function backendKey(chain: LiquidChainRecord): string {
 export async function scanUpdates(input: LiquidScanInput): Promise<Uint8Array[]> {
 	const { log } = await syncedLog(input);
 
-	return [...log.updates];
+	return log.updates;
 }
 
 /**
@@ -80,6 +80,8 @@ export function expireScans(input: ExpireScansInput): void {
 
 /** A removed account leaves no wallet history behind, in memory or on disk. */
 export async function forgetScans(): Promise<void> {
+	for (const log of walletLogs.values()) log.forget();
+
 	walletLogs.clear();
 	pqScans.clear();
 	pqActivityCache.clear();
@@ -110,7 +112,8 @@ export async function scanAndRead(input: LiquidScanInput): Promise<LiquidWalletS
 			)
 		: { activity: [], utxos: [] };
 
-	pqActivityCache.set(logKey, pqWallet.activity);
+	// The account may be removed during the scan.
+	if (walletLogs.get(logKey) === log) pqActivityCache.set(logKey, pqWallet.activity);
 
 	const utxos = [...readOwnedWalletUtxos(wollet), ...pqWallet.utxos];
 	const rawPolicyAssetId = network.policyAsset().toString();
