@@ -73,7 +73,35 @@ function makeBuilder() {
 }
 
 const POLICY = "6f0279e9ed041c3d710a9f57d0c02928416460c4b722ae3457a11eec381c526d";
+const CONFIDENTIAL_SATS = 60_000n;
+const EXPLICIT_SATS = 40_000n;
 let blinded = true;
+
+const text = (value: string) => ({ toString: () => value });
+
+const walletCoin = (txid: string, sats: bigint) => ({
+	address: () => text("address"),
+	extInt: () => 1,
+	outpoint: () => ({ txid: () => text(txid), vout: () => 0 }),
+	scriptPubkey: () => text("script"),
+	unblinded: () => ({
+		asset: () => text(POLICY),
+		assetBlindingFactor: () => text("ab".repeat(32)),
+		value: () => sats,
+		valueBlindingFactor: () => text("cd".repeat(32)),
+	}),
+	wildcardIndex: () => 0,
+});
+
+const walletTransaction = (txid: string, txOut: string, outputs: unknown[]) => ({
+	inputs: () => [],
+	outputs: () => outputs,
+	tx: () => text(`02000000000001${txOut}00000000`),
+	txid: () => text(txid),
+});
+
+const CONFIDENTIAL_TX = "aa".repeat(32);
+const EXPLICIT_TX = "bb".repeat(32);
 
 mock.module("../../loadLwkWasm", () => ({
 	loadLwkWasm: async () => ({
@@ -102,12 +130,7 @@ mock.module("../sentTransactions", () => ({
 	TransactionRefusedError: class extends Error {},
 }));
 
-mock.module("../readWalletData", () => ({
-	readWalletBalanceForAsset: () => "100000",
-}));
-
 mock.module("../explicitWalletCoins", () => ({
-	explicitWalletBalance: () => 0n,
 	explicitWalletCoins: () => [],
 }));
 
@@ -120,7 +143,17 @@ const account = {
 	implementation: {
 		network: {},
 		signer: { sign: (pset: unknown) => pset },
-		wollet: { finalize: (pset: unknown) => pset },
+		wollet: {
+			change: () => ({ address: () => ({ isBlinded: () => true }) }),
+			finalize: (pset: unknown) => pset,
+			transactions: () => [
+				walletTransaction(CONFIDENTIAL_TX, `0a${"11".repeat(32)}08${"22".repeat(32)}0000`, []),
+				walletTransaction(EXPLICIT_TX, `01${POLICY}01${"00".repeat(8)}0000`, [
+					{ get: () => walletCoin(EXPLICIT_TX, EXPLICIT_SATS) },
+				]),
+			],
+			utxos: () => [walletCoin(CONFIDENTIAL_TX, CONFIDENTIAL_SATS)],
+		},
 	},
 	policyAssetId: `bip122:liquid-testnet/asset:${POLICY}`,
 	rawPolicyAssetId: POLICY,
@@ -172,10 +205,10 @@ describe("which builder call a recipient gets", () => {
 		expect(recorded.calls).toEqual(["explicit:5000"]);
 	});
 
-	test("sending all drains to an explicit output for an address with no blinding key", async () => {
+	test("sending all to an explicit address keeps 1 sat confidential", async () => {
 		blinded = false;
 		await send({ sendAll: true });
-		expect(recorded.calls).toEqual(["sendAllExplicit"]);
+		expect(recorded.calls).toEqual(["sendAllExplicit", "lbtc:1"]);
 
 		blinded = true;
 		await send({ sendAll: true });
@@ -199,15 +232,23 @@ describe("the fee shown is the fee paid", () => {
 		expect(recorded.calls).toEqual(["rate:250", "lbtc:5000"]);
 	});
 
-	test("sending all quotes what is left after the fee", async () => {
-		const quote = await quoteTransfer(
-			account,
-			{ amount: "0", recipientAddress: "irrelevant", sendAll: true } as never,
-			POLICY,
-			100,
-		);
+	test("sending all quotes both kinds of coins after the fee, less the sat an explicit address leaves", async () => {
+		const held = CONFIDENTIAL_SATS + EXPLICIT_SATS;
+		const quoteAll = () =>
+			quoteTransfer(
+				account,
+				{ amount: "0", recipientAddress: "irrelevant", sendAll: true } as never,
+				POLICY,
+				100,
+			);
 
-		expect(quote.amount).toBe((100_000n - FEE_SATS).toString());
+		blinded = true;
+		expect((await quoteAll()).amount).toBe((held - FEE_SATS).toString());
+
+		blinded = false;
+		expect((await quoteAll()).amount).toBe((held - FEE_SATS - 1n).toString());
+
+		blinded = true;
 	});
 
 	test("a send at the reviewed fee goes through", async () => {

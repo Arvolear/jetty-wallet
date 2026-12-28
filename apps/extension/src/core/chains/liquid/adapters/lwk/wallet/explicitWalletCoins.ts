@@ -33,9 +33,3 @@ export function explicitWalletCoins(
 			),
 	);
 }
-
-export function explicitWalletBalance(wollet: LwkWollet, rawAssetId: string): bigint {
-	return readExplicitWalletUtxos(wollet)
-		.filter((coin) => coin.rawAssetId === rawAssetId)
-		.reduce((total, coin) => total + BigInt(coin.amountSats), 0n);
-}
