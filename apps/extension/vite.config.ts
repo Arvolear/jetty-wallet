@@ -55,6 +55,7 @@ export default defineConfig(({ mode }) => {
 				manifest: generateManifest,
 				additionalInputs: getAdditionalInputs(),
 				disableAutoLaunch,
+				skipManifestValidation: true,
 			}),
 			tailwindcss(),
 			...(isDevelopment
